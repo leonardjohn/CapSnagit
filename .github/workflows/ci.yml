@@ -1,0 +1,90 @@
+name: Native acceptance candidate
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: linux_gcc_64
+            target: linux-x64
+            cmake_flags: ''
+          - os: windows-2022
+            arch: win64_msvc2022_64
+            target: windows-x64
+            cmake_flags: ''
+          - os: macos-15
+            arch: clang_64
+            target: macos-arm64
+            cmake_flags: '-DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0'
+          - os: macos-15-intel
+            arch: clang_64
+            target: macos-x86_64
+            cmake_flags: '-DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: ${{ matrix.arch }}
+          modules: 'qtmultimedia'
+          cache: false
+      - name: Install Linux display dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libxkbcommon-x11-0 libxcb-cursor0 libpulse0
+      - name: Validate traceability
+        run: python tests/validate_project.py
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCAPSNAGIT_BUILD_RECORDING=ON ${{ matrix.cmake_flags }}
+      - name: Build
+        run: cmake --build build --config Release --parallel 2
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package macOS app and check architecture
+        if: runner.os == 'macOS' && github.event_name != 'pull_request'
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist stage
+          cp -R build/CapSnagit.app stage/
+          archs="$(lipo -archs stage/CapSnagit.app/Contents/MacOS/CapSnagit)"
+          test "$archs" = "${TARGET#macos-}"
+          macdeployqt stage/CapSnagit.app -verbose=1
+          test -d stage/CapSnagit.app/Contents/Frameworks
+          cp LICENSE LICENSE-NOTICE.md docs/RELEASE-ACCEPTANCE.md stage/
+          ditto -c -k --sequesterRsrc --keepParent stage "dist/CapSnagit-0.1.0-preview-$TARGET.zip"
+          (cd dist && shasum -a 256 *.zip > SHA256SUMS.txt)
+      - name: Package Windows portable app
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force dist,stage | Out-Null
+          Copy-Item build/Release/CapSnagit.exe stage/
+          windeployqt --release --compiler-runtime --dir stage stage/CapSnagit.exe
+          if ($LASTEXITCODE -ne 0) { throw 'windeployqt failed' }
+          if (!(Test-Path stage/platforms/qwindows.dll)) { throw 'Missing Qt Windows platform plugin' }
+          Copy-Item LICENSE,LICENSE-NOTICE.md,docs/RELEASE-ACCEPTANCE.md stage/
+          Compress-Archive -Path stage/* -DestinationPath dist/CapSnagit-0.1.0-preview-windows-x64.zip
+          $file=Get-Item dist/CapSnagit-0.1.0-preview-windows-x64.zip
+          $hash=(Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $($file.Name)" | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+      - name: Upload private acceptance package
+        if: runner.os != 'Linux' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: CapSnagit-0.1.0-preview-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30

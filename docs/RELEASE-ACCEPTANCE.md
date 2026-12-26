@@ -1,0 +1,28 @@
+# CapSnagit v0.1.0-preview — local acceptance guide
+
+**This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Private GitHub Actions artifacts expire; the repository owner can access them from Actions. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
+
+| Artifact target | Native host |
+|---|---|
+| macos-x86_64 | Intel Mac, macOS 13+ proposed |
+| macos-arm64 | Apple Silicon Mac, macOS 13+ proposed |
+| windows-x64 | Windows 11 x64 |
+| Linux | compile/test only, no installer in this candidate |
+
+Manual packages are unsigned or ad hoc and NOT notarized/certified. Do not weaken OS Gatekeeper or antivirus settings. Review provenance and use an appropriately signed build if your OS requires it. Qt and media codec license review is a release gate before external distribution. Tesseract is not bundled; OCR requires a separately installed trusted local executable with English language data.
+
+## Acceptance cases
+Use synthetic data only. Record OS/version/architecture, git commit, exact artifact, hash, result (PASS/FAIL/NOT RUN), steps and screenshot if non-sensitive.
+
+1. Open a local PNG, verify preview, resize window and export PNG. Verify exact dimensions and pixels for unedited image. Cancel overwrite then approve if desired.
+2. Capture a selected display with an optional delay. Grant OS screen permission only for testing. Deny permission and verify meaningful status; black/partial content is a known experimental limitation, never bypass protected content. Confirm multiple screens and disconnection.
+3. Apply arrow, rectangle, ellipse, line, highlight, text, pixelation and solid cover. Test crop, proportional resize, rotate, undo, redo, restore original. History has a per-stack 96 MiB/20-image cap; large images may lose undo. Solid covers and pixelation do not certify secure redaction; private source and history retain source pixels.
+4. Load equal-width static overlapping frames; use Edit > Append scrolling frame. Exact overlap requires at least 16 unambiguous rows; reject repeated or dynamic frames. This is manual file-based vertical stitching only, not automatic scrolling.
+5. Export PNG, JPEG, BMP, WebP or TIFF where Qt reports encoder availability. Clipboard copying only on explicit user command. Verify codec support and no unintended file replacement.
+6. If trusted local Tesseract with English data is installed, choose Edit > Extract text. Verify recognized text in review dialog, cancel without copying, retry and explicitly copy. Timeout and missing executable must report failure.
+7. Open Recording > Record display (experimental). Select display, start, pause/resume, stop, save to new MP4 path. Confirm recording indicators, permission, codec and playback; no microphone, webcam or system audio implemented. Verify cancellation and no output after permission denial. No claim of crash recovery or timing/encoder reliability until tested.
+8. Close or replace unexported workspace; confirm no silent replacement. On Wayland, display capture/recording are disabled; verify local image editing still works.
+9. Inspect no app-generated network traffic using your normal local tooling; this is planned security acceptance, not validated by source alone.
+
+## Outstanding release gates
+Full native capture adapters for window/region and Wayland, editable layers/project files, more tools, reliable automatic scrolling, intelligent redaction/OCR edits, recording audio/webcam/video editing, persistent searchable library, guide templates, automation and signed production packages. See full feature matrix. No claim of full parity until every required item has passed or the user has approved an explicit exception.

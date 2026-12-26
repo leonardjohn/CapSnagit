@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.1.0-preview — early acceptance development
+- Added standalone architecture diagram and native private CI package targets (macOS Intel, macOS Apple Silicon, Windows x64; Linux compile/test).
+- Added selected display and delayed capture, raster arrows/shapes/text/highlight/pixelation/solid cover/crop, rotate/resize, bounded undo/redo and restore original.
+- Added conservative manual exact-overlap vertical image stitching, local optional Tesseract OCR, experimental video-only MP4 recording.
+- Extended tests and acceptance guide; preserve existing Apache 2.0 license. Native builds, runtime tests and full feature parity not yet accepted.
+
+## 0.0.1 — Phase 0
+- Defined requirements for an independent, private local-first screen capture application, targeting macOS Intel/ARM, Windows and Linux X11/Wayland.
+- Introduced canonical feature-parity manifest, acceptance criteria, architecture, roadmap, and verification plan.
+- Created C++17 core state and capability checks and Qt Widgets desktop starter with import/preview, explicit clipboard, PNG export and experimental primary-display capture.
+- Added portable core checks, traceability validation, Qt image regression and offscreen smoke test source; CI template.
+- Added repository contributor guidance and reusable development skill.
+- No real-device or Qt acceptance claimed; no capture portal implementation, recording or advanced editing yet.

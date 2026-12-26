@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" role="img" aria-labelledby="title desc">
+  <title id="title">CapSnagit local-first architecture and release pipeline</title>
+  <desc id="desc">Shared Qt desktop and local image operations; OS capture adapters and future services; private release pipeline for Mac Intel, Mac Apple Silicon and Windows.</desc>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L9 3L0 6" fill="#6a839c"/></marker>
+  <style>text{font-family:system-ui,sans-serif;fill:#172c40}.heading{font-size:29px;font-weight:700}.sub{font-size:16px;fill:#526578}.label{font-size:20px;font-weight:650}.small{font-size:15px}.tiny{font-size:13px}.line{stroke:#6a839c;stroke-width:2;fill:none;marker-end:url(#arrow)}.future{fill:#f3f5f8;stroke:#9aa8b5;stroke-width:2;stroke-dasharray:7 5}.ready{fill:#e4f3ef;stroke:#21917e;stroke-width:2}.os{fill:#edf4fe;stroke:#4b78a8;stroke-width:2}</style></defs>
+  <rect width="1200" height="790" fill="#fcfdff"/>
+  <text x="44" y="46" class="heading">CapSnagit | System architecture</text>
+  <text x="44" y="74" class="sub">Acceptance candidate · offline-first · platform-independent editor</text>
+  <rect x="43" y="90" width="17" height="17" class="ready" rx="3"/><text x="68" y="104" class="tiny">Source implemented (native testing pending)</text>
+  <rect x="360" y="90" width="17" height="17" class="future" rx="3"/><text x="385" y="104" class="tiny">Planned / partial, not accepted</text>
+  <rect x="430" y="129" width="340" height="64" rx="10" class="ready"/>
+  <text x="600" y="153" class="label" text-anchor="middle">Qt desktop workspace</text><text x="600" y="178" class="small" text-anchor="middle">Explicit capture · edit · export</text>
+  <path d="M600 193V215M600 215H185V239M600 215H465V239M600 215H735V239M600 215H1015V239" class="line"/>
+  <rect x="43" y="240" width="284" height="96" rx="9" class="ready"/><text x="185" y="265" text-anchor="middle" class="label">Capture service</text><text x="185" y="288" text-anchor="middle" class="small">QScreen · delay · display pick</text><text x="185" y="312" text-anchor="middle" class="tiny">Native window/portal roadmap</text>
+  <rect x="345" y="240" width="240" height="96" rx="9" class="ready"/><text x="465" y="265" text-anchor="middle" class="label">Image engine</text><text x="465" y="288" text-anchor="middle" class="small">Raster operations · history</text><text x="465" y="312" text-anchor="middle" class="tiny">Editable layer graph planned</text>
+  <rect x="615" y="240" width="240" height="96" rx="9" class="future"/><text x="735" y="265" text-anchor="middle" class="label">Intelligence</text><text x="735" y="288" text-anchor="middle" class="small">Offline OCR · object editing</text><text x="735" y="312" text-anchor="middle" class="tiny">Local model/engine validation</text>
+  <rect x="873" y="240" width="284" height="96" rx="9" class="future"/><text x="1015" y="265" text-anchor="middle" class="label">Media &amp; library</text><text x="1015" y="288" text-anchor="middle" class="small">Recording · audio · catalog</text><text x="1015" y="312" text-anchor="middle" class="tiny">Native device and storage testing</text>
+  <path d="M185 336V359H135V376M185 359H402V376M185 359H680V376M185 359H1000V376" class="line"/>
+  <rect x="43" y="377" width="185" height="75" rx="9" class="os"/><text x="135" y="403" class="label" text-anchor="middle">macOS</text><text x="135" y="426" class="tiny" text-anchor="middle">Intel / Apple Silicon</text>
+  <rect x="241" y="377" width="322" height="75" rx="9" class="os"/><text x="402" y="403" class="label" text-anchor="middle">Windows</text><text x="402" y="426" class="tiny" text-anchor="middle">x64 · native capture planned</text>
+  <rect x="577" y="377" width="206" height="75" rx="9" class="os"/><text x="680" y="403" class="label" text-anchor="middle">Linux/X11</text><text x="680" y="426" class="tiny" text-anchor="middle">Experimental capture</text>
+  <rect x="796" y="377" width="361" height="75" rx="9" class="future"/><text x="976" y="403" class="label" text-anchor="middle">Linux/Wayland</text><text x="976" y="426" class="tiny" text-anchor="middle">User-mediated portal planned</text>
+  <path d="M465 336V345M465 452V473M735 452V473M1015 452V473" class="line"/>
+  <rect x="43" y="474" width="1114" height="74" rx="9" class="ready"/><text x="600" y="500" class="label" text-anchor="middle">Local data boundary</text><text x="600" y="526" class="small" text-anchor="middle">In-memory original + edits · explicit local file export / clipboard · no cloud account or telemetry code</text>
+  <text x="43" y="588" class="heading">Private acceptance package pipeline</text>
+  <rect x="43" y="610" width="185" height="72" rx="9" class="os"/><text x="135" y="638" class="label" text-anchor="middle">Private Git</text><text x="135" y="660" class="tiny" text-anchor="middle">Source + tests</text>
+  <rect x="263" y="610" width="240" height="72" rx="9" class="os"/><text x="383" y="638" class="label" text-anchor="middle">CI build &amp; tests</text><text x="383" y="660" class="tiny" text-anchor="middle">Fail closed on failure</text>
+  <rect x="538" y="610" width="290" height="72" rx="9" class="os"/><text x="683" y="638" class="label" text-anchor="middle">Native deploy tooling</text><text x="683" y="660" class="tiny" text-anchor="middle">Mac x86_64, arm64 · Windows x64</text>
+  <rect x="863" y="610" width="294" height="72" rx="9" class="os"/><text x="1010" y="638" class="label" text-anchor="middle">Private artifacts</text><text x="1010" y="660" class="tiny" text-anchor="middle">ZIP + SHA-256 · device testing</text>
+  <path d="M228 646H263M503 646H538M828 646H863" class="line"/>
+  <text x="43" y="726" class="small">Release gate: per-platform build, device permission tests, feature matrix acceptance, dependency review and signing.</text>
+  <text x="43" y="751" class="tiny">Diagram describes source/target modules and automation; it is not proof of full feature parity or completed builds.</text>
+</svg>

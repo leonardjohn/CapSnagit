@@ -1,0 +1,121 @@
+# CapSnagit — system architecture (ADR baseline)
+Version 0.1.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+
+## 1. Decisions
+| ADR | Decision | Rationale / consequences |
+|---|---|---|
+| 001 | C++17 + Qt 6 Widgets; CMake 3.21+ | Common desktop UI and graphics primitives; native integration without webview overhead. Qt 6.8 with optional recording, Qt 6.5 for editor-only build, 6.8.3 reference CI candidate, pending current OS/SDK compatibility certification. |
+| 002 | Local-first, no app network service | Avoid network exposure and data disclosure; no hosted sharing, remote inference, or dependency downloads at runtime. |
+| 003 | Native capture adapters per OS | A shared abstraction is insufficient for permissions, screen capture and audio; isolate platform-specific code and test actual behaviors. |
+| 004 | Immutable originals + versioned editable graph | Non-destructive operation history; flattened export is separate, with a secure-redaction export pathway. |
+| 005 | Local SQLite catalog + filesystem media | Efficient indexing, quotas and backup; relational metadata not duplicated in capture buffers. |
+| 006 | Explicit capability negotiation | Disable unsupported features and explain why; no silent downgrade that bypasses privacy or misrepresents output. |
+| 007 | Private source, CI and licensing gate | Private distribution is not a third-party license exemption; review Qt, codecs, OCR and other SDK redistribution before release. |
+| 008 | No dependency on Snagit proprietary formats/assets | Independently developed original UI and file schemas; import standard formats only. |
+
+## 2. System boundaries
+
+![CapSnagit architecture and package pipeline](architecture.svg)
+
+The diagram distinguishes source-implemented and planned modules; native acceptance is still required.
+```mermaid
+flowchart TD
+    U[Desktop user] --> UI[Qt desktop and capture controls]
+    UI --> A[Application services / commands]
+    A --> C[Capture coordinator]
+    C --> M[macOS adapter]
+    C --> W[Windows adapter]
+    C --> X[Linux X11 adapter]
+    C --> P[Linux Wayland portal and PipeWire]
+    A --> D[Document and undo engine]
+    D --> R[Render and image processing]
+    A --> V[Recording and media pipeline]
+    A --> O[Offline OCR and image intelligence]
+    A --> L[Local catalog]
+    L --> S[(SQLite and media files)]
+    D --> E[Export and redaction audit]
+    V --> E
+    E --> F[User-selected local file or clipboard]
+```
+There are no remote services within this architecture. OS clipboard/sync policies or user-selected synced folders are outside the app's direct control; identify them in UI where practical. Qt/OS components must be audited for actual network use before release.
+
+## 3. Build-time components and ownership
+| Component | Responsibility | Dependencies |
+|---|---|---|
+| Core (implemented shell) | State, dimensions, capability decisions, portable models | Standard C++ only |
+| Desktop UI (starter) | User commands, preview, status, file dialogs | Core, Qt Widgets |
+| Image document (starter) | In-memory image, bounded decoding, PNG export | Core, Qt Gui |
+| Capture service | Requests, source discovery, permissions, session lifetime | Core and native adapters |
+| Editing engine | Immutable source, typed layered object graph, commands, render | Core + Qt image/graphics |
+| Scroll/steps engine | Frame alignment, overlap, click events, guide composition | Capture service, OpenCV candidate |
+| OCR/intelligence | Recognized blocks, local segmentation/reconstruction | Tesseract candidate, Apple Vision optional; OpenCV/model runtime evaluation |
+| Media engine | Streams, clock, encoders, mux, proxy, preview | Native capture, Qt Multimedia/FFmpeg candidate following license review |
+| Catalog | SQL migrations, thumbnails, OCR index, trash, backup | SQLite and filesystem |
+| Export | Compose, strip metadata, solid redaction, encode, batch | Renderer/media; platform codec capabilities |
+
+Qt Multimedia is required by default for the experimental recording console. Tesseract is optional, separately installed and invoked only by user action. Other planned dependencies are not bundled. Choose one validated offline OCR baseline across all three OSs; optional acceleration must match output contracts and confidence semantics.
+
+## 4. Capture backends
+| Platform | Native target | Phase 0 behavior |
+|---|---|---|
+| macOS | ScreenCaptureKit: content picker/filter, display/window stream, screenshot where available; microphone/webcam AVFoundation. Respect Screen Recording, Accessibility and audio/video consent. | Experimental QScreen primary display on cocoa; permission handling delegated to OS; no native adapters yet. |
+| Windows | Windows.Graphics.Capture for monitor/window; system picker/indicator, optional Desktop Duplication fallback only where permitted. WASAPI loopback, Media Foundation/Qt audio-video. | Experimental QScreen primary display; real test pending. |
+| X11 | Xlib/XComposite/XRandR or equivalent, valid display server permission; PipeWire/PulseAudio as available. | Experimental Qt xcb primary display. |
+| Wayland | XDG Desktop Portal Screenshot and ScreenCast, PipeWire streams. OS/compositor selects source, no arbitrary global coordinates or event capture. | Explicitly disabled, including XWayland session detection; portal integration P1. |
+
+Capture restrictions implement capability results, not bypasses. Coordinate convention: display-space logical rectangles from OS; captured images use physical pixel size and explicit device scale; conversions occur in adapter and are unit-tested for negative origins and mixed scale. Compositor and permission differences are surfaced to the user. Dynamic display changes invalidate or renegotiate the source without silently switching to another. Protected content may appear black; do not circumvent restrictions.
+
+## 5. Interface contracts (future)
+C++ contracts to formalize in P1:
+- `CaptureBackend::probe() -> CapabilitySet`, with permission/availability/unsupported reasons.
+- `CaptureBackend::requestImage(CaptureRequest, CancellationToken) -> Result<CapturedFrame>`.
+- `CaptureBackend::startStream(StreamRequest) -> CaptureSession`; typed status events and frame timestamps.
+- `CapturedFrame`: pixels, dimensions, region/display identity, scale, monotonic timestamp, optional cursor/metadata.
+- `Command`: validate, apply, revert, serialize; no references to UI widgets.
+- `DocumentSnapshot`: immutable source reference + transformations + ordered objects + canvas/metadata.
+- `ExportRequest`: document snapshot, format, destination, redaction mode, replacement authorization.
+- `Result`: success payload or typed failure with safe user-facing text; canceled distinct from denied.
+
+Source enumeration, native permissions and object lifetimes live inside the adapter; no OS-specific handles in persisted documents. Image/video workers use bounded queues and cancellation; UI thread handles widgets only. The preview's synchronous import/export and transient QImage conversion are intentionally temporary for small documents.
+
+## 6. State and data flow
+Capture session: Idle → Selecting/Permission → Countdown → Capturing → PreviewReady or Error/Cancelled → Idle. No second active capture. Recording: Idle → Preparing → Recording ↔ Paused → Finalizing → Ready/RecoverableError. No recording until indicator visible; cancellation closes device handles.
+
+Editing: Original pixels read-only → commands update versioned operation graph → renderer composites → preview. Undo/redo operate on commands. Export creates snapshot and renders all effects; secure redaction export flattens opaque boxes, strips hidden layers, sources, textual/EXIF metadata and rejects unsafe container formats. Redacted originals are never represented as sanitized projects.
+
+## 7. Storage and native document proposal
+Use Qt standard application-data locations by default, adjustable by user. Local directory structure:
+```
+library/
+  catalog.sqlite
+  media/<uuid>.<ext>
+  projects/<uuid>.capsnap
+  thumbnails/
+  scratch/
+  trash/
+```
+No automatic persistent catalog in this preview. No network sync or automatic cloud integration. Future catalog schema: captures(id, created_utc, kind, mime, width, height, media_path, project_path, source_app, title); tags(id, name); capture_tags(capture_id, tag_id); optional full-text OCR table; migrations track schema version. No raw credentials in metadata.
+
+Candidate independently designed `.capsnap` ZIP package: manifest.json with schemaVersion, generated ID, image width/height, layer list and references, media/source.png, objects.json, optional thumbnail. Readers validate schema bounds, entry paths, file counts, decompressed sizes and symlink/duplicate entries before opening. No executable macros. Handle unknown newer versions as read-only/error; versions migrated via copy, never destructively. Schema is conceptual until P2. Package writes via temp file and atomic commit on same volume; catalog transaction references completed files; startup reconciles orphan media.
+
+## 8. Dependencies and build
+Qt 6.5+ Core/Gui/Widgets, C++17 compiler, CMake 3.21+, Python 3.9+ for traceability validation. Reference SDK candidate 6.8.3 for reproducible trial across targets. Qt Creator/official Qt SDK, Xcode Command Line Tools (macOS), VS 2022/MSVC (Windows), GCC/Clang + CMake (Linux). Future codec/Qt distribution obligations, license compatibility, signing identity and OS availability must be reviewed prior to release. Pin reviewed dependencies and CI action commits in release workflow; starter workflow uses version tags and is not a supply-chain certification.
+
+## 9. Packaging and testing
+Native macOS bundle (.app then DMG, separate Intel and ARM or universal after testing); Windows installer/MSIX or signed EXE with required runtime; Linux AppImage/DEB and portal-compatible environment. Private CI deploys test ZIP packages only after successful compile and CTest. They are not signed/notarized production packages. Build and test gates: portable unit tests, Qt image tests, headless GUI smoke, interactive capture permission and policy tests, actual OS matrix, codec tests, differential performance fixtures, fuzz archive/image parser before mature releases. See TEST-PLAN.md.
+
+## 10. Preview implementation boundary
+- Shared image document retains an original and at most 20 raster snapshots per history stack (96 MiB per stack). The target editable object graph is not implemented.
+- QScreen capture selects a single display with a delay; not a native window/region picker. User can crop afterward.
+- Exact row hashes and pixel comparison implement conservative manual vertical stitching from files. Native automation remains planned.
+- Qt Multimedia screen capture/recorder implements experimental video-only MP4, start, pause, stop and explicit local save. It is not device-verified.
+- Tesseract CLI runs locally with a 30-second deadline, no auto model downloads; English text review/copy only, not geometric text editing.
+- Native package pipeline performs CTest before deployment. macOS Intel and arm64 packages are separately built; Windows x64 is a portable ZIP. Linux stays compile/test only.
+
+## 11. Risks / decision gates
+- Wayland compositor constraints (region, global shortcuts, input events) require alternatives or declared gaps; never promise exact feature support.
+- Intel macOS and Qt SDK/OS compatibility must be validated on user device; test both architectures.
+- Pixel stitching on dynamic pages and object manipulation are advanced computer vision tasks; confidence-based UI and benchmark corpus required.
+- Video/A/V synchronization, codec licenses and GPU acceleration need native test labs.
+- Data deletion/redaction guarantees need security validation. Current PNG export is ordinary output, NOT certified redaction.
+- Brand name was selected by user; public distribution requires naming/trademark review.

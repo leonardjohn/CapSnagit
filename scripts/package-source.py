@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Build the preview source archive from a narrow, explicit allowlist."""
+import argparse
+import hashlib
+from pathlib import Path
+import zipfile
+ROOT = Path(__file__).resolve().parents[1]
+VERSION = "0.1.0-preview"
+FILES = [
+    ".agents/skills/capsnagit-development/SKILL.md",
+    ".github/workflows/ci.yml", ".gitignore", "AGENTS.md", "BUILD-INFO.txt", "CHANGELOG.md",
+    "CMakeLists.txt", "CMakePresets.json", "LICENSE", "LICENSE-NOTICE.md", "README.md", "TEST-REPORT.md",
+    "docs/ARCHITECTURE.md", "docs/FEATURE-PARITY-MATRIX.csv", "docs/FEATURE-PARITY-MATRIX.md",
+    "docs/REQUIREMENTS.md", "docs/architecture.svg", "docs/RELEASE-ACCEPTANCE.md", "docs/SOURCES.md", "docs/TEST-PLAN.md",
+    "scripts/test-core.sh", "scripts/package-source.py",
+    "src/core/workspace.cpp", "src/core/workspace.hpp", "src/core/stitch.cpp", "src/core/stitch.hpp",
+    "src/desktop/image_document.cpp", "src/desktop/image_document.hpp",
+    "src/desktop/main.cpp", "src/desktop/main_window.cpp", "src/desktop/main_window.hpp",
+    "src/desktop/canvas.cpp", "src/desktop/canvas.hpp", "src/desktop/edit_operations.cpp", "src/desktop/edit_operations.hpp", "src/desktop/recording_dialog.cpp", "src/desktop/recording_dialog.hpp",
+    "tests/core_tests.cpp", "tests/image_tests.cpp", "tests/validate_project.py",
+]
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path, default=ROOT.parent / f"CapSnagit-v{VERSION}-source.zip")
+    args = parser.parse_args()
+    output = args.output.resolve()
+    if output.exists():
+        raise SystemExit("Refusing overwrite: choose a fresh archive path")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for rel in sorted(FILES):
+            p = ROOT / rel
+            if not p.is_file() or p.is_symlink():
+                raise SystemExit(f"Invalid source file: {rel}")
+            info = zipfile.ZipInfo(f"CapSnagit/{rel}", date_time=(2026, 12, 26, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = (0o100755 if rel == "scripts/test-core.sh" else 0o100644) << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, p.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+    with zipfile.ZipFile(output) as archive:
+        assert archive.testzip() is None, "CRC failure"
+        assert sorted(archive.namelist()) == sorted(f"CapSnagit/{rel}" for rel in FILES)
+    print(f"{hashlib.sha256(output.read_bytes()).hexdigest()}  {output.name}")
+if __name__ == "__main__":
+    main()

@@ -1,1 +1,68 @@
 # CapSnagit
+**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.1.0-preview
+
+Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
+
+## What's included
+- C++17 portable core for capture state, bounded image dimensions and platform capability gating.
+- Qt 6 desktop: local import/preview, explicit clipboard copy, selected-display capture with optional delay on cocoa/windows/xcb; basic raster annotation, crop/resize/rotate, bounded undo/redo/restore, local export PNG/JPEG/BMP/WebP/TIFF where available.
+- Manual file-based vertical stitch with exact overlap; optional English OCR via separately installed local Tesseract; experimental video-only display recording using Qt Multimedia.
+- Native Qt build and real-device validation remain acceptance gates; Wayland capture and recording intentionally disabled pending portal integration.
+- Requirements, architecture decisions, test plan, feature parity CSV and readable generated Markdown.
+- CMake build, test scripts, GitHub Actions CI template and repo-specific development guide.
+
+## Development prerequisites
+- C++17 compiler, CMake 3.21+, Python 3.9+ to validate the matrix.
+- Qt 6.8+ Core, Gui, Widgets and Multimedia development SDK; reference CI trial 6.8.3. Build with -DCAPSNAGIT_BUILD_RECORDING=OFF and Qt 6.5+ if testing only the image editor. Install compatible Qt using its official installer or your platform's supported package manager. Qt platform/version compatibility must be verified on your system.
+- macOS: Xcode or Command Line Tools, compatible Intel or ARM Qt SDK and same architecture as compiler. To avoid slow Homebrew builds on Intel, try the official Qt SDK and CMake first.
+- Windows: Visual Studio 2022 with Desktop development with C++, compatible MSVC Qt kit, CMake and Developer PowerShell.
+- Linux: GNU C++/Clang, CMake, Qt 6 dev headers, GL/XCB libraries as needed. Ubuntu 24.04 is target Tier 1; X11 and Wayland are distinct test sessions.
+
+## Quick start (all desktops)
+First install the tools above and set `CMAKE_PREFIX_PATH` to the Qt kit directory (the directory containing lib/cmake/Qt6); if the toolchain already resolves Qt, omit that option. Do not disable OS capture permissions.
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_PREFIX_PATH="/absolute/path/to/Qt/kit"
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
+```
+On macOS, launch `open build/CapSnagit.app` (for multi-config generators check build/Release/CapSnagit.app). On Linux single-config, run `./build/CapSnagit`. Windows Visual Studio generator usually produces `build\Release\CapSnagit.exe`. Use the Qt development environment for runtime libraries if required. The native acceptance CI is configured to produce portable ZIP artifacts after successful compilation and CTest. These are not production-signed installers.
+
+**Permission:** on macOS, grant Screen Recording permission only if you intend to test screen capture; OS may require relaunch. On Windows/Linux, capture support varies. On Wayland/XWayland the starter disables capture on purpose. Imported image preview remains available. Experimental screenshot capture can yield incomplete/black frames depending on permissions or protected sources; visually verify before saving.
+
+### Portable core only
+With CMake:
+```sh
+cmake -S . -B build-core -DCAPSNAGIT_BUILD_GUI=OFF -DBUILD_TESTING=ON
+cmake --build build-core --config Release
+ctest --test-dir build-core -C Release --output-on-failure
+python3 tests/validate_project.py
+```
+Without CMake on macOS and Linux: `bash scripts/test-core.sh`. This invokes the system C++ compiler and Python. It does not verify Qt/UI.
+
+## First manual test
+Use a synthetic image, not real credentials. Open image, verify preview, copy to a local editor, export PNG and reopen. Cancel overwrite and verify existing file unchanged. Try invalid file and ensure previous document survives. Capture a non-sensitive primary display only on permitted systems. See [manual verification](docs/TEST-PLAN.md).
+
+## Private source control and acceptance packages
+Repository: https://github.com/leonardjohn/CapSnagit. Keep private; existing Apache 2.0 LICENSE is preserved. Clone from your own authenticated GitHub environment:
+```sh
+git clone git@github.com:leonardjohn/CapSnagit.git
+cd CapSnagit
+git status --short
+```
+Actions workflow builds Linux x64 (compile/test only), macOS x86_64, macOS arm64 and Windows x64. On successful native build/test/deploy, private Actions artifacts contain the matching ZIP plus SHA256SUMS.txt. Do not label them accepted before permission, runtime and local user checks. Read [native acceptance instructions](docs/RELEASE-ACCEPTANCE.md). No public release or installer signing credentials are included. Pin audited third-party CI action commit hashes and review dependency redistribution before production.
+
+## Documentation
+- [Requirements](docs/REQUIREMENTS.md)
+- [Feature matrix](docs/FEATURE-PARITY-MATRIX.md) / [CSV](docs/FEATURE-PARITY-MATRIX.csv)
+- [Architecture & decisions](docs/ARCHITECTURE.md)
+- [Test plan](docs/TEST-PLAN.md)
+- [Public technical sources](docs/SOURCES.md)
+- [Phase 0 validation](TEST-REPORT.md)
+- [Changelog](CHANGELOG.md)
+- [Distribution policy](LICENSE-NOTICE.md)
+- [Repository agent/skill guide](AGENTS.md)
+
+## Limitations and future work
+Full native window/region selection, automatic scrolling, editable vector layers/projects, intelligent object editing/redaction, recording audio/webcam/video editing, searchable persistent library, templates, native signed installer, Wayland portal capture and production acceptance are not complete. The implemented annotation and edit tools are raster operations with bounded history, not editable vector objects. Local OCR needs a separately installed trusted Tesseract executable and language data; MP4 recording is experimental/video-only and depends on encoder and OS permissions. Standard formats only; no proprietary Snagit format import. Full parity requires feature and OS-specific acceptance evidence and user-approved scope exceptions. User-selected project name is provisional pending distribution clearance.
+
+![Architecture diagram](docs/architecture.svg)

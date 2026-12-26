@@ -1,0 +1,91 @@
+# CapSnagit — product requirements
+**Version:** 0.1.0-preview · Phase 0 baseline plus early implementation
+**Owner decisions:** macOS, Windows and Linux; private project/repository; local processing.
+**Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
+
+## 1. Outcome and scope
+CapSnagit should enable a person to capture visual material, annotate it non-destructively, assemble tutorials, record a screen and find or export that work without uploading data. The user-facing journey is capture → preview/edit → store → retrieve/export. The parity matrix is the source of truth for individual deliverables. Release 1.0 is conditional on test evidence, not completion of a checklist alone.
+
+### Personas and workflows
+- Technical writer: capture a region or scrolling page, annotate actions, hide credentials, export a PNG or PDF guide.
+- Developer/administrator: capture a terminal window, redact tokens, extract text, tag by project, copy to clipboard or export.
+- Trainer: record a selected application and audio, add a webcam inset, highlight clicks, trim, export MP4 and generate an illustrated guide.
+- Individual knowledge worker: find prior captures through OCR, metadata and tags, re-edit an original and share a flattened export.
+
+## 2. Platform baseline (proposed, not certified)
+| Tier | Targets | Scope |
+|---|---|---|
+| Tier 1 | macOS 13+ (Intel x86_64 and Apple Silicon arm64); Windows 11 x64; Ubuntu 24.04 LTS x86_64 | Build, all supported generic features, live acceptance |
+| Tier 2 | Windows ARM64; Debian 12/13 x86_64; other mainstream Linux distros and Linux arm64 | Expansion after native integration and toolchain validation |
+
+The user requested native acceptance packages for macOS Intel/Apple Silicon and Windows x64. Linux remains a source/build target, not an initial packaged release. The final minimum OS and Qt patch are to be confirmed in Phase 1 via native builds on real hardware and matching Qt support documentation. Intel macOS acceptance is mandatory. macOS 13 baseline is an architectural target; use availability guards and a ScreenCaptureKit stream snapshot fallback where newer APIs are not available. Linux X11 and Wayland both require tests, but Wayland's compositor-mediated selection and permissions are intentional constraints. Windows 10 is not part of the initial support commitment. Virtual display, remote session and protected content have separate capability states, not promises.
+
+## 3. Functional requirements by domain
+Exact acceptance requirements and phase/status for each item are in [FEATURE-PARITY-MATRIX.md](FEATURE-PARITY-MATRIX.md), generated from the canonical CSV.
+
+### Capture and permissions
+- Explicit actions or user-defined global shortcuts initiate capture; app must never capture secretly.
+- Full display, selected region, window, fixed dimensions, delay, menus and scrolling, with documented limitations when the OS denies access.
+- Selection must respect negative display coordinates, scale factors, mixed DPI, rotation, screen hot-plug and multiple desktop workspaces.
+- Capture state must be cancelable; denial and failure must preserve current work. Preview must exclude app chrome when feasible. Cursor visibility and click capture are explicit preferences.
+- Scrolling: vertical, horizontal, manual and assisted workflows; deduplicate overlaps, detect scroll completion, display an editable preview and warn on uncertain joins. Never claim success when stitching fails. Dynamic content, sticky headers and lazy-loaded regions must be covered by fixtures.
+- Step capture: user starts/stops session; capture only relevant visual state and click positions, not typed characters. Review/reorder steps and export a guide.
+
+### Image editing
+- Native document preserves an immutable raster original plus editable transformations, vector annotations and history. Destructive operations create derived pixels without modifying the original.
+- Tools: freehand, arrows, shapes, lines, text, callouts, numbered steps, highlights, magnify, stamps made from original assets; adjustable stroke, fill, opacity, font, alignment, anchors, layering and snapping.
+- Transformations: crop, resize, rotate, cut-out, trim, borders, shadow, perspective where feasible, background remove; undo/redo includes placement, deletion, reordering and property edits.
+- Intelligent image analysis is offline. OCR produces positions, confidence and editable text; users can verify and correct results. Text replacement, object moving and simplified UI diagrams require a user-reviewed reconstruction, not guaranteed pixel-perfect recovery.
+- Redaction must distinguish reversible editing blur from irreversible export. A safe export must flatten solid redactions and strip metadata; no hidden original, layers, thumbnails or underlying text in shared redacted output. Warn that the private project retains sensitive source pixels until replaced or deleted.
+
+### Recording
+- Explicit source picker and start/pause/resume/stop; visible recording indicator. Audio/video sources and levels shown; microphone, system audio and webcam require their respective OS permission.
+- Record local video through hardware encoding when available; fall back with explicit performance warning. Sync audio/video timestamps; handle frame drops, display removal and storage full.
+- Picture-in-picture webcam, resize/move/mask, background privacy, cursor highlight and click animations, onscreen drawing and narration.
+- Trim/multi-clip concatenate, still frame extraction, animated GIF, manual narration over screenshots and offline noise filtering; no full nonlinear editor requirement.
+- Crash recovery should preserve only locally recoverable temporary media, with clear discard and cleanup controls.
+
+### Library and exports
+- Search by title, tags, date, source app, capture type and locally indexed OCR text; filter, sort, favorites, thumbnail management.
+- Local single-user SQLite metadata catalog, separate immutable media files and original project documents. User can select storage path, see space used, empty trash and back up/restore. No hidden upload, default syncing or web account.
+- Export flattened formats (PNG, JPEG, WebP, TIFF, BMP, HEIF conditional on encoder availability, GIF, PDF) plus MP4; interoperable native editable CapSnagit format supports Windows/macOS/Linux. Document format is independently designed, not SNAG/SNAGX.
+- Clipboard copy and local filesystem exports; batch conversions; export previews. Existing files must never be silently overwritten. Office/cloud workflows use exports to user-selected paths only; CapSnagit does not authenticate to external services.
+- Collaboration equivalents for the offline product: portable project/guide files and local comments, import/export feedback. Hosted links, cloud collections, online asset catalogs and live teammate collaboration are excluded under the local-only decision. Any future change requires an explicit privacy decision.
+
+### Settings
+Keyboard shortcuts, capture presets, language, UI scaling, accessibility, audio preferences, save location, export default, privacy and cache cleanup. Defaults cannot cause capture or media sharing without user action.
+
+## 4. Nonfunctional requirements and proposed measurable targets
+These are engineering goals, not measured results. Establish reference system specs and anonymized benchmark fixtures in Phase 1.
+| ID | Requirement / proposed acceptance |
+|---|---|
+| NFR-01 | No application-originated network traffic during launch, capture, edit, OCR, indexing, recording or export; audit dependencies and observe network test with synthetic data. |
+| NFR-02 | No background capture, input logging, telemetry, automatic clipboard writes or upload. OS permission denial must lead to understandable status and no retry loop. |
+| NFR-03 | Test 100 repeated 1080p captures and 30 mixed-DPI 4K captures; no crash or retained buffers without reason. Target under 1s from completion of source selection/permissions to 1080p preview, excluding timer/portal interaction. |
+| NFR-04 | Target fluid preview and annotation on a 3840×2160 image with 100 objects; 95th percentile pointer-to-paint latency ≤50 ms on reference hardware. |
+| NFR-05 | Target 1080p30 local recording with <1% dropped frames and A/V drift ≤100 ms over 30 minutes on validated hardware. 4K/60fps is stretch, explicitly hardware-dependent. |
+| NFR-06 | Detect invalid files, path traversal, malicious archives, overlarge dimensions, disk exhaustion and interrupted writes; preserve last valid state. Phase 0 limit 64 Mi pixels and 32,768 px per side, compressed input ≤256 MiB. |
+| NFR-07 | Atomic commit/recovery of saved project or metadata; no destructive replace without confirmation. Export must never modify original media. |
+| NFR-08 | Keyboard navigation, visible focus, accessible control names, contrast, scalable UI, reduced-motion preference and screen-reader smoke tests on platform. |
+| NFR-09 | App-managed data and logs minimize sensitive metadata; protect library permissions as supported; no logs of image content/OCR/token text. Encryption at rest is future user-approved feature, not assumed. |
+| NFR-10 | Reproducible build instructions, SBOM/dependency inventory, scan source and history before private push, test Linux X11+Wayland, macOS Intel+ARM, Windows x64. Pin audited version/commit hashes for release workflows. |
+| NFR-11 | Native packaging and signature/notarization workflows evaluated per OS; no false claim of certification or signed release until tested. |
+| NFR-12 | Safe redacted export tests inspect pixel areas, metadata and absence of embedded originals; do not regard mere blur as secure redaction. |
+
+## 5. Phase 0 scope and delivery definition
+Deliver a private-source-ready repository, requirements, capability matrix, architecture, dependency decisions, test plan, runnable starter code where prerequisites exist, and reproducible source package. The starter supports local image open/preview, explicit local copy, PNG export, and an experimental primary screen operation on Qt desktop adapters. It is not a feature-complete capture product and does not implement persistent library, annotations, video, OCR, native platform adapters or Wayland portal capture. CI config is present; CI results and live tests are not claimed until run.
+
+**Phase 0 acceptance:** no secrets or captures in the repository; core has boundary/state tests; image codec and GUI smoke scenarios implemented for a Qt-equipped environment; actual available tests recorded; checksum and source archive verified; documentation and matrix internally consistent.
+
+## 6. Release milestones
+- **P0 / v0.0.1** — foundation, narrow prototype and validation.
+- **P1 / v0.1.0** — OS permissions, native static capture, selection, multi-display, timers/presets and app lifecycle.
+- **P2 / v0.2.0** — editable document model, tools, effects, history, export engine.
+- **P3 / v0.3.0** — scrolling/step capture, OCR, redaction and safe export.
+- **P4 / v0.4.0** — recording, audio, webcam, basic video tools, GIF.
+- **P5 / v0.5.0** — local intelligent editing, object and background processing, guide templates.
+- **P6 / v0.6.0** — persistent catalog, search, batch and portable local collaboration.
+- **P7 / v1.0.0** — security, performance, packaging, live acceptance, final parity gap review.
+
+## 7. Definition of feature parity
+Parity means a validated equivalent user outcome, not identical pixels, proprietary formats, algorithms or cloud service behavior. Matrix status values distinguish Phase 0 implemented code (core-verified vs native-unverified), planned, local substitute and excluded. Any OS limitation requires a visible capability message and test or a documented supported substitute. Release 1.0 requires approved scope exceptions; otherwise it remains pre-release. No row is marked fully accepted in the preview. See RELEASE-ACCEPTANCE.md for implemented subset.
