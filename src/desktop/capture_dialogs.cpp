@@ -1,6 +1,10 @@
 #include "desktop/capture_dialogs.hpp"
 #include "desktop/canvas.hpp"
 #include "core/workspace.hpp"
+#include "desktop/capture_support.hpp"
+#include <QListWidget>
+#include <QMessageBox>
+#include <vector>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -56,6 +60,50 @@ bool chooseRegion(QWidget* parent,const QImage& source,QRect& region) {
     if(dialog.exec()!=QDialog::Accepted)return false;
     region=QRect(x->value(),y->value(),w->value(),h->value());
     return source.rect().contains(region)&&region.isValid();
+}
+QImage chooseMultipleRegions(QWidget* parent,const QImage& source,QString& error){
+    error.clear();if(source.isNull())return {};
+    QDialog dialog(parent);dialog.setWindowTitle(QObject::tr("Compose selected areas"));dialog.resize(1050,700);
+    auto* layout=new QVBoxLayout(&dialog);
+    auto* notice=new QLabel(QObject::tr("Add 2–16 disjoint regions from the frozen display. The result keeps their physical positions, with transparent gaps. No outside pixels are retained in the new workspace."));
+    notice->setWordWrap(true);layout->addWidget(notice);
+    auto* preview=new Canvas(&dialog);preview->setImage(source);layout->addWidget(preview,2);
+    auto* list=new QListWidget;list->setAccessibleName(QObject::tr("Selected physical pixel regions"));layout->addWidget(list,1);
+    auto* buttons=new QHBoxLayout;layout->addLayout(buttons);
+    auto* add=new QPushButton(QObject::tr("Add region…"));auto* remove=new QPushButton(QObject::tr("Remove selected"));
+    auto* view=new QPushButton(QObject::tr("Preview composition"));auto* accept=new QPushButton(QObject::tr("Use composition"));auto* cancel=new QPushButton(QObject::tr("Cancel"));
+    for(auto* b:{add,remove,view,accept,cancel})buttons->addWidget(b);
+    std::vector<QRect> regions;QImage result;bool viewing=false;
+    auto refresh=[&]{
+        list->clear();for(const auto& r:regions)list->addItem(QObject::tr("X %1, Y %2 · %3 × %4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()));
+        preview->setImage(source);preview->setSelectionRectangle({});viewing=false;view->setText(QObject::tr("Preview composition"));
+        add->setEnabled(regions.size()<16);remove->setEnabled(false);view->setEnabled(regions.size()>=2);accept->setEnabled(regions.size()>=2);
+    };
+    QObject::connect(list,&QListWidget::currentRowChanged,&dialog,[&](int i){
+        remove->setEnabled(i>=0&&std::size_t(i)<regions.size());
+        if(!viewing)preview->setSelectionRectangle(i>=0&&std::size_t(i)<regions.size()?regions[std::size_t(i)]:QRect{});
+    });
+    QObject::connect(add,&QPushButton::clicked,&dialog,[&]{
+        QRect r;if(!chooseRegion(&dialog,source,r))return;
+        for(const auto& existing:regions)if(r.intersects(existing)){QMessageBox::warning(&dialog,QObject::tr("Selected areas"),QObject::tr("Choose a region that does not overlap an existing selection."));return;}
+        regions.push_back(r);refresh();list->setCurrentRow(int(regions.size())-1);
+    });
+    QObject::connect(remove,&QPushButton::clicked,&dialog,[&]{
+        int i=list->currentRow();if(i>=0&&std::size_t(i)<regions.size()){regions.erase(regions.begin()+i);refresh();}
+    });
+    QObject::connect(view,&QPushButton::clicked,&dialog,[&]{
+        if(viewing){refresh();return;}
+        QString reason;const auto composed=composeSelectedRegions(source,regions,reason);
+        if(composed.isNull()){QMessageBox::warning(&dialog,QObject::tr("Composition"),reason);return;}
+        viewing=true;preview->setSelectionRectangle({});preview->setImage(composed);view->setText(QObject::tr("Return to frozen display"));
+    });
+    QObject::connect(accept,&QPushButton::clicked,&dialog,[&]{
+        QString reason;result=composeSelectedRegions(source,regions,reason);
+        if(result.isNull()){QMessageBox::warning(&dialog,QObject::tr("Composition"),reason);return;}
+        dialog.accept();
+    });
+    QObject::connect(cancel,&QPushButton::clicked,&dialog,&QDialog::reject);
+    refresh();return dialog.exec()==QDialog::Accepted?result:QImage{};
 }
 bool waitCaptureDelay(QWidget* parent,int seconds) {
     if(seconds<=0)return true;

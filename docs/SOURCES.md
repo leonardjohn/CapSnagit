@@ -24,3 +24,6 @@ Scope note: product/edition details change. Local substitutes and target feature
 ## Local OCR and process management (consulted December 27, 2026)
 - T13: Tesseract CLI TSV format and language selection: https://tesseract-ocr.github.io/tessdoc/Command-Line-Usage.html
 - T14: Qt QProcess arguments, output handling, process signals and local execution: https://doc.qt.io/qt-6.5/qprocess.html
+
+## Local guide rendering
+- T15: Qt QPdfWriter (Qt Gui, local paint-device PDF creation): https://doc.qt.io/qt-6/qpdfwriter.html

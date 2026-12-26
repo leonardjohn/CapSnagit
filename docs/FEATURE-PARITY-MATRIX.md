@@ -11,8 +11,8 @@ No capability is certified for production in this preview.
 |---|---:|---|
 | CORE_VERIFIED | 1 | Portable core checks passed; not full live acceptance. |
 | STARTER_UNVERIFIED | 5 | Starter implementation exists; full Qt/device verification pending. |
-| PREVIEW_PARTIAL | 43 | Partial implementation exists; feature acceptance and native verification pending. |
-| PLANNED | 39 | Target functionality, not implemented. |
+| PREVIEW_PARTIAL | 49 | Partial implementation exists; feature acceptance and native verification pending. |
+| PLANNED | 33 | Target functionality, not implemented. |
 | LOCAL_SUBSTITUTE | 4 | Offline equivalent or standard-format adaptation, not literal proprietary/cloud parity. |
 | EXCLUDED | 3 | Intentionally excluded given local-only or independent-product scope. |
 
@@ -30,10 +30,10 @@ No capability is certified for production in this preview.
 | CAP-04 | Drag-region selection | P1 | PREVIEW_PARTIAL | All; Wayland via portal/crop | S1 | Drag region on frozen selected-display screenshot; exact physical pixels and cancellation preserving document. Live global overlay pending. |
 | CAP-05 | Fixed-size and repeat-region capture | P1 | PREVIEW_PARTIAL | All where OS permits | S1 | Fixed physical pixel rectangle saved as named preset, choose display on invocation; same-session repeat checks prior screen geometry, scale and frame size. |
 | CAP-06 | Delayed capture/countdown | P1 | PREVIEW_PARTIAL | All | S1 | Verify cancellable countdown and delay; canceled capture preserves previous image. |
-| CAP-07 | Menu and transient UI capture | P1 | PLANNED | OS-dependent | S1 | Capture popup/dropdown while visibly open; distinguish unsupported compositor. |
+| CAP-07 | Menu and transient UI capture | P1 | PREVIEW_PARTIAL | OS-dependent | S1 | Delayed selected-display capture with explicit menu instruction; crop remaining pixels. Verify real transients; compositor restrictions disclosed. |
 | CAP-08 | Object selection (Windows reference) | P1 | PLANNED | Windows; equivalent crop elsewhere | S1 | Select accessible visible UI element; report inaccessible/protected target. |
-| CAP-09 | Multiple selected areas in one capture | P1 | PLANNED | All where OS permits | S1 | Select disjoint regions, preview composition, preserve exact regions. |
-| CAP-10 | Periodic/time-lapse capture | P1 | PLANNED | All where permitted | S1 | Explicit interval and stop control; stop produces no further files. |
+| CAP-09 | Multiple selected areas in one capture | P1 | PREVIEW_PARTIAL | All where OS permits | S1 | Select 2–16 nonoverlapping areas from frozen display; exact physical coordinate composition, transparent unselected gaps, preview/cancel and bounded fixtures. |
+| CAP-10 | Periodic/time-lapse capture | P1 | PREVIEW_PARTIAL | All where permitted | S1 | Visible local periodic session: 2–60 second interval, explicit Start/Stop, fixed source, bounded frame count/pixels; no automatic files; review captured frames. |
 | CAP-11 | Camera still image | P4 | PLANNED | All with device | S1 | Select permitted camera, preview and save still; deny access safely. |
 | CAP-12 | Print-to-editor workflow | P6 | LOCAL_SUBSTITUTE | All; native print integration evaluated | S1 | Import locally printed PDF or rendered page; virtual printer integration separately evaluated. |
 | CAP-13 | Cursor presence and editable cursor overlay | P2 | PLANNED | OS-dependent cursor data | S1 | Toggle include cursor; move or remove cursor from supported capture without altering original. |
@@ -42,7 +42,7 @@ No capability is certified for production in this preview.
 | CAP-16 | Vertical scrolling capture | P3 | PREVIEW_PARTIAL | All where scroll/selection permitted | S1,S2 | Guided repeated-region append down and manual equal-width file append, exact overlap and full-repeat rejection. Automatic scrolling and dynamic content handling pending. |
 | CAP-17 | Horizontal and two-axis scrolling capture | P3 | PREVIEW_PARTIAL | All where scroll/selection permitted | S1 | Guided repeated-region append right and exact equal-height file append. Pixel/alpha fixtures; two-axis grid assembly and automation remain planned. |
 | CAP-18 | Guided manual scroll mode and stitch corrections | P3 | PREVIEW_PARTIAL | All; fallback when automation unavailable | S1,S2 | User selects region, scrolls external content during countdown and appends only on unique exact overlap down/right. Manual seam edit and confidence-based matching pending. |
-| CAP-19 | Automatic step capture | P3 | PLANNED | All where input consent permits | S1,S2 | Start/stop explicitly, capture visible steps and click coordinates without typed input logging. |
+| CAP-19 | Automatic step capture | P3 | PREVIEW_PARTIAL | All where input consent permits | S1,S2 | Explicit manual delayed or periodic step capture with stop; annotate marker position after capture without global input logging. Automatic click-event capture remains pending. |
 | CAP-20 | Screen permission and capability feedback | P1 | PREVIEW_PARTIAL | All | T2,T3,T4,T5 | macOS CoreGraphics permission request and preflight; backend failures surfaced, Wayland disabled. Device permission revoke/grant acceptance pending. |
 
 ### Editor
@@ -75,7 +75,7 @@ No capability is certified for production in this preview.
 | ED-24 | Move/remove detected interface objects | P5 | PLANNED | All | S1,S3 | Detect a fixture UI element, move/remove with background repair preview. |
 | ED-25 | Simplify interface screenshot | P5 | PLANNED | All | S1,S3 | Turn complex screenshot into editable simplified geometry; verify without upload. |
 | ED-26 | Automatic sensitive data detection | P3 | PREVIEW_PARTIAL | All | S1,S2,T13 | Local heuristic email, phone, Luhn card and labeled-secret candidates from OCR words/lines with bounding boxes. No automatic cover; manually check matches or select a word, atomic batch undo. False-positive/negative and engine accuracy acceptance pending. |
-| ED-27 | Original tutorial and document templates | P5 | PLANNED | All | S1 | Create editable guide with title, steps and descriptions using original layout designs. |
+| ED-27 | Original tutorial and document templates | P5 | PREVIEW_PARTIAL | All | S1 | Editable local guide title, ordered flattened steps, descriptions and manual markers; two original layouts; bounded independent CAPGUID1 save/reopen. |
 | ED-28 | Batch image effects and conversion | P6 | PLANNED | All | S1 | Process test set locally with rules, explicit destinations, failure per item and no destructive default. |
 
 ### Recording
@@ -121,7 +121,7 @@ No capability is certified for production in this preview.
 | EXP-01 | PNG export | P0 | STARTER_UNVERIFIED | All with Qt | S1 | Known fixture PNG pixel roundtrip, existing destination requires confirm; no Qt run yet. |
 | EXP-02 | Explicit clipboard export | P0 | STARTER_UNVERIFIED | All with Qt | S1,S2 | Click Copy image then paste local test fixture; no automatic clipboard write. |
 | EXP-03 | JPEG, BMP, TIFF, WebP, GIF still and HEIF | P2 | PREVIEW_PARTIAL | All; codec-dependent | S1,S2 | Check encoder capabilities; export each supported format and validate content. |
-| EXP-04 | PDF document and guide output | P3 | PLANNED | All | S1,S2 | Compose steps with page layout; validate readable PDF and flattened redaction. |
+| EXP-04 | PDF document and guide output | P3 | PREVIEW_PARTIAL | All | S1,S2,T15 | Export one page per guide step as PDF, two layouts, explicit replace consent, reviewed redacted current image option; inspect actual PDF and verify no sensitive content. |
 | EXP-05 | MP4 export | P4 | PREVIEW_PARTIAL | All with validated codecs | S1,S2 | Encode clip and verify media metadata, playback, audio and duration. |
 | EXP-06 | Native editable project format | P2 | PREVIEW_PARTIAL | All | S1 | Independent .capsnap fixed framing, bounded JSON and PNG; schema 1 legacy, schema 2 advanced tools including text-patch and paths; refuse unknown types/invalid fields, explicit replace, atomic save. |
 | EXP-07 | Legacy/proprietary image/project formats | P7 | LOCAL_SUBSTITUTE | All | S2 | Support standard equivalents; no SNAG/SNAGX/TREC reconstruction; assess safe licensed interoperability separately. |
@@ -132,7 +132,7 @@ No capability is certified for production in this preview.
 
 | ID | Capability | Phase | Status | Platform | Ref | Acceptance |
 |---|---|---|---|---|---|---|
-| COL-01 | Portable offline project and feedback | P6 | LOCAL_SUBSTITUTE | All | S1 | Send/export project bundle via user's chosen mechanism; local comments and import feedback. |
+| COL-01 | Portable offline project and feedback | P6 | LOCAL_SUBSTITUTE | All | S1 | Portable .capsnap and .capguide files with ordered steps, descriptions and manual markers; share only via user's own local mechanism. Feedback is edited instruction text; no remote service. |
 | COL-02 | Hosted sharing links and live comments | P7 | EXCLUDED | All | S1,S2 | No CapSnagit-hosted link or real-time cloud collaboration under local-only policy. |
 | COL-03 | Cloud collections and online asset library | P7 | EXCLUDED | All | S1,S3 | Offline local collections and original stamps only; no remote fetching/account. |
 | COL-04 | AI captions and chapter summaries | P5 | PLANNED | All; local model resources | S1 | Evaluate local transcription and chaptering using user-approved offline model; display quality caveat. |

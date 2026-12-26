@@ -56,6 +56,45 @@ QImage composeLogicalDisplays(const std::vector<DisplayFrame>& frames,QString& e
     }
     painter.end();return combined;
 }
+QImage composeSelectedRegions(const QImage& source,const std::vector<QRect>& regions,QString& error){
+    error.clear();
+    if(source.isNull()||!acceptableDimensions(source.width(),source.height())||regions.size()<2||regions.size()>16){
+        error=QStringLiteral("Select 2–16 disjoint regions on one frozen display.");return {};
+    }
+    QRect bounds;
+    for(std::size_t i=0;i<regions.size();++i){
+        const auto r=regions[i];
+        if(r.x()<0||r.y()<0||r.width()<1||r.height()<1||r.width()>source.width()||r.height()>source.height()||
+           r.x()>source.width()-r.width()||r.y()>source.height()-r.height()){
+            error=QStringLiteral("Region exceeds captured bounds.");return {};
+        }
+        for(std::size_t j=0;j<i;++j)if(r.intersects(regions[j])){
+            error=QStringLiteral("Selected regions must not overlap.");return {};
+        }
+        bounds=i?bounds.united(r):r;
+    }
+    QImage result(bounds.size(),QImage::Format_ARGB32);
+    if(result.isNull()){error=QStringLiteral("Could not allocate region composition.");return {};}
+    result.fill(Qt::transparent);
+    // Exact pixel copy, not a resampled draw. Fresh raster does not inherit source metadata.
+    const auto pixels=source.convertToFormat(QImage::Format_ARGB32);
+    if(pixels.isNull()){error=QStringLiteral("Could not convert source pixels.");return {};}
+    for(const auto& r:regions)for(int y=0;y<r.height();++y){
+        const auto* from=reinterpret_cast<const QRgb*>(pixels.constScanLine(r.y()+y))+r.x();
+        auto* to=reinterpret_cast<QRgb*>(result.scanLine(r.y()-bounds.y()+y))+r.x()-bounds.x();
+        std::copy_n(from,r.width(),to);
+    }
+    return result;
+}
+bool screenPermissionStillGranted(QString& error){
+    error.clear();
+#ifdef Q_OS_MACOS
+    if(!CGPreflightScreenCaptureAccess()){
+        error=QStringLiteral("Screen Recording permission is no longer granted.");return false;
+    }
+#endif
+    return true;
+}
 bool screenPermission(QString& error) {
     error.clear();
 #ifdef Q_OS_MACOS

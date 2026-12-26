@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.6.0-preview · Capture, advanced editor, OCR review, sensitive-data suggestions, text patches and opt-in text index
+**Version:** 0.7.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; private project/repository; local processing.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -29,14 +29,14 @@ Exact acceptance requirements and phase/status for each item are in [FEATURE-PAR
 - Selection must respect negative display coordinates, scale factors, mixed DPI, rotation, screen hot-plug and multiple desktop workspaces.
 - Capture state must be cancelable; denial and failure must preserve current work. Preview must exclude app chrome when feasible. Cursor visibility and click capture are explicit preferences.
 - Scrolling: vertical, horizontal, manual and assisted workflows; deduplicate overlaps, detect scroll completion, display an editable preview and warn on uncertain joins. Never claim success when stitching fails. Dynamic content, sticky headers and lazy-loaded regions must be covered by fixtures.
-- Step capture: user starts/stops session; capture only relevant visual state and click positions, not typed characters. Review/reorder steps and export a guide.
+- Step capture: user starts/stops session; capture only relevant visual state and click positions, not typed characters. Review/reorder steps and export a guide. Preview provides explicit delayed manual or periodic frames, reviewer-placed marker, portable local guide and PDF; automatic click-triggered capture remains pending.
 
 ### Image editing
 - Native document preserves an immutable raster original plus editable transformations, vector annotations and history. Destructive operations create derived pixels without modifying the original.
 - Tools: freehand, arrows, shapes, lines, text, callouts, numbered steps, highlights, magnify, stamps made from original assets; adjustable stroke, fill, opacity, font, alignment, anchors, layering and snapping.
 - Transformations: crop, resize, rotate, cut-out, trim, borders, shadow, perspective where feasible, background remove; undo/redo includes placement, deletion, reordering and property edits.
 - Intelligent image analysis is offline. OCR produces positions, confidence and editable text; users can verify and correct results. Preview uses local Tesseract TSV words, bounded output, opt-in pattern review and simple text patches. No automatic redaction. Text replacement, object moving and simplified UI diagrams require a user-reviewed reconstruction, not guaranteed pixel-perfect recovery.
-- Redaction must distinguish reversible editing blur from irreversible export. v0.5.0-preview implements a separate reviewed PNG path masking the base before sampling effects and reapplies opaque covers last; detection and security certification remain pending. A safe export must flatten solid redactions and strip metadata; no hidden original, layers, thumbnails or underlying text in shared redacted output. Warn that the private project retains sensitive source pixels until replaced or deleted.
+- Redaction must distinguish reversible editing blur from irreversible export. v0.5.0-preview implements a separate reviewed PNG path masking the base before sampling effects and reapplies opaque covers last; heuristic OCR suggestions exist; security certification remains pending. A safe export must flatten solid redactions and strip metadata; no hidden original, layers, thumbnails or underlying text in shared redacted output. Warn that the private project retains sensitive source pixels until replaced or deleted.
 
 ### Recording
 - Explicit source picker and start/pause/resume/stop; visible recording indicator. Audio/video sources and levels shown; microphone, system audio and webcam require their respective OS permission.

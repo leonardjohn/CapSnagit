@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0-preview — multi-area capture and illustrated guides
+- Disjoint frozen-frame region composition retains exact selected pixels and zeros every unselected gap; preview, overlap rejection and explicit acceptance. Added delayed transient menu workflow.
+- Visible opt-in manual delayed and timed capture sessions, fixed display, interval/count/combined pixel limits, stop/discard, no automatic persistence or global input hooks.
+- Local illustrated guide: current or reviewed redacted flattened image, imported images and captured steps, editable instructions/order/marker, two original layouts, bounded standalone .capguide and A4 multi-page PDF export.
+- Regression suite for geometry/alpha/privacy, capture session guard, guide framing/limits/malformed input, PDF page structure and overwrite. Real-device capture, timing, viewer and security acceptance remain pending.
+
 ## 0.6.0-preview — local OCR review and optional search
 - Strict bounded UTF-8 Tesseract TSV parsing, selectable installed language codes, cancellation/timeout, explicit word and confidence review; no network service or automatic clipboard.
 - Review-only sensitive-text suggestions, one-command solid-cover batches, editable bounded text patch/removal and undo; not secure redaction by themselves.

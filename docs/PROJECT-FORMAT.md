@@ -43,3 +43,16 @@ Write via QSaveFile with direct-write fallback disabled, explicit replace author
 Drawing annotations preserves immutable original and working pixels. Crop/cut-out/frame/resize/rotate/stitch explicitly bake visible annotations into a derived bitmap; hidden objects are omitted; undo can restore editable layers within the bounded session history. The original remains available via Restore original. Future typed reversible geometric transformations are planned.
 
 A .capsnap file contains sensitive original pixels and hidden layers even when visible covers have been applied. Use only for private editing. Flattened output and the library are separate from the project; hiding a cover exposes pixels in flattened output. Ordinary flattened export is not secure redaction. Separate reviewed PNG masks solid-covered pixels before sampling and again last, refuses hidden privacy layers and encodes fresh pixels only. User must review missed content and copies baked into the base; no certification or encryption claimed.
+
+
+## Standalone guide format (v0.7.0-preview)
+
+CapSnagit .capguide is separate from .capsnap. It stores editable page-order metadata and **flattened opaque** images only, not original annotation layers or source paths. A user may explicitly add reviewed redacted current pixels; a normal guide does not certify redaction. Alpha is composited onto white and source metadata is not inherited.
+
+- Eight-byte ASCII magic CAPGUID1; one big-endian unsigned 32-bit manifest length (12-byte header).
+- UTF-8 JSON object with exactly schema (integer 1), title (1–120 single-line characters), layout (0 illustrated / 1 instruction-first), and steps (1–32).
+- Each step contains exactly description (0–1000 characters, up to 21 lines), width, height, pngBytes, markerX and markerY (both -1 when absent, otherwise in-bounds physical pixel).
+- The ordered PNG payloads follow the manifest, each with its declared length and dimensions. No paths, external references, archive extraction, trailing bytes, or dynamic content.
+- Bounds: 256 KiB manifest, 192 MiB complete file, 32 Mi pixels across all decoded steps, core image-side bounds. Strict lengths and dimensions checked before decode; invalid input does not replace an active guide.
+- QSaveFile with direct-write fallback disabled; an existing target requires explicit replacement; files are local plaintext. The preview does not claim race-free multi-process replacement, crash recovery, encryption, or secure deletion.
+- PDF is a separate flattened export with one A4 page per step, title, ordered instructions, optional visual marker and image; neither source layers nor original files are attached. Excess layout text is refused rather than silently clipped. Viewer and privacy acceptance are still required.

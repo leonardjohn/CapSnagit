@@ -9,6 +9,7 @@
 #include "desktop/preset_dialog.hpp"
 #include "desktop/ocr.hpp"
 #include "desktop/ocr_dialog.hpp"
+#include "desktop/guide_dialog.hpp"
 #include <QSignalBlocker>
 #include <algorithm>
 #ifdef CAPSNAGIT_RECORDING
@@ -110,6 +111,11 @@ MainWindow::MainWindow() {
     auto* captureMenu=menuBar()->addMenu(tr("Capture"));
     displayAction_=captureMenu->addAction(tr("Selected display…"),this,&MainWindow::captureDisplay);
     regionAction_=captureMenu->addAction(tr("Region on selected display…"),this,[this]{captureScreen(CaptureMode::Region);});
+    multiRegionAction_=captureMenu->addAction(tr("Multiple regions on selected display…"),this,[this]{captureScreen(CaptureMode::MultipleRegions);});
+    menuCaptureAction_=captureMenu->addAction(tr("Capture transient menu (delayed display)…"),this,[this]{
+        if(QMessageBox::question(this,tr("Delayed transient UI capture"),tr("After choosing the display, open the popup or menu during the countdown and leave it visible. The chosen display is captured; crop unwanted pixels afterward. Some compositors or protected UI may omit transient content."),
+            QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)==QMessageBox::Yes)captureScreen(CaptureMode::Display,qMax(5,delay_->value()));
+    });
     allAction_=captureMenu->addAction(tr("All displays (logical scale)"),this,[this]{captureScreen(CaptureMode::AllDisplays);});
     repeatAction_=captureMenu->addAction(tr("Repeat last region"),this,[this]{captureScreen(CaptureMode::RepeatRegion);});
 #ifdef CAPSNAGIT_RECORDING
@@ -132,6 +138,11 @@ MainWindow::MainWindow() {
     QString presetError;
     if(!loadPresets(defaultPresetPath(),presets_,presetError))presets_=defaultPresets();
     rebuildPresetMenu();
+    auto* guideMenu=menuBar()->addMenu(tr("Guide"));
+    guideAction_=guideMenu->addAction(tr("Create or open illustrated guide…"),this,[this]{
+        if(document_.workspace().busy()||ocrBusy_)return;
+        editGuide(this,document_,availability_);
+    });
     auto* edit=menuBar()->addMenu(tr("Edit"));
     undo_=edit->addAction(tr("Undo"),this,[this]{if(document_.undo()){scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Undo"));}},QKeySequence::Undo);
     redo_=edit->addAction(tr("Redo"),this,[this]{if(document_.redo()){scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Redo"));}},QKeySequence::Redo);
@@ -148,7 +159,7 @@ MainWindow::MainWindow() {
     append_=edit->addAction(tr("Append overlapping file down…"),this,[this]{appendFrame(StitchAxis::Vertical);});
     appendRight_=edit->addAction(tr("Append overlapping file right…"),this,[this]{appendFrame(StitchAxis::Horizontal);});
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.6.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.7.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -172,13 +183,13 @@ void MainWindow::updateWorkspace(const QString& message) {
     const bool idle=!state.busy(), has=idle&&state.hasImage();
     import_->setEnabled(idle); capture_->setEnabled(idle&&availability_==CaptureAvailability::Experimental);
     const bool canCapture=idle&&availability_==CaptureAvailability::Experimental;
-    for(auto* action:{displayAction_,regionAction_,allAction_,windowAction_})if(action)action->setEnabled(canCapture);
+    for(auto* action:{displayAction_,regionAction_,multiRegionAction_,menuCaptureAction_,allAction_,windowAction_})if(action)action->setEnabled(canCapture);
     const bool repeat=canCapture&&!lastRegionScreen_.isNull()&&lastRegion_.isValid();
     repeatAction_->setEnabled(repeat);
     scrollDown_->setEnabled(repeat&&has&&scrollAnchorValid_&&document_.image().width()==lastRegion_.width());
     scrollRight_->setEnabled(repeat&&has&&scrollAnchorValid_&&document_.image().height()==lastRegion_.height());
     presetMenu_->setEnabled(canCapture);
-    managePresets_->setEnabled(idle);
+    managePresets_->setEnabled(idle);guideAction_->setEnabled(idle&&!ocrBusy_);
     hotkeysAction_->setEnabled(canCapture);
     saveProject_->setEnabled(has);openProject_->setEnabled(idle);layers_->setEnabled(has&&!document_.annotations().empty());
     saveLibrary_->setEnabled(has);openLibrary_->setEnabled(idle);
@@ -358,8 +369,8 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
     if(!waitCaptureDelay(this,seconds)){document_.workspace().endCapture();show();updateWorkspace(tr("Capture canceled"));return;}
     QTimer::singleShot(350,this,[this,sources,mode,fixed,output,append,reuse]{
         QString reason;QImage result;std::vector<DisplayFrame> frames;quint64 accumulated=0;
-        bool valid=true;
-        if(mode==CaptureMode::AllDisplays&&QGuiApplication::screens().size()!=int(sources.size())){reason=tr("Display topology changed. Capture again.");valid=false;}
+        bool valid=screenPermissionStillGranted(reason);
+        if(valid&&mode==CaptureMode::AllDisplays&&QGuiApplication::screens().size()!=int(sources.size())){reason=tr("Display topology changed. Capture again.");valid=false;}
         if(valid)for(const auto& source:sources){
             if(!source.screen||source.screen->geometry()!=source.geometry||!qFuzzyCompare(source.screen->devicePixelRatio(),source.dpr)){
                 reason=tr("Display disconnected or geometry changed.");valid=false;break;
@@ -382,6 +393,9 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
             auto cropped=cropExactRegion(result,chosen,reason);
             if(!cropped.isNull()){lastRegionScreen_=sources.front().screen;lastRegion_=chosen;lastScreenGeometry_=sources.front().geometry;lastFrameSize_=size;lastDpr_=sources.front().dpr;}
             result=cropped;
+        }else if(!result.isNull()&&mode==CaptureMode::MultipleRegions){
+            result=chooseMultipleRegions(this,result,reason);
+            if(result.isNull()&&reason.isEmpty()){document_.workspace().endCapture();updateWorkspace(tr("Multiple region capture canceled"));return;}
         }else if(!result.isNull()&&reuse){
             if(result.size()!=lastFrameSize_){result=QImage{};reason=tr("Physical frame size changed. Select a new region.");}
             else result=cropExactRegion(result,lastRegion_,reason);

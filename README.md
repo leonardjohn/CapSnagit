@@ -1,5 +1,5 @@
 # CapSnagit
-**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.6.0-preview
+**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.7.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
@@ -11,6 +11,7 @@ Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Indep
 - Named local capture presets with fixed pixel regions, delay, output prompts and opt-in global shortcuts on macOS, Windows and X11.
 - Explicit-save local SQLite capture library with tags, favorites, search, reversible trash and reopen. Optional reviewed OCR index, opt-in storage/search and clearing; schema 1 migration.
 - Native Qt build and real-device validation remain acceptance gates; Wayland capture and recording intentionally disabled pending portal integration.
+- Multiple disjoint frozen-frame regions, delayed transient UI capture, and an editable local guide with ordered flattened steps, two layouts, manual/timed capture sessions, private .capguide files and PDF export.
 - Requirements, architecture decisions, test plan, feature parity CSV and readable generated Markdown.
 - CMake build, test scripts, GitHub Actions CI template and repo-specific development guide.
 
@@ -72,6 +73,14 @@ Sensitive review proposes heuristic emails, Luhn card-like numbers, phone-like n
 
 Only explicit "Save snapshot + reviewed text to library" and separate consent persist reviewed OCR text (65,536 characters maximum). It may contain sensitive content even when the image is covered; not encrypted, search opt-in, clearing not secure deletion. Local OCR scratch PNG removal checked after completion; OS storage policies and executable trust remain the owner's responsibility.
 
+## Multiple areas, capture sessions and illustrated guides
+
+Use Capture > Multiple regions on selected display. Add 2–16 disjoint physical-pixel regions from the frozen frame, inspect the composition and accept. Unselected gaps remain transparent, with only selected pixels retained in the new workspace. Overlaps and out-of-bounds areas are refused. Capture > Capture transient menu (delayed display) allows at least five seconds to open a popup; it captures the selected display, not an isolated accessibility object. Crop unwanted pixels afterward; native transient/protected UI support depends on the OS.
+
+Choose Guide > Create or open illustrated guide. Add the current flattened image or a separately reviewed redacted current image, or open local images. Alpha is composited onto white; no original project/layers or source metadata are saved in the guide. Reorder/remove steps, edit instructions, and explicitly place or clear an approximate marker on the image. Two original layouts place the image or instructions first, one A4 page per step. Choose Save guide for editable .capguide (title, ordered steps, text, marker, flattened images) or Export PDF. The guide remains separate from the current image workspace. PDF is not a secure-redaction certification; review every pixel and description. See the project-format document.
+
+Manual / timed capture session chooses a fixed display and count. Select manual (explicit Capture step with a three-second delay) or periodic frames (2–60 seconds); explicitly start, then stop and review or discard. The always-visible controller may appear in captured pixels; move it to another display if feasible. Source change, loss of permission, size or count/pixel limit stops capture; no capture after stop, no auto files, no global click or keyboard logging. Session guides are bounded to 32 steps and 32 Mi pixels combined. Offline image import is the Wayland/headless alternative; automatic click-triggered capture and video time-lapse encoding remain pending.
+
 ## First manual test
 Use a synthetic image, not real credentials. Open image, verify preview, copy to a local editor, export PNG and reopen. Cancel overwrite and verify existing file unchanged. Try invalid file and ensure previous document survives. Capture a non-sensitive primary display only on permitted systems. See [manual verification](docs/TEST-PLAN.md).
 
@@ -97,6 +106,6 @@ Actions workflow builds Linux x64 (compile/test only), macOS x86_64, macOS arm64
 - [Repository agent/skill guide](AGENTS.md)
 
 ## Limitations and future work
-Live desktop selection overlay, native window adapter verification, automatic scrolling and two-axis grid assembly, direct canvas object selection/transforms, reversible geometry graph, remaining stamps, themes, zoom/pan and alignment tools, intelligent object editing, background reconstruction and higher-accuracy sensitive-data detection, recording audio/webcam/video editing, project catalog, library thumbnails/backup/purge, templates, native signed installer, Wayland portal capture and production acceptance are not complete. The advanced annotation tools use separate editable parameter objects; rendering is raster, properties are edited numerically in a layer manager, geometry changes explicitly bake layers, and history is bounded and session-only. Text rendering can vary by host font. Local OCR needs trusted Tesseract and selected installed language data; engine accuracy and complex replacement require acceptance; MP4 recording is experimental/video-only and depends on encoder and OS permissions. Standard formats only; no proprietary Snagit format import. Full parity requires feature and OS-specific acceptance evidence and user-approved scope exceptions. User-selected project name is provisional pending distribution clearance.
+Live desktop selection overlay, native window adapter verification, automatic scrolling and two-axis grid assembly, direct canvas object selection/transforms, reversible geometry graph, remaining stamps, themes, zoom/pan and alignment tools, intelligent object editing, background reconstruction and higher-accuracy sensitive-data detection, recording audio/webcam/video editing, project catalog, library thumbnails/backup/purge, advanced guide templates, automatic click-triggered step capture, native signed installer, Wayland portal capture and production acceptance are not complete. The advanced annotation tools use separate editable parameter objects; rendering is raster, properties are edited numerically in a layer manager, geometry changes explicitly bake layers, and history is bounded and session-only. Text rendering can vary by host font. Local OCR needs trusted Tesseract and selected installed language data; engine accuracy and complex replacement require acceptance; MP4 recording is experimental/video-only and depends on encoder and OS permissions. Standard formats only; no proprietary Snagit format import. Full parity requires feature and OS-specific acceptance evidence and user-approved scope exceptions. User-selected project name is provisional pending distribution clearance.
 
 ![Architecture diagram](docs/architecture.svg)
