@@ -9,7 +9,7 @@ This report covers local available tests, not native package output. Check GitHu
 | Requirements validation | PASS: 95 distinct rows and matching generated Markdown |
 | Qt image tests (expanded editing and stitching) | NOT RUN locally: Qt SDK/CMake unavailable |
 | Qt GUI smoke and media console | NOT RUN locally: Qt SDK/CMake unavailable |
-| Native package CI | Configured; see exact commit's actual workflow status |
+| Native package CI | Initial run and retry failed at actions/checkout before compilation (remote commit ref not found). Explicit event-ref checkout + exact triggering SHA gate proposed; see latest CI run. |
 | Live device tests (macOS Intel+ARM, Windows x64) | NOT RUN |
 | Linux X11 and Wayland live tests | NOT RUN |
 | Comprehensive Gitleaks history scan | NOT RUN (binary unavailable) |

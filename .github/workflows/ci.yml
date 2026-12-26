@@ -32,6 +32,19 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact triggering revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          if [ "$actual" != "$GITHUB_SHA" ]; then
+            echo "Checked-out revision does not match triggering commit; refusing to build."
+            exit 1
+          fi
       - uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.3'
