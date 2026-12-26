@@ -7,7 +7,7 @@ namespace capsnag {
 struct LibraryEntry {
     QString id,title,tags,createdUtc;
     int width=0,height=0;
-    bool favorite=false,trashed=false;
+    bool favorite=false,trashed=false,indexed=false;
 };
 class CaptureLibrary {
 public:
@@ -16,9 +16,11 @@ public:
     CaptureLibrary(const CaptureLibrary&)=delete;
     CaptureLibrary& operator=(const CaptureLibrary&)=delete;
     bool open(QString& error);
-    bool add(const QImage& image,const QString& title,const QString& tags,QString& id,QString& error);
-    QList<LibraryEntry> entries(const QString& search,bool favoritesOnly,bool trash,QString& error) const;
+    bool add(const QImage& image,const QString& title,const QString& tags,QString& id,QString& error,const QString& reviewedOcrText={});
+    QList<LibraryEntry> entries(const QString& search,bool favoritesOnly,bool trash,QString& error,bool searchOcr=false) const;
     bool update(const QString& id,const QString& title,const QString& tags,bool favorite,QString& error);
+    bool clearOcrText(const QString& id,QString& error);
+    bool clearAllOcrText(QString& error);
     bool setTrashed(const QString& id,bool trash,QString& error);
     QString imagePath(const QString& id,QString& error) const;
     QString root() const{return root_;}

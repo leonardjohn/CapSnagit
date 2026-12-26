@@ -46,21 +46,30 @@ bool CaptureLibrary::open(QString& error){
         error=version.lastError().text();db_.close();return false;
     }
     int v=version.value(0).toInt();version.finish();
-    if(v==1)return true;
-    if(v!=0){error=QStringLiteral("Unsupported library schema version.");db_.close();return false;}
+    if(v==2){
+        QSqlQuery check(db_);
+        if(!check.exec(QStringLiteral("SELECT id,title,tags,created_utc,width,height,favorite,trashed,ocr_text FROM captures LIMIT 0"))){
+            error=QStringLiteral("Invalid local library schema.");db_.close();return false;
+        }
+        return true;
+    }
+    if(v!=0&&v!=1){error=QStringLiteral("Unsupported library schema version.");db_.close();return false;}
     if(!db_.transaction()){error=db_.lastError().text();db_.close();return false;}
     QSqlQuery create(db_);
-    if(!create.exec(QStringLiteral("CREATE TABLE IF NOT EXISTS captures(id TEXT PRIMARY KEY,title TEXT NOT NULL,tags TEXT NOT NULL,created_utc TEXT NOT NULL,width INTEGER NOT NULL,height INTEGER NOT NULL,favorite INTEGER NOT NULL DEFAULT 0,trashed INTEGER NOT NULL DEFAULT 0)"))||
-       !create.exec(QStringLiteral("PRAGMA user_version=1"))||!db_.commit()){
+    const bool initialized=v==0?
+        create.exec(QStringLiteral("CREATE TABLE captures(id TEXT PRIMARY KEY,title TEXT NOT NULL,tags TEXT NOT NULL,created_utc TEXT NOT NULL,width INTEGER NOT NULL,height INTEGER NOT NULL,favorite INTEGER NOT NULL DEFAULT 0,trashed INTEGER NOT NULL DEFAULT 0,ocr_text TEXT NOT NULL DEFAULT '')")):
+        create.exec(QStringLiteral("ALTER TABLE captures ADD COLUMN ocr_text TEXT NOT NULL DEFAULT ''"));
+    if(!initialized||!create.exec(QStringLiteral("PRAGMA user_version=2"))||!db_.commit()){
         error=create.lastError().text();if(error.isEmpty())error=db_.lastError().text();db_.rollback();db_.close();return false;
     }
     return true;
 }
-bool CaptureLibrary::add(const QImage& image,const QString& title,const QString& tags,QString& id,QString& error){
+bool CaptureLibrary::add(const QImage& image,const QString& title,const QString& tags,QString& id,QString& error,const QString& reviewedOcrText){
     error.clear();id.clear();if(!db_.isOpen()){error=QStringLiteral("Library not open.");return false;}
     if(!metadataValid(title,tags,error)||image.isNull()||!acceptableDimensions(image.width(),image.height())){
         if(error.isEmpty())error=QStringLiteral("Invalid image.");return false;
     }
+    if(reviewedOcrText.size()>65536||reviewedOcrText.contains(QChar(u'\0'))){error=QStringLiteral("Invalid or excessive reviewed OCR index.");return false;}
     const auto newId=QUuid::createUuid().toString(QUuid::WithoutBraces);
     const auto file=QDir(root_).filePath(QStringLiteral("media/")+newId+QStringLiteral(".png"));
     if(QFileInfo(QDir(root_).filePath(QStringLiteral("media"))).isSymLink()){
@@ -73,22 +82,24 @@ bool CaptureLibrary::add(const QImage& image,const QString& title,const QString&
 #endif
     if(QFileInfo(file).size()>256LL*1024*1024){QFile::remove(file);error=QStringLiteral("Encoded image exceeds library size limit.");return false;}
     QSqlQuery q(db_);
-    q.prepare(QStringLiteral("INSERT INTO captures(id,title,tags,created_utc,width,height) VALUES(?,?,?,?,?,?)"));
+    q.prepare(QStringLiteral("INSERT INTO captures(id,title,tags,created_utc,width,height,ocr_text) VALUES(?,?,?,?,?,?,?)"));
     q.addBindValue(newId);q.addBindValue(title.trimmed());q.addBindValue(tags.trimmed().isEmpty()?QStringLiteral(""):tags.trimmed());q.addBindValue(QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs));
-    q.addBindValue(image.width());q.addBindValue(image.height());
-    if(!q.exec()){QFile::remove(file);error=q.lastError().text();return false;}
+    q.addBindValue(image.width());q.addBindValue(image.height());q.addBindValue(reviewedOcrText.trimmed().isEmpty()?QStringLiteral(""):reviewedOcrText);
+    if(!q.exec()){QFile::remove(file);error=QStringLiteral("Could not insert local capture metadata.");return false;}
     id=newId;return true;
 }
-QList<LibraryEntry> CaptureLibrary::entries(const QString& search,bool favoritesOnly,bool trash,QString& error) const{
+QList<LibraryEntry> CaptureLibrary::entries(const QString& search,bool favoritesOnly,bool trash,QString& error,bool searchOcr) const{
     error.clear();QList<LibraryEntry> result;if(!db_.isOpen()){error=QStringLiteral("Library not open.");return result;}
     QSqlQuery q(db_);
-    q.prepare(QStringLiteral("SELECT id,title,tags,created_utc,width,height,favorite,trashed FROM captures WHERE trashed=? AND (?=0 OR favorite=1) ORDER BY created_utc DESC,id DESC"));
-    q.addBindValue(trash?1:0);q.addBindValue(favoritesOnly?1:0);
+    q.prepare(QStringLiteral("SELECT id,title,tags,created_utc,width,height,favorite,trashed,length(ocr_text)>0,CASE WHEN ?=1 THEN ocr_text ELSE '' END FROM captures WHERE trashed=? AND (?=0 OR favorite=1) ORDER BY created_utc DESC,id DESC"));
+    q.addBindValue(searchOcr?1:0);q.addBindValue(trash?1:0);q.addBindValue(favoritesOnly?1:0);
     if(!q.exec()){error=q.lastError().text();return result;}
     while(q.next()){
-        LibraryEntry e{q.value(0).toString(),q.value(1).toString(),q.value(2).toString(),q.value(3).toString(),q.value(4).toInt(),q.value(5).toInt(),q.value(6).toBool(),q.value(7).toBool()};
+        LibraryEntry e{q.value(0).toString(),q.value(1).toString(),q.value(2).toString(),q.value(3).toString(),q.value(4).toInt(),q.value(5).toInt(),q.value(6).toBool(),q.value(7).toBool(),q.value(8).toBool()};
         if(!validId(e.id)){error=QStringLiteral("Catalog contains an invalid media identifier.");return {};}
-        if(search.trimmed().isEmpty()||(e.title+QStringLiteral(" ")+e.tags+QStringLiteral(" ")+e.createdUtc).contains(search.trimmed(),Qt::CaseInsensitive))result<<e;
+        const auto term=search.trimmed();
+        if(term.isEmpty()||(e.title+QStringLiteral(" ")+e.tags+QStringLiteral(" ")+e.createdUtc).contains(term,Qt::CaseInsensitive)||
+           (searchOcr&&q.value(9).toString().contains(term,Qt::CaseInsensitive)))result<<e;
         if(result.size()>=1000)break;
     }
     return result;
@@ -100,6 +111,15 @@ bool CaptureLibrary::update(const QString& id,const QString& title,const QString
     q.prepare(QStringLiteral("UPDATE captures SET title=?,tags=?,favorite=? WHERE id=?"));
     q.addBindValue(title.trimmed());q.addBindValue(tags.trimmed().isEmpty()?QStringLiteral(""):tags.trimmed());q.addBindValue(favorite?1:0);q.addBindValue(id);
     if(!q.exec()||q.numRowsAffected()!=1){error=QStringLiteral("Could not update catalog entry.");return false;}return true;
+}
+bool CaptureLibrary::clearOcrText(const QString& id,QString& error){
+    error.clear();if(!db_.isOpen()||!validId(id)){error=QStringLiteral("Invalid catalog entry.");return false;}
+    QSqlQuery q(db_);q.prepare(QStringLiteral("UPDATE captures SET ocr_text='' WHERE id=?"));q.addBindValue(id);
+    if(!q.exec()||q.numRowsAffected()!=1){error=QStringLiteral("Could not clear OCR index.");return false;}return true;
+}
+bool CaptureLibrary::clearAllOcrText(QString& error){
+    error.clear();if(!db_.isOpen()){error=QStringLiteral("Library not open.");return false;}
+    QSqlQuery q(db_);if(!q.exec(QStringLiteral("UPDATE captures SET ocr_text='' WHERE length(ocr_text)>0"))){error=QStringLiteral("Could not clear OCR index.");return false;}return true;
 }
 bool CaptureLibrary::setTrashed(const QString& id,bool trash,QString& error){
     error.clear();if(!db_.isOpen()||!validId(id)){error=QStringLiteral("Invalid catalog entry.");return false;}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0-preview — local OCR review and optional search
+- Strict bounded UTF-8 Tesseract TSV parsing, selectable installed language codes, cancellation/timeout, explicit word and confidence review; no network service or automatic clipboard.
+- Review-only sensitive-text suggestions, one-command solid-cover batches, editable bounded text patch/removal and undo; not secure redaction by themselves.
+- Explicit optional reviewed text on flattened local catalog snapshots; opt-in text search, per-entry/all clearing, transactional v1-to-v2 migration. No automatic OCR index; clearing is not secure deletion.
+- Synthetic parser, privacy candidate, geometry, project and catalog regression suite. Native engine accuracy and hardware acceptance remain pending.
+
 ## 0.5.0-preview — advanced editing and reviewed redaction
 - Editable pen and translucent marker strokes, callouts, step markers and one-command reindex, filled shapes, spotlight, 2× lens and soft blur.
 - Exact row/column band cut-out and bounded frame/shadow derivatives with layer-bake confirmation and undo.

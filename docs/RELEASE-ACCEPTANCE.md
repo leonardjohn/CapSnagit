@@ -1,4 +1,4 @@
-# CapSnagit v0.5.0-preview — local acceptance guide
+# CapSnagit v0.6.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Private GitHub Actions artifacts expire; the repository owner can access them from Actions. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -9,7 +9,7 @@
 | windows-x64 | Windows 11 x64 |
 | Linux | compile/test only, no installer in this candidate |
 
-Manual packages are unsigned or ad hoc and NOT notarized/certified. Do not weaken OS Gatekeeper or antivirus settings. Review provenance and use an appropriately signed build if your OS requires it. Qt and media codec license review is a release gate before external distribution. Tesseract is not bundled; OCR requires a separately installed trusted local executable with English language data.
+Manual packages are unsigned or ad hoc and NOT notarized/certified. Do not weaken OS Gatekeeper or antivirus settings. Review provenance and use an appropriately signed build if your OS requires it. Qt and media codec license review is a release gate before external distribution. Tesseract is not bundled; OCR requires a separately installed trusted local executable with the selected language data (English by default).
 
 ## Acceptance cases
 Use synthetic data only. Record OS/version/architecture, git commit, exact artifact, hash, result (PASS/FAIL/NOT RUN), steps and screenshot if non-sensitive.
@@ -19,7 +19,7 @@ Use synthetic data only. Record OS/version/architecture, git commit, exact artif
 3. Apply arrow, rectangle, ellipse, line, highlight, text, pixelation and solid cover. Test crop, proportional resize, rotate, undo, redo, restore original. History has a per-stack 96 MiB/20-state cap; large images may lose undo. Solid covers and pixelation do not certify secure redaction; private source and history retain source pixels.
 4. Load static overlapping frames; use Edit > Append overlapping file down/right. Equal width for vertical, equal height for horizontal, exact overlap at least 16 rows/columns; reject full repeats and dynamic overlaps. Guided live cases below.
 5. Export PNG, JPEG, BMP, WebP or TIFF where Qt reports encoder availability. Clipboard copying only on explicit user command. Verify codec support and no unintended file replacement.
-6. If trusted local Tesseract with English data is installed, choose Edit > Extract text. Verify recognized text in review dialog, cancel without copying, retry and explicitly copy. Timeout and missing executable must report failure.
+6. If trusted local Tesseract with selected language data is installed, invoke OCR from the Edit menu. Verify recognized text, bounding boxes and confidence in the review dialog; cancel without copying, retry and explicitly copy reviewed text. Timeout, cancellation and missing executable must report failure without changing the workspace.
 7. Open Recording > Record display (experimental). Select display, start, pause/resume, stop, save to new MP4 path. Confirm recording indicators, permission, codec and playback; no microphone, webcam or system audio implemented. Verify cancellation and no output after permission denial. No claim of crash recovery or timing/encoder reliability until tested.
 8. Close or replace unexported workspace; confirm no silent replacement. On Wayland, display capture/recording are disabled; verify local image editing still works.
 9. Inspect no app-generated network traffic using your normal local tooling; this is planned security acceptance, not validated by source alone.
@@ -51,5 +51,12 @@ Use synthetic data only. Record OS/version/architecture, git commit, exact artif
 23. Cut a full-width row band or full-height column band (whole dimension must be refused); add border and shadow. Inspect exact preserved pixels, cancel layer bake, then approve and undo.
 24. On synthetic image with colored sensitive fixture and magnified duplicate, add solid covers. Choose File > Export secure redacted PNG. Hidden privacy effects or missing solid covers must block export; preview masks before sampling and last. Inspect saved pixels and metadata; original .capsnap remains separate. Review all pixels for uncovered or previously baked duplicates.
 
+## Local OCR and index cases
+
+25. Use a synthetic image with multiple text lines and a reserved example email. Choose a locally installed OCR language; check word boxes, confidence and reading order. Try missing language, missing executable, cancellation, timeout and empty result; confirm old workspace and clipboard remain unchanged. OCR recognition accuracy depends on the local engine.
+26. Review synthetic email, phone, test payment number and labeled placeholder matches; no box is selected by default. Select only desired suggestions and create editable solid covers in one undo. Inspect exact pixels and recheck all text manually before reviewed redacted PNG export. False positives and misses are expected.
+27. Select a recognized word, choose a background and patch or remove text. Verify clipping, contrast, undo/redo and project reopen. Patching is visual editing, not secure redaction or reconstruction of hidden pixels.
+28. Save ordinary library snapshot and confirm text search does not index it. Explicitly review text and consent to save an indexed snapshot; enable OCR-text search, find by synthetic text, reopen, clear per item and all entries (including trash) and confirm persistence after restart. Upgrade a v1 catalog fixture; original snapshots survive. Clearing text is not secure deletion of SQLite pages, backups or files.
+
 ## Outstanding release gates
-Full native capture adapters for window/region and Wayland, direct object selection and advanced editable transforms, remaining stamps, themes, advanced alignment/zoom, reliable automatic scrolling, intelligent detection/OCR edits, recording audio/webcam/video editing, library thumbnails, backup, purge and project catalog, guide templates, automation and signed production packages. See full feature matrix. No claim of full parity until every required item has passed or the user has approved an explicit exception.
+Full native capture adapters for window/region and Wayland, direct object selection and advanced editable transforms, remaining stamps, themes, advanced alignment/zoom, reliable automatic scrolling, more advanced detection and background-aware OCR edits, recording audio/webcam/video editing, library thumbnails, backup, purge and project catalog, guide templates, automation and signed production packages. See full feature matrix. No claim of full parity until every required item has passed or the user has approved an explicit exception.

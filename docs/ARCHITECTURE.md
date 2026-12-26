@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.5.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.6.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -48,9 +48,9 @@ There are no remote services within this architecture. OS clipboard/sync policie
 | Capture service | Requests, source discovery, permissions, session lifetime, named presets and opt-in native shortcut dispatch | Core, Qt, Win32/Carbon/XCB |
 | Editing engine (preview) | Ordered annotations, capped stroke paths, callouts/steps/effects, composite renderer, band cut and frame; direct transforms and full reversible geometry command graph planned | Core + Qt image/graphics |
 | Scroll/steps engine (preview) | Linear unique overlap matching, exact pixel comparison, guided region and file append down/right; step capture, dynamic alignment and automation planned | Core + Qt Gui |
-| OCR/intelligence | Recognized blocks, local segmentation/reconstruction | Tesseract candidate, Apple Vision optional; OpenCV/model runtime evaluation |
+| OCR/intelligence (preview) | Bounded local TSV word boxes/confidence, text review, sensitive suggestions and text patches; segmentation/reconstruction planned | Trusted separately installed Tesseract; advanced engine evaluation |
 | Media engine | Streams, clock, encoders, mux, proxy, preview | Native capture, Qt Multimedia/FFmpeg candidate following license review |
-| Catalog (preview) | Explicit PNG snapshots, title/tags/date search, favorites, reversible trash; thumbnails/OCR index/backup planned | Qt SQL / SQLite and filesystem |
+| Catalog (preview) | Explicit PNG snapshots, title/tags/date and optional reviewed OCR search, favorites, reversible trash, index clearing and schema 2 migration; thumbnails/backup planned | Qt SQL / SQLite and filesystem |
 | Export (preview) | Compose, encode fresh pixels; reviewed PNG solid-cover pre-mask and final overlay; batch planned | Renderer/media; platform codec capabilities |
 
 Qt Multimedia is required by default for the experimental recording console. Tesseract is optional, separately installed and invoked only by user action. Other planned dependencies are not bundled. Choose one validated offline OCR baseline across all three OSs; optional acceleration must match output contracts and confidence semantics.
@@ -94,7 +94,7 @@ library/
   scratch/
   trash/
 ```
-Preview implements explicitly saved flattened PNG files in media/ and SQLite schema version 1 with title, tags, timestamp, dimensions, favorite and trash flags. No automatic persistence, project catalog, thumbnail index, purge, backup or quota; explicit standalone editable project files are supported. PNG uses image-document safe export; database insertion follows media creation and removes the media on insert error. A crash between media write and database insertion may leave orphan media; reconciliation remains planned. Search returns newest 1000 matches. No network sync or automatic cloud integration. Future catalog schema: captures(id, created_utc, kind, mime, width, height, media_path, project_path, source_app, title); tags(id, name); capture_tags(capture_id, tag_id); optional full-text OCR table; migrations track schema version. No raw credentials in metadata.
+Preview implements explicitly saved flattened PNG files in media/ and SQLite schema 2 (transactional migration from 1), title/tags/timestamp/dimensions/favorite/trash and optional reviewed OCR text. OCR search off by default; clear indexes on request, not secure erasure. No automatic persistence, project catalog, thumbnail index, purge, backup or quota; explicit standalone editable project files are supported. PNG uses image-document safe export; database insertion follows media creation and removes the media on insert error. A crash between media write and database insertion may leave orphan media; reconciliation remains planned. Search returns newest 1000 matches. No network sync or automatic cloud integration. Future catalog schema: captures(id, created_utc, kind, mime, width, height, media_path, project_path, source_app, title); tags(id, name); capture_tags(capture_id, tag_id); optional full-text OCR table; migrations track schema version. No raw credentials in metadata.
 
 Implemented independently designed .capsnap schema 1 / schema 2 (advanced tools and bounded stroke paths): fixed magic and length fields, strict JSON metadata plus original and optional derived PNG payloads. No archive extraction paths or external references; bounded metadata, layer count, encoded size and decoded pixel dimensions. Unknown schema rejected without replacing the current workspace. QSaveFile atomic commit; no project catalog/migrations or persistent undo/redo yet. See PROJECT-FORMAT.md.
 
@@ -110,7 +110,7 @@ Native macOS bundle (.app then DMG, separate Intel and ARM or universal after te
 - Exact row/column hashes, linear KMP matching and pixel comparison implement conservative down/right stitching from files and repeated physical regions. Full repeats and ambiguous overlaps fail closed. No simulated scrolling or background key logging.
 - Capture preset schema 1 stores up to 16 local named presets, unique F1–F11 shortcut bindings, capture mode, delay, fixed pixel rectangle and output prompt. Global shortcut registrations are session-opt-in, all-or-nothing on conflict, Windows RegisterHotKey, macOS Carbon RegisterEventHotKey and X11 XCB exact key grabs (no generic hooks). Each dispatch requires visible confirmation. Wayland and headless remain disabled.
 - Qt Multimedia screen capture/recorder implements experimental video-only MP4, start, pause, stop and explicit local save. It is not device-verified.
-- Tesseract CLI runs locally with a 30-second deadline, no auto model downloads; English text review/copy only, not geometric text editing.
+- Tesseract CLI runs locally with a 30-second deadline, no auto model downloads; selected installed language codes, bounded TSV boxes/confidence, explicit review/copy/cover/text patch. Scratch removal checked and stdout capped; no recognized-text logging. Suggestions never auto-apply.
 - Native package pipeline performs CTest before deployment. macOS Intel and arm64 packages are separately built; Windows x64 is a portable ZIP. Linux stays compile/test only.
 
 ## 11. Risks / decision gates

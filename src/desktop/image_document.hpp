@@ -13,6 +13,7 @@ public:
     // by the caller. The immutable original and prior session snapshot are retained.
     bool apply(QImage image, QString& error);
     bool addAnnotation(Annotation annotation,QString& error);
+    bool addAnnotations(std::vector<Annotation> annotations,QString& error);
     bool updateAnnotation(int index,Annotation annotation,QString& error);
     bool removeAnnotation(int index,QString& error);
     bool moveAnnotation(int index,int destination,QString& error);

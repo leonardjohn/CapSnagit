@@ -1,9 +1,9 @@
 Project: CapSnagit
-Version: 0.5.0-preview
+Version: 0.6.0-preview
 Scope: incomplete development candidate, no production parity certification
 Repository: leonardjohn/CapSnagit (private)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture disabled
 Toolchain: C++17; CMake 3.21+; Qt 6.8.3 reference with Multimedia (6.5+ editor-only); Python 3.9+
-Local test: v0.4.0-preview core and native CI verified; current local executor unavailable, exact-revision native CI required; live device runtime unverified
+Local test: v0.5.0-preview exact-revision native CI and source archive verified; current local executor offline, candidate native CI required; live capture and Tesseract runtime unverified
 Third-party binary inclusion: SDK deployment only in CI; license review before external distribution

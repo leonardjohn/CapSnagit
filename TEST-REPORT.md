@@ -1,30 +1,30 @@
-# CapSnagit v0.5.0-preview — development validation
-Date: 2026-12-27 (user local timezone) | Source changes via private GitHub connection; local executor offline
+# CapSnagit v0.6.0-preview — development validation
+Source changes via private GitHub connection; local executor offline.
 
 ## Verified baseline before advancement
-- Historical checkout errors 51920587630 and 51920938784 were corrected in fcab1e0 and verified by successful run 51921154269.
-- v0.3.0-preview [51963498171](https://github.com/leonardjohn/CapSnagit/actions/runs/51963498171) passed all four platforms.
-- v0.4.0-preview: 51970882395 had GCC X11 keysym token error and delayed Intel checkout mismatch. Corrected key expression and exact detached trigger checkout in `d79c339da1498418020b4ef1cea09ba36f3331c2a036edb14bfda2831ff0e0af`.
-- [51971466317](https://github.com/leonardjohn/CapSnagit/actions/runs/51971466317), attempt 1: Linux, Windows and Apple Silicon passed; Intel cancelled while queued, before any build step. Retried unsuccessful job(s); attempt 2 concluded SUCCESS, all four platforms, 16/16 CTest suites across platforms, all three native artifacts confirmed: Intel 17922460431, ARM64 17920982039, Windows 17921461741. Exact remote 62 files verified against prior local baseline, 28 core checks passed (including 5,000 differential overlap cases), matrix validated. No build errors left in baseline.
+- Historical checkout errors 51920587630 and 51920938784 corrected in fcab1e0; subsequent 51921154269 success.
+- v0.3.0-preview run 51963498171 passed all four platforms.
+- v0.4.0-preview run 51970882395 exposed GCC X11 keysym token and delayed checkout mismatch; fixed in d79c339da1498418020b4ef1cea09ba36f3331c2a036edb14bfda2831ff0e0af. Run 51971466317 attempt 2 passed all four platforms (Intel job initially cancelled in queue, retried).
+- v0.5.0-preview commit 4567ca8b29d666cf28731c4bc22de389d783ae7e85dea46a0036aeaf87f3f809, [run 51976178166](https://github.com/leonardjohn/CapSnagit/actions/runs/51976178166): SUCCESS, four platforms, 16/16 CTest suite executions, three native artifacts (Intel 17923077085, ARM 17921739976, Windows 17922657737), source 17922828795. Source SHA-256: 467669ef640d640cb3d3badbef8e8d1e3c33276a43886a05e0ae3692dc2092d4. All 62 remote files verified. No unresolved baseline build errors.
 
-## Candidate v0.5.0-preview
-| Check | Result before push |
+## Candidate v0.6.0-preview
+| Check | Evidence before push |
 |---|---|
-| Baseline exact revision and CI gate | PASS, all four native jobs |
-| Feature matrix 95 rows and render | JS traceability rendering compared byte-for-byte with baseline canonical output and regenerated; CI Python validation required |
-| Local compile/core/tests/package | NOT RUN for this candidate; executor disconnected. Prior 28 core checks passed on baseline; core unchanged. |
-| Current native compilation / CTest / package | Pending exact revision in four-platform CI; must pass before advancement |
-| Source package | CI Linux verifies allowlist against tracked files, archive integrity and SHA-256; pending |
-| Native live capture/hotkeys/recording/gesture acceptance | NOT RUN; user real-device tests later |
-| Comprehensive history scan, parser fuzzing, network audit, signing | NOT RUN |
+| Baseline exact revision and CI gate | PASS, four platforms |
+| Traceability | 95 rows; canonical rendering checked against baseline; native CI Python verification pending |
+| Local compile/runtime | NOT RUN; executor offline |
+| Candidate native compilation, CTest and package | Pending exact-revision four-platform CI; 5 suites per platform expected |
+| Source package | Explicit allowlist (67 files); CI compares tracked files, checks archive integrity and SHA-256 |
+| Live local Tesseract, capture, hotkeys, media and device acceptance | NOT RUN |
+| Full security audit, fuzzing, signing and distribution clearance | NOT RUN |
 
-95 requirements: 1 core verified, 5 starter unverified, 40 preview partial, 42 planned, 4 local alternatives, 3 excluded. No production certification.
+95 requirements: 1 core verified, 5 starter unverified, 43 preview partial, 39 planned, 4 local alternatives, 3 excluded.
 
 ## New automated coverage (implemented, CI pending)
-- Bounded freehand path points, invalid/overlimit/endpoints, translation, immutable original, undo; marker/callout/step, ordered atomic step renumber and undo, filled shapes and spotlight, soft blur.
-- Schema 1 compatibility, schema 2 advanced roundtrip and mismatched schema preserves document. Strict field and coordinate validation.
-- Exact band cut-out source pixels/alpha, whole-axis rejection, border/shadow placement.
-- Secure PNG requires visible solid cover and refuses hidden privacy effects. Synthetic lens duplicate test verifies pre-mask and final cover prevent red pixels being replicated in output; reopened PNG lacks source text metadata, no overwrite, private original unchanged.
+- Synthetic Tesseract TSV parsing, language syntax, invalid UTF-8, malformed geometry/confidence and bounded input, line reconstruction, review-only candidate matching and caps; failed parsing preserves prior word model.
+- Atomic editable cover batches, text patch and removal, undo, schema 2 roundtrip and invalid batch preservation.
+- Catalog opt-in reviewed text, search disabled by default, clear per entry/all, persistence after reopen, v1 SQLite migration.
+- Existing core, image, hotkey and offscreen desktop smoke suites retained.
 
 ## Limitations
-Gesture tests are not live; paths cap at 512 points. Width controls fixed 2× magnify outline, blur softness or spotlight intensity; marker alpha capped. Callout text/markers can clip on small canvases; direct manipulation, theme presets, stamps, font/layout controls, pan/zoom and additional seam/edge styles pending. Geometry derivatives explicitly bake visible layers; hidden layers may be discarded, undo bounded. Secure output only PNG using visible solid covers; cannot infer unmasked content or duplicates already baked earlier; requires review and security validation. Ordinary blur/pixelation and private .capsnap projects are not secure redaction. Older readers refuse advanced schema 2; no encrypted storage. No full functional parity or hardware certification.
+The external local OCR executable and language data are not bundled. Tests use synthetic TSV rather than live OCR. Detection is heuristic, can miss sensitive information or flag innocent text, and never substitutes for human review. Word text patch is an opaque visual overlay, not secure redaction or background reconstruction. The original/private project may retain unmasked pixels. The explicitly saved searchable text is private local SQLite plaintext; clearing is not secure deletion of SQLite pages, backups or disk. Scratch image removal is attempted and checked; OS storage may retain traces. No automatic text storage, auto-copy or network service. No actual hardware/permission or production parity certification.

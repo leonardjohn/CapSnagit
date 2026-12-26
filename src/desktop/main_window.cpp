@@ -7,6 +7,8 @@
 #include "desktop/edit_operations.hpp"
 #include "desktop/layer_dialog.hpp"
 #include "desktop/preset_dialog.hpp"
+#include "desktop/ocr.hpp"
+#include "desktop/ocr_dialog.hpp"
 #include <QSignalBlocker>
 #include <algorithm>
 #ifdef CAPSNAGIT_RECORDING
@@ -20,6 +22,9 @@
 #include <QDialogButtonBox>
 #include <QCloseEvent>
 #include <QProcess>
+#include <QEventLoop>
+#include <QProgressDialog>
+#include <QPainter>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <memory>
@@ -142,8 +147,8 @@ MainWindow::MainWindow() {
     });
     append_=edit->addAction(tr("Append overlapping file down…"),this,[this]{appendFrame(StitchAxis::Vertical);});
     appendRight_=edit->addAction(tr("Append overlapping file right…"),this,[this]{appendFrame(StitchAxis::Horizontal);});
-    ocr_=edit->addAction(tr("Extract text (local Tesseract)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.5.0 preview")));
+    ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.6.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -187,7 +192,7 @@ void MainWindow::updateWorkspace(const QString& message) {
     preview_->setImage(document_.image()); statusBar()->showMessage(message,8000);
 }
 void MainWindow::closeEvent(QCloseEvent* event){
-    if(document_.workspace().busy()||!approveReplaceDocument()){event->ignore();return;}hotkeys_.stop();event->accept();
+    if(document_.workspace().busy()||ocrBusy_||!approveReplaceDocument()){event->ignore();return;}hotkeys_.stop();event->accept();
 }
 void MainWindow::error(const QString& message){statusBar()->showMessage(message,10000);QMessageBox::warning(this,tr("CapSnagit"),message);}
 bool MainWindow::approveReplaceDocument() {
@@ -239,13 +244,17 @@ bool MainWindow::approveHiddenCoverExport(){
         tr("This image has a hidden cover, blur or pixelation layer. Its pixels will be visible in the flattened output. Continue only after reviewing the image."),
         QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)==QMessageBox::Yes;
 }
-void MainWindow::saveToLibrary(){
+void MainWindow::saveToLibrary(){saveLibrarySnapshot({});}
+void MainWindow::saveLibrarySnapshot(const QString& reviewedOcrText){
     if(document_.workspace().busy()||document_.image().isNull()||!approveHiddenCoverExport())return;
+    if(!reviewedOcrText.isEmpty()&&QMessageBox::question(this,tr("Store reviewed OCR text locally?"),
+        tr("The catalog will retain the reviewed text separately from the flattened snapshot. It may include sensitive content, is not encrypted, and clearing the index cannot guarantee erasure from database files or backups. Store only text you intend to keep."),
+        QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
     bool ok=false;auto title=QInputDialog::getText(this,tr("Save local snapshot"),tr("Title (flattened pixels only)"),QLineEdit::Normal,tr("Capture"),&ok);if(!ok)return;
     auto tags=QInputDialog::getText(this,tr("Tags"),tr("Optional comma-separated tags"),QLineEdit::Normal,{},&ok);if(!ok)return;
     CaptureLibrary library(defaultLibraryRoot());QString reason,id;
-    if(!library.open(reason)||!library.add(document_.image(),title,tags,id,reason)){error(reason);return;}
-    statusBar()->showMessage(tr("Flattened snapshot saved to local library"),8000);
+    if(!library.open(reason)||!library.add(document_.image(),title,tags,id,reason,reviewedOcrText)){error(reason);return;}
+    statusBar()->showMessage(reviewedOcrText.isEmpty()?tr("Flattened snapshot saved to local library"):tr("Snapshot and reviewed OCR text saved locally"),8000);
 }
 void MainWindow::openLibrary(){
     if(document_.workspace().busy())return;
@@ -469,34 +478,72 @@ void MainWindow::appendFrame(StitchAxis axis){
     editResult(merged,tr("Exact overlapping frame appended"));
 }
 void MainWindow::extractText(){
-    if(document_.image().isNull()||ocrBusy_)return;
+    if(document_.workspace().busy()||document_.image().isNull()||ocrBusy_)return;
     const auto program=QStandardPaths::findExecutable(QStringLiteral("tesseract"));
-    if(program.isEmpty()){error(tr("Install trusted Tesseract OCR and its English language data locally first. CapSnagit will not download or upload anything."));return;}
-    auto temporary=std::make_shared<QTemporaryDir>();
-    if(!temporary->isValid()){error(tr("Could not create local OCR scratch directory."));return;}
-    const auto source=temporary->filePath(QStringLiteral("ocr.png"));
-    if(!document_.image().save(source,"PNG")){error(tr("Could not write OCR input."));return;}
-    auto* process=new QProcess(this);
-    process->setProgram(program);
-    process->setArguments({source,QStringLiteral("stdout"),QStringLiteral("-l"),QStringLiteral("eng")});
-    ocrBusy_=true;ocr_->setEnabled(false);statusBar()->showMessage(tr("Running local OCR…"));
-    connect(process,&QProcess::finished,this,[this,process,temporary](int code,QProcess::ExitStatus status){
-        Q_UNUSED(temporary);
-        const auto output=process->readAllStandardOutput().left(1024*1024);
-        ocrBusy_=false;ocr_->setEnabled(!document_.image().isNull());process->deleteLater();
-        if(code!=0||status!=QProcess::NormalExit){error(tr("Local OCR failed or timed out. Check Tesseract and English language data."));return;}
-        bool ok=false;
-        const auto text=QInputDialog::getMultiLineText(this,tr("Recognized text"),tr("Review and select text (OCR may contain errors). Choose OK to copy."),QString::fromUtf8(output),&ok);
-        if(ok){QApplication::clipboard()->setText(text);statusBar()->showMessage(tr("Reviewed OCR text copied explicitly"),8000);}
+    if(program.isEmpty()||!QFileInfo(program).isAbsolute()||!QFileInfo(program).isFile()){
+        error(tr("Install trusted Tesseract OCR and language data locally first. CapSnagit will not download or upload anything."));return;
+    }
+    bool approved=false;
+    const auto language=QInputDialog::getText(this,tr("Local OCR"),tr("Installed Tesseract language codes, joined with + (for example eng or eng+chi_sim)"),QLineEdit::Normal,QStringLiteral("eng"),&approved).trimmed();
+    if(!approved)return;
+    if(!validOcrLanguage(language)){error(tr("Use up to four installed language codes, letters/digits/underscores only."));return;}
+    const auto snapshot=document_.image();
+    QTemporaryDir temporary;
+    if(!temporary.isValid()){error(tr("Could not create local OCR scratch directory."));return;}
+    const auto source=temporary.filePath(QStringLiteral("ocr.png"));
+    QImage input(snapshot.size(),QImage::Format_ARGB32);
+    if(input.isNull()){error(tr("Not enough image memory."));return;}
+    input.fill(Qt::transparent);
+    {QPainter painter(&input);if(!painter.isActive()){error(tr("Could not render OCR input."));return;}
+        painter.setCompositionMode(QPainter::CompositionMode_Source);painter.drawImage(QPoint(0,0),snapshot);}
+    if(!input.save(source,"PNG")){error(tr("Could not write local OCR input."));return;}
+    input=QImage{};
+    QProcess process;
+    process.setProgram(program);
+    process.setArguments({source,QStringLiteral("stdout"),QStringLiteral("-l"),language,QStringLiteral("tsv")});
+    process.setStandardErrorFile(QProcess::nullDevice());
+    QEventLoop loop;QTimer timer;timer.setSingleShot(true);
+    QProgressDialog progress(tr("Recognizing text locally…"),tr("Cancel"),0,0,this);
+    progress.setWindowModality(Qt::WindowModal);progress.setMinimumDuration(0);progress.setAutoClose(false);progress.setAutoReset(false);
+    QByteArray output;bool completed=false,cancelled=false,timedOut=false,tooLarge=false,success=false;
+    const auto collect=[&]{
+        const auto bytes=process.readAllStandardOutput();
+        if(tooLarge)return;
+        if(bytes.size()>maxOcrBytes-output.size()){tooLarge=true;output.clear();if(process.state()!=QProcess::NotRunning)process.kill();return;}
+        output+=bytes;
+    };
+    connect(&process,&QProcess::readyReadStandardOutput,&loop,collect);
+    connect(&process,&QProcess::finished,&loop,[&](int code,QProcess::ExitStatus status){
+        collect();success=code==0&&status==QProcess::NormalExit;completed=true;loop.quit();
     });
-    connect(process,&QProcess::errorOccurred,this,[this,process,temporary](QProcess::ProcessError code){
-        Q_UNUSED(temporary);
-        if(code!=QProcess::FailedToStart)return;
-        ocrBusy_=false;ocr_->setEnabled(!document_.image().isNull());process->deleteLater();
-        error(tr("Local OCR executable could not start."));
+    connect(&process,&QProcess::errorOccurred,&loop,[&](QProcess::ProcessError reason){
+        if(reason==QProcess::FailedToStart){completed=true;success=false;loop.quit();}
     });
-    QTimer::singleShot(30000,process,[process]{if(process->state()!=QProcess::NotRunning)process->kill();});
-    process->start();
+    connect(&timer,&QTimer::timeout,&loop,[&]{if(!completed){timedOut=true;process.kill();}});
+    connect(&progress,&QProgressDialog::canceled,&loop,[&]{if(!completed){cancelled=true;process.kill();}});
+    ocrBusy_=true;ocr_->setEnabled(false);progress.show();statusBar()->showMessage(tr("Running local OCR…"));
+    process.start();timer.start(30000);
+    if(!completed)loop.exec();
+    timer.stop();progress.hide();ocrBusy_=false;ocr_->setEnabled(!document_.image().isNull()&&!document_.workspace().busy());
+    if(!temporary.remove()){error(tr("Could not clean up the local OCR scratch directory: %1").arg(temporary.path()));return;}
+    if(cancelled){statusBar()->showMessage(tr("OCR cancelled"),8000);return;}
+    if(timedOut||tooLarge||!success){error(tooLarge?tr("OCR output exceeded the local review limit."):timedOut?tr("Local OCR timed out."):tr("Local OCR failed. Verify Tesseract and the selected installed language data."));return;}
+    if(document_.image().cacheKey()!=snapshot.cacheKey()||document_.workspace().busy()){
+        error(tr("The workspace changed while OCR ran; discard stale results and retry."));return;
+    }
+    QString reason;std::vector<OcrWord> words;
+    if(!parseOcrTsv(output,snapshot.size(),words,reason)){error(reason);return;}output.clear();
+    if(words.empty()){statusBar()->showMessage(tr("No recognized words in this image"),8000);return;}
+    std::vector<SensitiveMatch> suggestions;QString suggestionError;
+    findSensitiveMatches(words,snapshot.size(),suggestions,suggestionError);
+    const auto review=reviewOcr(this,snapshot,words,suggestions,suggestionError);
+    if(document_.image().cacheKey()!=snapshot.cacheKey()||document_.workspace().busy()){
+        error(tr("The workspace changed; review results were not applied."));return;
+    }
+    if(review.saveIndexedSnapshot){saveLibrarySnapshot(review.reviewedText);return;}
+    if(review.additions.empty())return;
+    if(!document_.addAnnotations(review.additions,reason)){error(reason);return;}
+    scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Reviewed OCR annotations added; undo restores the previous workspace"));
 }
 void MainWindow::exportImage(){
     if(document_.workspace().busy()||document_.image().isNull()||!approveHiddenCoverExport())return;

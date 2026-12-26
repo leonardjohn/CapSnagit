@@ -20,3 +20,7 @@ Scope note: product/edition details change. Local substitutes and target feature
 - T10: Carbon Event Manager reference (archived historical documentation; modern SDK compilation and device testing required): https://leopard-adc.pepas.com/documentation/Carbon/Reference/Carbon_Event_Manager_Ref/index.html
 - T11: XCB passive key grab: https://manpages.ubuntu.com/manpages/focal/man3/xcb_grab_key.3.html
 - T12: Qt native event filter: https://doc.qt.io/qt-6/qabstractnativeeventfilter.html
+
+## Local OCR and process management (consulted December 27, 2026)
+- T13: Tesseract CLI TSV format and language selection: https://tesseract-ocr.github.io/tessdoc/Command-Line-Usage.html
+- T14: Qt QProcess arguments, output handling, process signals and local execution: https://doc.qt.io/qt-6.5/qprocess.html

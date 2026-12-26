@@ -11,8 +11,8 @@ No capability is certified for production in this preview.
 |---|---:|---|
 | CORE_VERIFIED | 1 | Portable core checks passed; not full live acceptance. |
 | STARTER_UNVERIFIED | 5 | Starter implementation exists; full Qt/device verification pending. |
-| PREVIEW_PARTIAL | 40 | Partial implementation exists; feature acceptance and native verification pending. |
-| PLANNED | 42 | Target functionality, not implemented. |
+| PREVIEW_PARTIAL | 43 | Partial implementation exists; feature acceptance and native verification pending. |
+| PLANNED | 39 | Target functionality, not implemented. |
 | LOCAL_SUBSTITUTE | 4 | Offline equivalent or standard-format adaptation, not literal proprietary/cloud parity. |
 | EXCLUDED | 3 | Intentionally excluded given local-only or independent-product scope. |
 
@@ -66,15 +66,15 @@ No capability is certified for production in this preview.
 | ED-15 | Spotlight / dim surroundings | P2 | PREVIEW_PARTIAL | All | S1 | Editable spotlight dims outside bounded rectangular focus; selectable intensity via width control, retains original. Blur surroundings and direct manipulation pending. |
 | ED-16 | Magnify region | P2 | PREVIEW_PARTIAL | All | S1 | Editable 2x rectangular lens samples the center of its region with smoothing and outline without changing dimensions. Adjustable magnification and separate lens/anchor pending. |
 | ED-17 | Manual blur/pixelation | P2 | PREVIEW_PARTIAL | All | S1 | Editable pixelation and smooth low-resolution soft blur, bounded selected region; reversible layer, hidden privacy-effect warning. Neither is secure redaction. |
-| ED-18 | Solid secure redaction export | P3 | PREVIEW_PARTIAL | All | S1 | Separate reviewed PNG output requires visible solid covers and no hidden privacy effects; mask base before sampling effects and again last; fresh pixel-only encode. Synthetic duplicate-pixel/metadata tests; visual review of all content and security validation remain mandatory. |
+| ED-18 | Solid secure redaction export | P3 | PREVIEW_PARTIAL | All | S1 | Reviewed PNG requires visible solid covers and no hidden privacy effects. Mask base before sampling and again last; fresh pixel-only encode. OCR suggestions can be converted to covers after review. Review missed content and security acceptance remain mandatory. |
 | ED-19 | Quick styles and themes | P2 | PLANNED | All | S1 | Save editable style preset and apply to different objects. |
 | ED-20 | Capture information overlay | P2 | PLANNED | All | S1 | Explicitly select app/date/platform fields; never expose sensitive metadata automatically. |
 | ED-21 | Zoom, pan, snapping and object alignment | P2 | PLANNED | All | S1 | Select and align objects accurately at 25%, 100%, and 200% zoom. |
-| ED-22 | Local OCR text extraction | P3 | PREVIEW_PARTIAL | All | S1,S3 | Optional trusted local Tesseract executable + English data; review extracted text and explicitly copy. OCR positions and confidence remain planned. |
-| ED-23 | OCR text replacement/removal | P5 | PLANNED | All | S1,S3 | Select recognized block; reconstruct visually, edit text, review limitations. |
+| ED-22 | Local OCR text extraction | P3 | PREVIEW_PARTIAL | All | S1,S3,T13,T14 | Explicit local Tesseract TSV with selected installed languages, bounded output/deadline/cancel, word boxes and confidence, editable recognized text review and explicit copy. Real engine and language accuracy acceptance pending. |
+| ED-23 | OCR text replacement/removal | P5 | PREVIEW_PARTIAL | All | S1,S3,T13 | Select OCR word and review simple editable opaque background/text patch with user-selected color, clipping to region, preserve original and undo. Complex backdrop reconstruction/font matching pending. |
 | ED-24 | Move/remove detected interface objects | P5 | PLANNED | All | S1,S3 | Detect a fixture UI element, move/remove with background repair preview. |
 | ED-25 | Simplify interface screenshot | P5 | PLANNED | All | S1,S3 | Turn complex screenshot into editable simplified geometry; verify without upload. |
-| ED-26 | Automatic sensitive data detection | P3 | PLANNED | All | S1,S2 | Detect synthetic email/phone/card/token patterns; user reviews false positive/negative; export solid. |
+| ED-26 | Automatic sensitive data detection | P3 | PREVIEW_PARTIAL | All | S1,S2,T13 | Local heuristic email, phone, Luhn card and labeled-secret candidates from OCR words/lines with bounding boxes. No automatic cover; manually check matches or select a word, atomic batch undo. False-positive/negative and engine accuracy acceptance pending. |
 | ED-27 | Original tutorial and document templates | P5 | PLANNED | All | S1 | Create editable guide with title, steps and descriptions using original layout designs. |
 | ED-28 | Batch image effects and conversion | P6 | PLANNED | All | S1 | Process test set locally with rules, explicit destinations, failure per item and no destructive default. |
 
@@ -106,9 +106,9 @@ No capability is certified for production in this preview.
 
 | ID | Capability | Phase | Status | Platform | Ref | Acceptance |
 |---|---|---|---|---|---|---|
-| LIB-01 | Persistent local capture and recording catalog | P6 | PREVIEW_PARTIAL | All | S1 | Explicit flattened PNG snapshot save and SQLite persistence; reopen after restart. Recording catalog and thumbnails pending. |
-| LIB-02 | Search title/date/app/source/metadata | P6 | PREVIEW_PARTIAL | All | S1 | Case-insensitive local title, tags and UTC date search; source app and OCR index pending. |
-| LIB-03 | OCR full-text search | P6 | PLANNED | All | S1,S3 | Local index recognizes known words; disable/clear OCR index on request. |
+| LIB-01 | Persistent local capture and recording catalog | P6 | PREVIEW_PARTIAL | All | S1 | Explicit flattened PNG snapshot save and local SQLite persistence; optional reviewed OCR text only after separate consent. Recording catalog and thumbnails pending. |
+| LIB-02 | Search title/date/app/source/metadata | P6 | PREVIEW_PARTIAL | All | S1 | Case-insensitive local title, tags, UTC date search and explicitly enabled saved OCR text search; source app metadata pending. |
+| LIB-03 | OCR full-text search | P6 | PREVIEW_PARTIAL | All | S1,S3,T13 | Opt-in save reviewed OCR text with snapshot; disabled by default in search, case-insensitive explicit inclusion, clear selected/all indexes including trash, schema-1 catalog migration. SQLite backups may retain data; clear is not secure erasure. |
 | LIB-04 | Sort, filter and group | P6 | PREVIEW_PARTIAL | All | S1 | Newest-first list with favorites and trash filters; grouping and additional sorting criteria pending. |
 | LIB-05 | Tags, favorites and collections | P6 | PREVIEW_PARTIAL | All | S1 | Edit tags/title and toggle favorite; persist after restart. Named collections pending. |
 | LIB-06 | Trash, purge, storage limits and backup | P6 | PREVIEW_PARTIAL | All | LOCAL | Reversible trash and restore, bounded image size and search result count. Purge, total storage quota, backup and crash reconciliation pending. |
@@ -123,7 +123,7 @@ No capability is certified for production in this preview.
 | EXP-03 | JPEG, BMP, TIFF, WebP, GIF still and HEIF | P2 | PREVIEW_PARTIAL | All; codec-dependent | S1,S2 | Check encoder capabilities; export each supported format and validate content. |
 | EXP-04 | PDF document and guide output | P3 | PLANNED | All | S1,S2 | Compose steps with page layout; validate readable PDF and flattened redaction. |
 | EXP-05 | MP4 export | P4 | PREVIEW_PARTIAL | All with validated codecs | S1,S2 | Encode clip and verify media metadata, playback, audio and duration. |
-| EXP-06 | Native editable project format | P2 | PREVIEW_PARTIAL | All | S1 | Independent .capsnap fixed framing, bounded JSON and PNG; schema 1 retained for legacy tools, schema 2 for advanced tools and paths; reject unsupported and invalid fields, explicit replace, atomic save. |
+| EXP-06 | Native editable project format | P2 | PREVIEW_PARTIAL | All | S1 | Independent .capsnap fixed framing, bounded JSON and PNG; schema 1 legacy, schema 2 advanced tools including text-patch and paths; refuse unknown types/invalid fields, explicit replace, atomic save. |
 | EXP-07 | Legacy/proprietary image/project formats | P7 | LOCAL_SUBSTITUTE | All | S2 | Support standard equivalents; no SNAG/SNAGX/TREC reconstruction; assess safe licensed interoperability separately. |
 | EXP-08 | Office / cloud drive workflow | P6 | LOCAL_SUBSTITUTE | All | S1 | Export to user-selected local folder or copy/paste; external sync by OS/user only. |
 | EXP-09 | Sharing to local apps via OS | P6 | PLANNED | All via available OS mechanisms | S1 | Open exported standard file in selected app with explicit action; no upload by CapSnagit. |

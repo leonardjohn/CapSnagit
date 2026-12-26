@@ -100,6 +100,17 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
         QFont font=painter.font(); font.setPixelSize(std::clamp(thickness*5,12,128)); font.setBold(true);
         painter.setFont(font); painter.drawText(from,text.left(2048)); break;
     }
+    case EditTool::TextPatch:{
+        ink.setAlpha(255);painter.fillRect(region,ink);
+        if(!text.isEmpty()){
+            painter.setClipRect(region);
+            QFont font=painter.font();font.setPixelSize(std::clamp(thickness*4,6,128));painter.setFont(font);
+            const int brightness=(ink.red()*299+ink.green()*587+ink.blue()*114)/1000;
+            painter.setPen(brightness>=150?Qt::black:Qt::white);
+            painter.drawText(region,Qt::TextWordWrap|Qt::AlignLeft|Qt::AlignVCenter,text);
+        }
+        break;
+    }
     case EditTool::Callout:{
         QFont font=painter.font();font.setPixelSize(std::clamp(thickness*3,12,72));font.setBold(true);painter.setFont(font);
         const int maxW=std::max(1,std::min(result.width(),320)),maxH=result.height();

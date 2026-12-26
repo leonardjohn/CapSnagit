@@ -34,11 +34,11 @@ bool editLayer(QWidget* parent,Annotation& layer,QSize size){
     colorButton->setEnabled(!isPrivacyTool(layer.tool)&&layer.tool!=EditTool::Spotlight);
     width->setEnabled(layer.tool!=EditTool::Highlight&&layer.tool!=EditTool::Redact&&layer.tool!=EditTool::FilledRectangle);
     QObject::connect(colorButton,&QPushButton::clicked,&dialog,[&]{
-        const auto choice=QColorDialog::getColor(color,&dialog,QObject::tr("Annotation color"),QColorDialog::ShowAlphaChannel);
+        const auto choice=QColorDialog::getColor(color,&dialog,QObject::tr("Annotation color"),layer.tool==EditTool::TextPatch?QColorDialog::ColorDialogOptions{}:QColorDialog::ColorDialogOptions(QColorDialog::ShowAlphaChannel));
         if(choice.isValid()){color=choice;colorButton->setText(choice.name(QColor::HexArgb));}
     });
     auto* text=new QLineEdit(layer.text);text->setMaxLength(maxAnnotationText);
-    if(layer.tool==EditTool::Text||layer.tool==EditTool::Callout||layer.tool==EditTool::Step){
+    if(layer.tool==EditTool::Text||layer.tool==EditTool::Callout||layer.tool==EditTool::Step||layer.tool==EditTool::TextPatch){
         layout->addRow(layer.tool==EditTool::Step?QObject::tr("Step number (1–999)"):QObject::tr("Text"),text);
     }else{text->setParent(&dialog);text->hide();}
     if(layer.tool==EditTool::Text||layer.tool==EditTool::Step||isStrokeTool(layer.tool)){

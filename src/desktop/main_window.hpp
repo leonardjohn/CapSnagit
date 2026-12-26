@@ -30,6 +30,7 @@ private:
     bool approveFlatten();
     bool approveHiddenCoverExport();
     void saveToLibrary();
+    void saveLibrarySnapshot(const QString& reviewedOcrText);
     void openLibrary();
     enum class CaptureMode { Display, Region, FixedRegion, AllDisplays, RepeatRegion, AppendDown, AppendRight };
     void captureDisplay();

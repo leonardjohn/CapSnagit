@@ -6,7 +6,7 @@
 #include <vector>
 namespace capsnag {
 enum class EditTool { Arrow, Rectangle, Ellipse, Line, Highlight, Text, Pixelate, Redact, Crop,
-    Pen, Marker, Callout, Step, Spotlight, Magnify, Blur, FilledRectangle, FilledEllipse, CutRows, CutColumns };
+    Pen, Marker, Callout, Step, Spotlight, Magnify, Blur, FilledRectangle, FilledEllipse, CutRows, CutColumns, TextPatch };
 constexpr int maxStrokePoints=512;
 bool isStrokeTool(EditTool tool);
 bool isGeometryTool(EditTool tool);

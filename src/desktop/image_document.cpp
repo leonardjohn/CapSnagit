@@ -103,9 +103,14 @@ bool ImageDocument::apply(QImage image, QString& error) {
     return commit(State{std::move(image),{}},error);
 }
 bool ImageDocument::addAnnotation(Annotation a,QString& error){
-    auto next=state_;
-    if(next.layers.size()>=maxAnnotations){error=QStringLiteral("Maximum 100 editable annotations.");return false;}
-    next.layers.push_back(std::move(a));return commit(std::move(next),error);
+    std::vector<Annotation> batch;batch.push_back(std::move(a));return addAnnotations(std::move(batch),error);
+}
+bool ImageDocument::addAnnotations(std::vector<Annotation> additions,QString& error){
+    if(additions.empty()||state_.layers.size()>maxAnnotations||additions.size()>std::size_t(maxAnnotations)-state_.layers.size()){
+        error=QStringLiteral("Selection would exceed the 100-layer limit or contains no layers.");return false;
+    }
+    auto next=state_;for(auto& a:additions)next.layers.push_back(std::move(a));
+    return commit(std::move(next),error);
 }
 bool ImageDocument::updateAnnotation(int index,Annotation a,QString& error){
     if(!indexValid(index,state_.layers.size())){error=QStringLiteral("Invalid annotation index.");return false;}

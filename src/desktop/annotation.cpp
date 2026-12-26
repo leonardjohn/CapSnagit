@@ -23,6 +23,7 @@ QString annotationName(EditTool tool){
     case EditTool::Blur:return QStringLiteral("blur");
     case EditTool::FilledRectangle:return QStringLiteral("filled-rectangle");
     case EditTool::FilledEllipse:return QStringLiteral("filled-ellipse");
+    case EditTool::TextPatch:return QStringLiteral("text-patch");
     case EditTool::Crop:case EditTool::CutRows:case EditTool::CutColumns:return {};
     }
     return {};
@@ -30,7 +31,7 @@ QString annotationName(EditTool tool){
 bool parseAnnotationName(const QString& name,EditTool& tool){
     for(auto candidate:{EditTool::Arrow,EditTool::Rectangle,EditTool::Ellipse,EditTool::Line,EditTool::Highlight,EditTool::Text,EditTool::Pixelate,EditTool::Redact,
         EditTool::Pen,EditTool::Marker,EditTool::Callout,EditTool::Step,EditTool::Spotlight,
-        EditTool::Magnify,EditTool::Blur,EditTool::FilledRectangle,EditTool::FilledEllipse}){
+        EditTool::Magnify,EditTool::Blur,EditTool::FilledRectangle,EditTool::FilledEllipse,EditTool::TextPatch}){
         if(name==annotationName(candidate)){tool=candidate;return true;}
     }
     return false;
@@ -60,6 +61,8 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
         if(!ok||n<1||n>999||QString::number(n)!=layer.text||layer.from!=layer.to)return bad();
     }else if(layer.tool==EditTool::Text||layer.tool==EditTool::Callout){
         if(layer.text.trimmed().isEmpty()||(layer.tool==EditTool::Callout&&layer.from==layer.to))return bad();
+    }else if(layer.tool==EditTool::TextPatch){
+        if(layer.from==layer.to||layer.color.alpha()!=255)return bad();
     }else if(layer.from==layer.to||!layer.text.isEmpty())return bad();
     return true;
 }
