@@ -21,3 +21,6 @@ CMakeFiles/
 /captures/
 /local-data/
 __pycache__/
+# Private editable capture documents retain original pixels.
+*.capsnap
+*.capsnap~

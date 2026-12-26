@@ -5,6 +5,8 @@
 #include "desktop/capture_library.hpp"
 #include "desktop/library_dialog.hpp"
 #include "desktop/edit_operations.hpp"
+#include "desktop/layer_dialog.hpp"
+#include <algorithm>
 #ifdef CAPSNAGIT_RECORDING
 #include "desktop/recording_dialog.hpp"
 #endif
@@ -79,6 +81,8 @@ MainWindow::MainWindow() {
     auto* file=menuBar()->addMenu(tr("File"));
     file->addAction(tr("Open image…"),this,&MainWindow::importImage,QKeySequence::Open);
     file->addAction(tr("Export image…"),this,&MainWindow::exportImage,QKeySequence::SaveAs);
+    openProject_=file->addAction(tr("Open editable project…"),this,&MainWindow::openProject);
+    saveProject_=file->addAction(tr("Save editable project as…"),this,[this]{saveProject();},QKeySequence::Save);
     file->addSeparator();
     saveLibrary_=file->addAction(tr("Save flattened snapshot to library…"),this,&MainWindow::saveToLibrary);
     openLibrary_=file->addAction(tr("Browse local library…"),this,&MainWindow::openLibrary);
@@ -101,15 +105,17 @@ MainWindow::MainWindow() {
     auto* edit=menuBar()->addMenu(tr("Edit"));
     undo_=edit->addAction(tr("Undo"),this,[this]{if(document_.undo()){unsaved_=true;updateWorkspace(tr("Undo"));}},QKeySequence::Undo);
     redo_=edit->addAction(tr("Redo"),this,[this]{if(document_.redo()){unsaved_=true;updateWorkspace(tr("Redo"));}},QKeySequence::Redo);
+    layers_=edit->addAction(tr("Manage annotation layers…"),this,&MainWindow::manageLayers);
     edit->addAction(tr("Copy image"),this,&MainWindow::copyImage,QKeySequence::Copy);
     rotate_=edit->addAction(tr("Rotate 90°"),this,&MainWindow::rotate);
     resize_=edit->addAction(tr("Resize proportionally…"),this,&MainWindow::resizeImage);
     restore_=edit->addAction(tr("Restore original"),this,[this]{
+        if(!document_.annotations().empty()&&QMessageBox::question(this,tr("Restore original?"),tr("Restore original pixels and remove all current layers? Undo may recover them within the session limit."),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
         QString reason; if(document_.restoreOriginal(reason)){unsaved_=true;updateWorkspace(tr("Original restored"));} else error(reason);
     });
     append_=edit->addAction(tr("Append scrolling frame…"),this,&MainWindow::appendFrame);
     ocr_=edit->addAction(tr("Extract text (local Tesseract)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.2.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.3.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -126,12 +132,13 @@ void MainWindow::updateWorkspace(const QString& message) {
     const bool canCapture=idle&&availability_==CaptureAvailability::Experimental;
     for(auto* action:{displayAction_,regionAction_,allAction_,windowAction_})if(action)action->setEnabled(canCapture);
     repeatAction_->setEnabled(canCapture&&!lastRegionScreen_.isNull()&&lastRegion_.isValid());
+    saveProject_->setEnabled(has);openProject_->setEnabled(idle);layers_->setEnabled(has&&!document_.annotations().empty());
     saveLibrary_->setEnabled(has);openLibrary_->setEnabled(idle);
     copy_->setEnabled(has); export_->setEnabled(has); tool_->setEnabled(has); stroke_->setEnabled(has);
     undo_->setEnabled(has&&document_.canUndo()); redo_->setEnabled(has&&document_.canRedo());
     for(auto* action:{rotate_,resize_,restore_,append_})action->setEnabled(has);
     ocr_->setEnabled(has&&!ocrBusy_);
-    details_->setText(state.hasImage()?tr("%1 × %2 pixels · %3 · drag to apply selected tool").arg(state.width()).arg(state.height()).arg(unsaved_?tr("Not exported"):tr("Opened")):tr("No image loaded"));
+    details_->setText(state.hasImage()?tr("%1 × %2 pixels · %3 layers · %4").arg(state.width()).arg(state.height()).arg(document_.annotations().size()).arg(unsaved_?tr("Unsaved changes"):tr("Saved / opened")):tr("No image loaded"));
     if(availability_==CaptureAvailability::PortalRequired)details_->setText(details_->text()+tr(" · Wayland display capture unavailable"));
     preview_->setImage(document_.image()); statusBar()->showMessage(message,8000);
 }
@@ -141,7 +148,9 @@ void MainWindow::closeEvent(QCloseEvent* event){
 void MainWindow::error(const QString& message){statusBar()->showMessage(message,10000);QMessageBox::warning(this,tr("CapSnagit"),message);}
 bool MainWindow::approveReplaceDocument() {
     if(!unsaved_)return true;
-    return QMessageBox::question(this,tr("Replace current image?"),tr("This workspace contains unexported changes. Replace it?"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes;
+    const auto answer=QMessageBox::question(this,tr("Unsaved workspace"),tr("Save an editable project before replacing or closing this workspace?"),
+        QMessageBox::Save|QMessageBox::Discard|QMessageBox::Cancel,QMessageBox::Cancel);
+    return answer==QMessageBox::Discard||(answer==QMessageBox::Save&&saveProject());
 }
 void MainWindow::importImage(){
     if(document_.workspace().busy()||!approveReplaceDocument())return;
@@ -149,10 +158,45 @@ void MainWindow::importImage(){
     if(path.isEmpty())return;
     QString reason;
     if(!document_.load(path,reason)){error(reason);return;}
-    unsaved_=false;updateWorkspace(tr("Image opened locally"));
+    unsaved_=false;projectWorkspace_=false;updateWorkspace(tr("Image opened locally"));
+}
+bool MainWindow::saveProject(){
+    if(document_.workspace().busy()||document_.image().isNull())return false;
+    if(QMessageBox::question(this,tr("Private editable project"),tr("The .capsnap file retains original and working pixels, including content beneath covers and hidden layers. It is not a sanitized export. Save it only to a private local destination."),
+        QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return false;
+    auto path=QFileDialog::getSaveFileName(this,tr("Save editable project"),QStringLiteral("capture.capsnap"),tr("CapSnagit project (*.capsnap)"),nullptr,QFileDialog::DontConfirmOverwrite);
+    if(path.isEmpty())return false;
+    if(QFileInfo(path).suffix().isEmpty())path+=QStringLiteral(".capsnap");
+    const bool exists=QFileInfo::exists(path);
+    if(exists&&QMessageBox::question(this,tr("Replace project?"),tr("Replace the existing project file?"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes)return false;
+    QString reason;if(!document_.saveProject(path,exists,reason)){error(reason);return false;}
+    unsaved_=false;projectWorkspace_=true;updateWorkspace(tr("Editable project saved locally"));return true;
+}
+void MainWindow::openProject(){
+    if(document_.workspace().busy()||!approveReplaceDocument())return;
+    const auto path=QFileDialog::getOpenFileName(this,tr("Open editable project"),{},tr("CapSnagit project (*.capsnap)"));
+    if(path.isEmpty())return;
+    QString reason;if(!document_.openProject(path,reason)){error(reason);return;}
+    unsaved_=false;projectWorkspace_=true;updateWorkspace(tr("Editable project reopened locally"));
+}
+void MainWindow::manageLayers(){
+    if(document_.workspace().busy()||document_.annotations().empty())return;
+    if(manageAnnotations(this,document_)){unsaved_=true;updateWorkspace(tr("Annotation layers updated"));}
+}
+bool MainWindow::approveFlatten(){
+    return document_.annotations().empty()||QMessageBox::question(this,tr("Bake annotations into image?"),
+        tr("This raster operation discards separate editable layers (hidden layers are omitted). Undo can restore the previous state within the history limit. The private original is retained."),
+        QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)==QMessageBox::Yes;
+}
+bool MainWindow::approveHiddenCoverExport(){
+    const auto& layers=document_.annotations();
+    const bool hidden=std::any_of(layers.begin(),layers.end(),[](const Annotation& a){return !a.visible&&(a.tool==EditTool::Redact||a.tool==EditTool::Pixelate);});
+    return !hidden||QMessageBox::warning(this,tr("Hidden privacy effect"),
+        tr("This image has a hidden cover or pixelation layer. Its pixels will be visible in the flattened output. Continue only after reviewing the image."),
+        QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)==QMessageBox::Yes;
 }
 void MainWindow::saveToLibrary(){
-    if(document_.workspace().busy()||document_.image().isNull())return;
+    if(document_.workspace().busy()||document_.image().isNull()||!approveHiddenCoverExport())return;
     bool ok=false;auto title=QInputDialog::getText(this,tr("Save local snapshot"),tr("Title (flattened pixels only)"),QLineEdit::Normal,tr("Capture"),&ok);if(!ok)return;
     auto tags=QInputDialog::getText(this,tr("Tags"),tr("Optional comma-separated tags"),QLineEdit::Normal,{},&ok);if(!ok)return;
     CaptureLibrary library(defaultLibraryRoot());QString reason,id;
@@ -165,7 +209,7 @@ void MainWindow::openLibrary(){
     if(path.isEmpty()){if(!reason.isEmpty())error(reason);return;}
     if(!approveReplaceDocument())return;
     if(!document_.load(path,reason)){error(reason);return;}
-    unsaved_=false;updateWorkspace(tr("Opened flattened library snapshot"));
+    unsaved_=false;projectWorkspace_=false;updateWorkspace(tr("Opened flattened library snapshot"));
 }
 void MainWindow::captureDisplay(){captureScreen(CaptureMode::Display);}
 void MainWindow::captureScreen(CaptureMode mode) {
@@ -232,7 +276,7 @@ void MainWindow::captureScreen(CaptureMode mode) {
         const bool success=!result.isNull()&&document_.setImage(result,reason);
         document_.workspace().endCapture();
         if(!success){updateWorkspace(tr("Capture failed"));error(reason.isEmpty()?tr("Capture unavailable."):reason);return;}
-        unsaved_=true;updateWorkspace(mode==CaptureMode::AllDisplays?tr("Logical-scale display composite — review before sharing"):tr("Capture complete — review before sharing"));
+        unsaved_=true;projectWorkspace_=false;updateWorkspace(mode==CaptureMode::AllDisplays?tr("Logical-scale display composite — review before sharing"):tr("Capture complete — review before sharing"));
     });
 }
 void MainWindow::captureWindow(){
@@ -243,7 +287,7 @@ void MainWindow::captureWindow(){
     const auto image=chooseWindowSnapshot(this,delay_->value(),reason);
     const bool success=!image.isNull()&&document_.setImage(image,reason);
     document_.workspace().endCapture();
-    if(success){unsaved_=true;updateWorkspace(tr("Window snapshot — review before sharing"));}
+    if(success){unsaved_=true;projectWorkspace_=false;updateWorkspace(tr("Window snapshot — review before sharing"));}
     else{updateWorkspace(reason.isEmpty()?tr("Window capture canceled"):tr("Window capture failed"));if(!reason.isEmpty())error(reason);}
 #endif
 }
@@ -252,10 +296,21 @@ void MainWindow::applySelection(QPoint from,QPoint to) {
     const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
     QString text;
     if(tool==EditTool::Text){bool ok=false;text=QInputDialog::getText(this,tr("Text annotation"),tr("Text"),QLineEdit::Normal,{},&ok);if(!ok||text.isEmpty())return;}
-    const auto image=editImage(document_.image(),tool,from,to,color_,stroke_->value(),text);
-    if(!image.isNull())editResult(image,tool==EditTool::Redact?tr("Solid cover applied; private history retains source pixels"):tr("Edit applied"));
+    if(tool==EditTool::Crop){
+        auto cropped=editImage(document_.image(),tool,from,to,color_,stroke_->value(),text);
+        if(!cropped.isNull())editResult(std::move(cropped),tr("Image cropped"));
+        return;
+    }
+    Annotation annotation{tool,from,to,color_,stroke_->value(),text,true};
+    if(tool==EditTool::Text)annotation.to=from;
+    QString reason;
+    if(!document_.addAnnotation(std::move(annotation),reason)){error(reason);return;}
+    unsaved_=true;updateWorkspace(tool==EditTool::Redact?tr("Editable solid cover; private project retains source pixels"):tr("Editable annotation added"));
 }
-void MainWindow::editResult(QImage image,const QString& message){QString reason;if(!document_.apply(std::move(image),reason)){error(reason);return;}unsaved_=true;updateWorkspace(message);}
+void MainWindow::editResult(QImage image,const QString& message){
+    if(!approveFlatten())return;
+    QString reason;if(!document_.apply(std::move(image),reason)){error(reason);return;}unsaved_=true;updateWorkspace(message);
+}
 void MainWindow::rotate(){if(document_.image().isNull())return;QTransform transform;transform.rotate(90);editResult(document_.image().transformed(transform),tr("Rotated 90°"));}
 void MainWindow::resizeImage(){
     const auto& image=document_.image(); if(image.isNull())return;
@@ -304,7 +359,7 @@ void MainWindow::extractText(){
     process->start();
 }
 void MainWindow::exportImage(){
-    if(document_.workspace().busy()||document_.image().isNull())return;
+    if(document_.workspace().busy()||document_.image().isNull()||!approveHiddenCoverExport())return;
     QString selected;
     auto path=QFileDialog::getSaveFileName(this,tr("Export flattened image"),QStringLiteral("capture.png"),
         tr("PNG (*.png);;JPEG (*.jpg);;BMP (*.bmp);;WebP (*.webp);;TIFF (*.tiff)"),&selected,QFileDialog::DontConfirmOverwrite);
@@ -315,7 +370,8 @@ void MainWindow::exportImage(){
     const bool exists=QFileInfo::exists(path);
     if(exists&&QMessageBox::question(this,tr("Replace file?"),tr("Replace the existing image?"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes)return;
     QString reason;if(!document_.exportImage(path,exists,reason)){error(reason);return;}
-    unsaved_=false;updateWorkspace(tr("Flattened image exported locally"));
+    if(!projectWorkspace_&&document_.annotations().empty())unsaved_=false;
+    updateWorkspace(tr("Flattened image exported locally; editable project remains separate"));
 }
-void MainWindow::copyImage(){if(!document_.image().isNull()){QApplication::clipboard()->setImage(document_.image());statusBar()->showMessage(tr("Copied to system clipboard"),8000);}}
+void MainWindow::copyImage(){if(!document_.workspace().busy()&&!document_.image().isNull()&&approveHiddenCoverExport()){QApplication::clipboard()->setImage(document_.image());statusBar()->showMessage(tr("Copied to system clipboard"),8000);}}
 }

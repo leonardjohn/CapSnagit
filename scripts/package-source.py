@@ -5,13 +5,13 @@ import hashlib
 from pathlib import Path
 import zipfile
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.2.0-preview"
+VERSION = "0.3.0-preview"
 FILES = [
     ".agents/skills/capsnagit-development/SKILL.md",
     ".github/workflows/ci.yml", ".gitignore", "AGENTS.md", "BUILD-INFO.txt", "CHANGELOG.md",
     "CMakeLists.txt", "CMakePresets.json", "LICENSE", "LICENSE-NOTICE.md", "README.md", "TEST-REPORT.md",
     "docs/ARCHITECTURE.md", "docs/FEATURE-PARITY-MATRIX.csv", "docs/FEATURE-PARITY-MATRIX.md",
-    "docs/REQUIREMENTS.md", "docs/architecture.svg", "docs/RELEASE-ACCEPTANCE.md", "docs/SOURCES.md", "docs/TEST-PLAN.md",
+    "docs/REQUIREMENTS.md", "docs/PROJECT-FORMAT.md", "docs/architecture.svg", "docs/RELEASE-ACCEPTANCE.md", "docs/SOURCES.md", "docs/TEST-PLAN.md",
     "scripts/test-core.sh", "scripts/package-source.py",
     "src/core/workspace.cpp", "src/core/workspace.hpp", "src/core/stitch.cpp", "src/core/stitch.hpp",
     "src/desktop/image_document.cpp", "src/desktop/image_document.hpp",
@@ -21,6 +21,9 @@ FILES = [
     "src/desktop/capture_dialogs.hpp", "src/desktop/capture_dialogs.cpp",
     "src/desktop/capture_library.hpp", "src/desktop/capture_library.cpp",
     "src/desktop/library_dialog.hpp", "src/desktop/library_dialog.cpp",
+    "src/desktop/annotation.hpp", "src/desktop/annotation.cpp",
+    "src/desktop/project_file.hpp", "src/desktop/project_file.cpp",
+    "src/desktop/layer_dialog.hpp", "src/desktop/layer_dialog.cpp",
     "tests/core_tests.cpp", "tests/image_tests.cpp", "tests/validate_project.py",
 ]
 def main():

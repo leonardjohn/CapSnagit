@@ -11,8 +11,8 @@ No capability is certified for production in this preview.
 |---|---:|---|
 | CORE_VERIFIED | 1 | Portable core checks passed; not full live acceptance. |
 | STARTER_UNVERIFIED | 5 | Starter implementation exists; full Qt/device verification pending. |
-| PREVIEW_PARTIAL | 25 | Partial implementation exists; feature acceptance and native verification pending. |
-| PLANNED | 57 | Target functionality, not implemented. |
+| PREVIEW_PARTIAL | 28 | Partial implementation exists; feature acceptance and native verification pending. |
+| PLANNED | 54 | Target functionality, not implemented. |
 | LOCAL_SUBSTITUTE | 4 | Offline equivalent or standard-format adaptation, not literal proprietary/cloud parity. |
 | EXCLUDED | 3 | Intentionally excluded given local-only or independent-product scope. |
 
@@ -50,22 +50,22 @@ No capability is certified for production in this preview.
 | ID | Capability | Phase | Status | Platform | Ref | Acceptance |
 |---|---|---|---|---|---|---|
 | ED-01 | Open and fit local image preview | P0 | STARTER_UNVERIFIED | All with Qt | S1 | Decode supported local image, fit preview on resize, preserve previous image on corrupt input. |
-| ED-02 | Editable document with original and layers | P2 | PLANNED | All | S1,S3 | Save, reopen and reorder vector objects; original pixel hash unchanged. |
-| ED-03 | Undo/redo and selection transforms | P2 | PREVIEW_PARTIAL | All | S1 | Bounded raster undo, redo and restore original; full editable command graph and object transforms remain planned. |
-| ED-04 | Crop, resize and rotate | P2 | PREVIEW_PARTIAL | All | S1 | Exact output dimensions; aspect-ratio toggle and reversible operation. |
+| ED-02 | Editable document with original and layers | P2 | PREVIEW_PARTIAL | All | S1,S3 | Immutable decoded original and derived bitmap plus ordered editable tool objects; save, reopen, reorder and check pixels. Full reversible geometry graph pending. |
+| ED-03 | Undo/redo and selection transforms | P2 | PREVIEW_PARTIAL | All | S1 | Bounded session snapshot undo/redo covers layer edit, order, visibility, deletion and raster bake; direct selection transforms and persistent history pending. |
+| ED-04 | Crop, resize and rotate | P2 | PREVIEW_PARTIAL | All | S1 | Crop, proportional resize and rotate derive raster base with explicit layer-bake warning; undo restores prior state within budget. |
 | ED-05 | Cut out middle sections and join edges | P2 | PLANNED | All | S1 | Remove selected band, preserve rest, choose independent seam style. |
 | ED-06 | Borders, edge treatments and shadows | P2 | PLANNED | All | S1 | Configure borders/effects; export and inspect selected style. |
 | ED-07 | Background removal and transparency | P5 | PLANNED | All | S1 | Remove a synthetic foreground/background mask; review editable result and preserve alpha. |
-| ED-08 | Freehand pen, marker and highlight | P2 | PREVIEW_PARTIAL | All | S1 | Raster highlight implemented; freehand and independently editable object marks remain planned. |
-| ED-09 | Lines and arrows | P2 | PREVIEW_PARTIAL | All | S1 | Create arrows, edit anchors, heads and line styles independently. |
-| ED-10 | Shapes | P2 | PREVIEW_PARTIAL | All | S1 | Rectangle, ellipse and custom polygon with fill, outline, resize. |
-| ED-11 | Text annotations | P2 | PREVIEW_PARTIAL | All | S1 | Text object edit font/color/size/alignment; roundtrip project. |
+| ED-08 | Freehand pen, marker and highlight | P2 | PREVIEW_PARTIAL | All | S1 | Independent editable highlight objects; freehand pen and marker pending. |
+| ED-09 | Lines and arrows | P2 | PREVIEW_PARTIAL | All | S1 | Editable line/arrow anchor coordinates, color and width; arrowhead styles and direct manipulation pending. |
+| ED-10 | Shapes | P2 | PREVIEW_PARTIAL | All | S1 | Editable rectangle and ellipse coordinates, color and width; polygon/fill styles pending. |
+| ED-11 | Text annotations | P2 | PREVIEW_PARTIAL | All | S1 | Editable text content, anchor, color and size; project roundtrip, font/alignment controls and cross-host render validation pending. |
 | ED-12 | Callouts | P2 | PLANNED | All | S1 | Attach text callout to target and reposition anchor without losing text. |
 | ED-13 | Numbered step markers | P2 | PLANNED | All | S1 | Sequential numbers, reorder/reindex; export readable guide. |
 | ED-14 | Original stamps and custom reusable symbols | P2 | PLANNED | All | S1 | Insert bundled independently authored shape or import user asset; edit scale and persist. |
 | ED-15 | Spotlight / dim surroundings | P2 | PLANNED | All | S1 | Select focus region, adjust outside dim/blur and preserve original. |
 | ED-16 | Magnify region | P2 | PLANNED | All | S1 | Lens with selectable scale and anchor; screenshot dimensions unchanged. |
-| ED-17 | Manual blur/pixelation | P2 | PREVIEW_PARTIAL | All | S1 | Select area, adjust effect and undo; warn blur not secure redaction. |
+| ED-17 | Manual blur/pixelation | P2 | PREVIEW_PARTIAL | All | S1 | Editable pixelation object; reversible visibility/size/geometry. Explicit warning on hidden privacy effect during output; blur still planned. |
 | ED-18 | Solid secure redaction export | P3 | PLANNED | All | S1 | Flatten opaque redactions, remove hidden originals/metadata; verify no recoverable underlying content. |
 | ED-19 | Quick styles and themes | P2 | PLANNED | All | S1 | Save editable style preset and apply to different objects. |
 | ED-20 | Capture information overlay | P2 | PLANNED | All | S1 | Explicitly select app/date/platform fields; never expose sensitive metadata automatically. |
@@ -112,7 +112,7 @@ No capability is certified for production in this preview.
 | LIB-04 | Sort, filter and group | P6 | PREVIEW_PARTIAL | All | S1 | Newest-first list with favorites and trash filters; grouping and additional sorting criteria pending. |
 | LIB-05 | Tags, favorites and collections | P6 | PREVIEW_PARTIAL | All | S1 | Edit tags/title and toggle favorite; persist after restart. Named collections pending. |
 | LIB-06 | Trash, purge, storage limits and backup | P6 | PREVIEW_PARTIAL | All | LOCAL | Reversible trash and restore, bounded image size and search result count. Purge, total storage quota, backup and crash reconciliation pending. |
-| LIB-07 | Cross-platform editable interchange | P6 | PLANNED | All | S1 | Open same independently designed project across macOS, Windows and Linux, verify layer geometry. |
+| LIB-07 | Cross-platform editable interchange | P6 | PREVIEW_PARTIAL | All | S1 | Standalone .capsnap project roundtrip with original and editable layer metadata. Cross-host file exchange and project catalog acceptance pending. |
 
 ### Export
 
@@ -123,7 +123,7 @@ No capability is certified for production in this preview.
 | EXP-03 | JPEG, BMP, TIFF, WebP, GIF still and HEIF | P2 | PREVIEW_PARTIAL | All; codec-dependent | S1,S2 | Check encoder capabilities; export each supported format and validate content. |
 | EXP-04 | PDF document and guide output | P3 | PLANNED | All | S1,S2 | Compose steps with page layout; validate readable PDF and flattened redaction. |
 | EXP-05 | MP4 export | P4 | PREVIEW_PARTIAL | All with validated codecs | S1,S2 | Encode clip and verify media metadata, playback, audio and duration. |
-| EXP-06 | Native editable project format | P2 | PLANNED | All | S1 | Roundtrip independent .capsnap schema; reject malformed archives and traversal. |
+| EXP-06 | Native editable project format | P2 | PREVIEW_PARTIAL | All | S1 | Schema-1 .capsnap fixed length framing, bounded JSON and PNG payloads. Reject malformed/unsupported input; atomic save, explicit replace authorization. |
 | EXP-07 | Legacy/proprietary image/project formats | P7 | LOCAL_SUBSTITUTE | All | S2 | Support standard equivalents; no SNAG/SNAGX/TREC reconstruction; assess safe licensed interoperability separately. |
 | EXP-08 | Office / cloud drive workflow | P6 | LOCAL_SUBSTITUTE | All | S1 | Export to user-selected local folder or copy/paste; external sync by OS/user only. |
 | EXP-09 | Sharing to local apps via OS | P6 | PLANNED | All via available OS mechanisms | S1 | Open exported standard file in selected app with explicit action; no upload by CapSnagit. |

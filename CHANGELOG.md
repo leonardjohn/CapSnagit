@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview — editable annotations and projects
+- Added typed, ordered annotation objects for eight supported tools; change geometry, color, width, text, visibility, order and deletion in layer manager.
+- Bounded session undo/redo includes object changes; original remains separate from working bitmap. Raster geometry/stitch actions warn before baking layers.
+- Added independently designed schema-1 .capsnap local project save/reopen with original, optional derived PNG and strict bounded JSON metadata; invalid inputs preserve prior workspace. No persistent history.
+- Added privacy warnings for private project saves and flattened output with hidden privacy effects.
+- Added project, render and malformed-input regression tests. Full parity and real-device/UI acceptance remain pending.
+
 ## 0.2.0-preview — capture and local library
 - Added frozen-frame exact-pixel region selection (drag and numeric), same-display session repeat, logical multi-display composition and cancelable countdown.
 - Added experimental selected-window snapshot with explicit source selection, timeout and cancellation; macOS permission preflight/request.

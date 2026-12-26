@@ -21,11 +21,19 @@ QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
         if (region.width()<2 || region.height()<2) return {};
         return source.copy(region);
     }
-    if ((from==to) && tool!=EditTool::Text) return {};
-    if (tool==EditTool::Text && text.trimmed().isEmpty()) return {};
     QImage result = source.convertToFormat(QImage::Format_ARGB32_Premultiplied);
-    if (result.isNull()) return {};
+    if (result.isNull()||!paintAnnotation(result,tool,from,to,color,thickness,text)) return {};
+    return result;
+}
+bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
+                     const QColor& color,int thickness,const QString& text){
+    if(result.isNull()||tool==EditTool::Crop||!result.rect().contains(from)||!result.rect().contains(to)||
+       ((from==to)&&tool!=EditTool::Text)||(tool==EditTool::Text&&text.trimmed().isEmpty()))return false;
+    const QRect region=QRect(from,to).normalized().intersected(result.rect());
+    QImage part;
+    if(tool==EditTool::Pixelate){part=result.copy(region);if(part.isNull())return false;}
     QPainter painter(&result);
+    if(!painter.isActive())return false;
     painter.setRenderHint(QPainter::Antialiasing);
     auto ink=color.isValid()?color:QColor(Qt::red);
     thickness=std::clamp(thickness,1,128);
@@ -52,9 +60,9 @@ QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
         painter.setFont(font); painter.drawText(from,text.left(2048)); break;
     }
     case EditTool::Pixelate: {
-        const QImage part=source.copy(region);
         const int size=std::max(4, thickness*3);
         const auto small=part.scaled(std::max(1,region.width()/size),std::max(1,region.height()/size),Qt::IgnoreAspectRatio,Qt::SmoothTransformation);
+        if(small.isNull()){painter.end();return false;}
         painter.setRenderHint(QPainter::SmoothPixmapTransform,false);
         painter.drawImage(region,small);
         break;
@@ -64,7 +72,7 @@ QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
     case EditTool::Crop: break;
     }
     painter.end();
-    return result;
+    return true;
 }
 static std::vector<std::uint64_t> rowHashes(const QImage& image) {
     std::vector<std::uint64_t> rows;

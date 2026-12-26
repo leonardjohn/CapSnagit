@@ -1,4 +1,4 @@
-# CapSnagit v0.2.0-preview — local acceptance guide
+# CapSnagit v0.3.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Private GitHub Actions artifacts expire; the repository owner can access them from Actions. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -16,7 +16,7 @@ Use synthetic data only. Record OS/version/architecture, git commit, exact artif
 
 1. Open a local PNG, verify preview, resize window and export PNG. Verify exact dimensions and pixels for unedited image. Cancel overwrite then approve if desired.
 2. Capture a selected display with an optional delay. Grant OS screen permission only for testing. Deny permission and verify meaningful status; black/partial content is a known experimental limitation, never bypass protected content. Confirm multiple screens and disconnection.
-3. Apply arrow, rectangle, ellipse, line, highlight, text, pixelation and solid cover. Test crop, proportional resize, rotate, undo, redo, restore original. History has a per-stack 96 MiB/20-image cap; large images may lose undo. Solid covers and pixelation do not certify secure redaction; private source and history retain source pixels.
+3. Apply arrow, rectangle, ellipse, line, highlight, text, pixelation and solid cover. Test crop, proportional resize, rotate, undo, redo, restore original. History has a per-stack 96 MiB/20-state cap; large images may lose undo. Solid covers and pixelation do not certify secure redaction; private source and history retain source pixels.
 4. Load equal-width static overlapping frames; use Edit > Append scrolling frame. Exact overlap requires at least 16 unambiguous rows; reject repeated or dynamic frames. This is manual file-based vertical stitching only, not automatic scrolling.
 5. Export PNG, JPEG, BMP, WebP or TIFF where Qt reports encoder availability. Clipboard copying only on explicit user command. Verify codec support and no unintended file replacement.
 6. If trusted local Tesseract with English data is installed, choose Edit > Extract text. Verify recognized text in review dialog, cancel without copying, retry and explicitly copy. Timeout and missing executable must report failure.
@@ -31,5 +31,12 @@ Use synthetic data only. Record OS/version/architecture, git commit, exact artif
 12. Select distinct window with recognizable synthetic content; verify isolated window frame with no unrelated display pixels. Close selected window, deny permission or cancel; ensure previous workspace remains. Some Qt backend/OS combinations do not support window capture.
 13. Explicitly save flattened image in local library; reopen after app restart. Search title/tags/date, favorite, rename, trash and restore. Confirm no auto-save and no original history in stored snapshot. Inspect displayed local library path.
 
+## Editable project cases
+
+14. Create two overlapping annotations; edit geometry, color, thickness or text via Edit > Manage annotation layers. Raise/lower, hide/show, delete, and undo/redo. Verify original pixels remain unchanged. Test with a 4K image and many layers.
+15. Save private .capsnap project, reopen it, edit and export flattened PNG. Cancel overwrite, approve overwrite, reject malformed or newer-version file; previous workspace remains. Open the same synthetic project across all systems (font-dependent text differences may occur).
+16. With editable layers, try crop/resize/rotate/stitch: confirm cancel leaves unchanged state, approval bakes visible objects, undo recovers prior objects within budget. Restore original.
+17. Hide a solid-cover or pixelation layer, attempt clipboard/export/library save and verify warning. Save project and verify privacy warning; the project deliberately retains source pixels. Confirm export does not constitute a saved editable project, and close/replace prompts save/discard/cancel.
+
 ## Outstanding release gates
-Full native capture adapters for window/region and Wayland, editable layers/project files, more tools, reliable automatic scrolling, intelligent redaction/OCR edits, recording audio/webcam/video editing, library thumbnails, backup, purge and editable project files, guide templates, automation and signed production packages. See full feature matrix. No claim of full parity until every required item has passed or the user has approved an explicit exception.
+Full native capture adapters for window/region and Wayland, direct object selection and advanced editable transforms, more tools, reliable automatic scrolling, intelligent redaction/OCR edits, recording audio/webcam/video editing, library thumbnails, backup, purge and project catalog, guide templates, automation and signed production packages. See full feature matrix. No claim of full parity until every required item has passed or the user has approved an explicit exception.

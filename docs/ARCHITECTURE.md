@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.2.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.3.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -44,9 +44,9 @@ There are no remote services within this architecture. OS clipboard/sync policie
 |---|---|---|
 | Core (implemented shell) | State, dimensions, capability decisions, portable models | Standard C++ only |
 | Desktop UI (starter) | User commands, preview, status, file dialogs | Core, Qt Widgets |
-| Image document (starter) | In-memory image, bounded decoding, PNG export | Core, Qt Gui |
+| Image document (preview) | Immutable original, derived bitmap, 100 ordered objects, bounded session history, local project I/O, PNG export | Core, Qt Gui |
 | Capture service | Requests, source discovery, permissions, session lifetime | Core and native adapters |
-| Editing engine | Immutable source, typed layered object graph, commands, render | Core + Qt image/graphics |
+| Editing engine (preview) | Typed annotation layers and composite renderer; full reversible geometry command graph planned | Core + Qt image/graphics |
 | Scroll/steps engine | Frame alignment, overlap, click events, guide composition | Capture service, OpenCV candidate |
 | OCR/intelligence | Recognized blocks, local segmentation/reconstruction | Tesseract candidate, Apple Vision optional; OpenCV/model runtime evaluation |
 | Media engine | Streams, clock, encoders, mux, proxy, preview | Native capture, Qt Multimedia/FFmpeg candidate following license review |
@@ -81,7 +81,7 @@ Source enumeration, native permissions and object lifetimes live inside the adap
 ## 6. State and data flow
 Capture session: Idle → Selecting/Permission → Countdown → Capturing → PreviewReady or Error/Cancelled → Idle. No second active capture. Recording: Idle → Preparing → Recording ↔ Paused → Finalizing → Ready/RecoverableError. No recording until indicator visible; cancellation closes device handles.
 
-Editing: Original pixels read-only → commands update versioned operation graph → renderer composites → preview. Undo/redo operate on commands. Export creates snapshot and renders all effects; secure redaction export flattens opaque boxes, strips hidden layers, sources, textual/EXIF metadata and rejects unsafe container formats. Redacted originals are never represented as sanitized projects.
+Editing preview: Original pixels read-only → derived bitmap + typed ordered annotation objects → renderer composites → preview. State snapshots capture layer mutations and derived bitmap; bounded undo/redo restores them. Full reversible geometry command graph remains planned. Export creates snapshot and renders all effects; secure redaction export flattens opaque boxes, strips hidden layers, sources, textual/EXIF metadata and rejects unsafe container formats. Redacted originals are never represented as sanitized projects.
 
 ## 7. Storage and native document proposal
 Use Qt standard application-data locations by default, adjustable by user. Local directory structure:
@@ -94,9 +94,9 @@ library/
   scratch/
   trash/
 ```
-Preview implements explicitly saved flattened PNG files in media/ and SQLite schema version 1 with title, tags, timestamp, dimensions, favorite and trash flags. No automatic persistence, project graph, thumbnail index, purge, backup or quota. PNG uses image-document safe export; database insertion follows media creation and removes the media on insert error. A crash between media write and database insertion may leave orphan media; reconciliation remains planned. Search returns newest 1000 matches. No network sync or automatic cloud integration. Future catalog schema: captures(id, created_utc, kind, mime, width, height, media_path, project_path, source_app, title); tags(id, name); capture_tags(capture_id, tag_id); optional full-text OCR table; migrations track schema version. No raw credentials in metadata.
+Preview implements explicitly saved flattened PNG files in media/ and SQLite schema version 1 with title, tags, timestamp, dimensions, favorite and trash flags. No automatic persistence, project catalog, thumbnail index, purge, backup or quota; explicit standalone editable project files are supported. PNG uses image-document safe export; database insertion follows media creation and removes the media on insert error. A crash between media write and database insertion may leave orphan media; reconciliation remains planned. Search returns newest 1000 matches. No network sync or automatic cloud integration. Future catalog schema: captures(id, created_utc, kind, mime, width, height, media_path, project_path, source_app, title); tags(id, name); capture_tags(capture_id, tag_id); optional full-text OCR table; migrations track schema version. No raw credentials in metadata.
 
-Candidate independently designed `.capsnap` ZIP package: manifest.json with schemaVersion, generated ID, image width/height, layer list and references, media/source.png, objects.json, optional thumbnail. Readers validate schema bounds, entry paths, file counts, decompressed sizes and symlink/duplicate entries before opening. No executable macros. Handle unknown newer versions as read-only/error; versions migrated via copy, never destructively. Schema is conceptual until P2. Package writes via temp file and atomic commit on same volume; catalog transaction references completed files; startup reconciles orphan media.
+Implemented independently designed .capsnap schema 1: fixed magic and length fields, strict JSON metadata plus original and optional derived PNG payloads. No archive extraction paths or external references; bounded metadata, layer count, encoded size and decoded pixel dimensions. Unknown schema rejected without replacing the current workspace. QSaveFile atomic commit; no project catalog/migrations or persistent undo/redo yet. See PROJECT-FORMAT.md.
 
 ## 8. Dependencies and build
 Qt 6.5+ Core/Gui/Widgets/Sql, C++17 compiler, CMake 3.21+, Python 3.9+ for traceability validation. Reference SDK candidate 6.8.3 for reproducible trial across targets. Qt Creator/official Qt SDK, Xcode Command Line Tools (macOS), VS 2022/MSVC (Windows), GCC/Clang + CMake (Linux). Future codec/Qt distribution obligations, license compatibility, signing identity and OS availability must be reviewed prior to release. Pin reviewed dependencies and CI action commits in release workflow; starter workflow uses version tags and is not a supply-chain certification.
@@ -105,7 +105,7 @@ Qt 6.5+ Core/Gui/Widgets/Sql, C++17 compiler, CMake 3.21+, Python 3.9+ for trace
 Native macOS bundle (.app then DMG, separate Intel and ARM or universal after testing); Windows installer/MSIX or signed EXE with required runtime; Linux AppImage/DEB and portal-compatible environment. Private CI deploys test ZIP packages only after successful compile and CTest. They are not signed/notarized production packages. Build and test gates: portable unit tests, Qt image tests, headless GUI smoke, interactive capture permission and policy tests, actual OS matrix, codec tests, differential performance fixtures, fuzz archive/image parser before mature releases. See TEST-PLAN.md.
 
 ## 10. Preview implementation boundary
-- Shared image document retains an original and at most 20 raster snapshots per history stack (96 MiB per stack). The target editable object graph is not implemented.
+- Shared image document retains an original and working bitmap plus up to 100 editable layers. At most 20 state snapshots per history stack (96 MiB per stack, deduplicated shared base buffers). Raster geometry operations require confirmation to bake or discard layers; undo restores prior snapshot within budget. No direct canvas object selection, non-destructive geometry graph or persistent undo history.
 - QScreen captures a chosen display, selects exact physical-pixel regions from a frozen frame, remembers same-display region for the session, and composes logical-coordinate display frames. Qt window capture snapshots a selected source via a video sink, with timeout and cancellation. Actual device behavior remains unverified.
 - Exact row hashes and pixel comparison implement conservative manual vertical stitching from files. Native automation remains planned.
 - Qt Multimedia screen capture/recorder implements experimental video-only MP4, start, pause, stop and explicit local save. It is not device-verified.

@@ -1,5 +1,6 @@
 #pragma once
 #include "core/workspace.hpp"
+#include "desktop/annotation.hpp"
 #include <QImage>
 #include <QString>
 #include <vector>
@@ -8,7 +9,15 @@ class ImageDocument {
 public:
     bool load(const QString& path, QString& error);
     bool setImage(QImage image, QString& error);
+    // Raster geometry/stitch operations replace the working bitmap; layers are baked
+    // by the caller. The immutable original and prior session snapshot are retained.
     bool apply(QImage image, QString& error);
+    bool addAnnotation(Annotation annotation,QString& error);
+    bool updateAnnotation(int index,Annotation annotation,QString& error);
+    bool removeAnnotation(int index,QString& error);
+    bool moveAnnotation(int index,int destination,QString& error);
+    bool openProject(const QString& path,QString& error);
+    bool saveProject(const QString& path,bool allowReplace,QString& error) const;
     bool undo();
     bool redo();
     bool restoreOriginal(QString& error);
@@ -17,12 +26,20 @@ public:
     bool exportPng(const QString& path, bool allowReplace, QString& error) const;
     bool exportImage(const QString& path, bool allowReplace, QString& error) const;
     const QImage& image() const noexcept { return image_; }
+    const QImage& original() const noexcept { return original_; }
+    const QImage& base() const noexcept { return state_.base; }
+    const std::vector<Annotation>& annotations() const noexcept { return state_.layers; }
     Workspace& workspace() noexcept { return workspace_; }
     const Workspace& workspace() const noexcept { return workspace_; }
 private:
-    static void remember(std::vector<QImage>& stack,const QImage& image);
+    struct State{QImage base;std::vector<Annotation> layers;};
+    static void remember(std::vector<State>& stack,const State& state);
+    static bool indexValid(int index,std::size_t count);
+    bool commit(State state,QString& error);
+    bool step(std::vector<State>& from,std::vector<State>& to);
     QImage image_, original_;
-    std::vector<QImage> undo_, redo_;
+    State state_;
+    std::vector<State> undo_, redo_;
     Workspace workspace_;
 };
 }

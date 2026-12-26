@@ -1,4 +1,7 @@
 #include "desktop/image_document.hpp"
+#include "desktop/project_file.hpp"
+#include <algorithm>
+#include <set>
 #include <QFileInfo>
 #include <QImageReader>
 #include <QImageWriter>
@@ -17,6 +20,7 @@ bool ImageDocument::setImage(QImage image, QString& error) {
     image.setDevicePixelRatio(1.0);
     image_ = std::move(image);
     original_ = image_;
+    state_={image_,{}};
     undo_.clear(); redo_.clear();
     return true;
 }
@@ -42,39 +46,80 @@ bool ImageDocument::load(const QString& path, QString& error) {
     }
     return setImage(decoded, error);
 }
-void ImageDocument::remember(std::vector<QImage>& stack,const QImage& image) {
+void ImageDocument::remember(std::vector<State>& stack,const State& state) {
     constexpr qint64 limit=96LL*1024*1024;
-    if (image.isNull() || image.sizeInBytes()>limit) { stack.clear(); return; }
-    qint64 bytes=image.sizeInBytes();
-    for (const auto& item:stack) bytes+=item.sizeInBytes();
-    while (!stack.empty() && (stack.size()>=20 || bytes>limit)) {
-        bytes-=stack.front().sizeInBytes(); stack.erase(stack.begin());
-    }
-    stack.push_back(image);
+    if(state.base.isNull()||state.base.sizeInBytes()>limit){stack.clear();return;}
+    stack.push_back(state);
+    auto bytes=[&]{
+        qint64 total=0;std::set<qint64> images;
+        for(const auto& item:stack){
+            if(images.insert(item.base.cacheKey()).second)total+=item.base.sizeInBytes();
+            total+=qint64(item.layers.size())*sizeof(Annotation);
+            for(const auto& layer:item.layers)total+=2*qint64(layer.text.size());
+        }
+        return total;
+    };
+    while(!stack.empty()&&(stack.size()>20||bytes()>limit))stack.erase(stack.begin());
+}
+bool ImageDocument::indexValid(int index,std::size_t count){return index>=0&&std::size_t(index)<count;}
+bool ImageDocument::commit(State state,QString& error){
+    auto rendered=renderAnnotations(state.base,state.layers,error);
+    if(rendered.isNull())return false;
+    remember(undo_,state_);redo_.clear();
+    state_=std::move(state);image_=std::move(rendered);
+    workspace_.acceptImage(image_.width(),image_.height());return true;
 }
 bool ImageDocument::apply(QImage image, QString& error) {
     error.clear();
-    if (image_.isNull() || image.isNull() || !acceptableDimensions(image.width(),image.height())) {
-        error=QStringLiteral("Edit produced invalid or excessive dimensions."); return false;
+    if(image_.isNull()||image.isNull()||!acceptableDimensions(image.width(),image.height())){
+        error=QStringLiteral("Edit produced invalid or excessive dimensions.");return false;
     }
-    remember(undo_,image_);
-    redo_.clear();
-    image.setDevicePixelRatio(1.0);
-    image_=std::move(image);
-    workspace_.acceptImage(image_.width(),image_.height());
-    return true;
+    image.setDevicePixelRatio(1);
+    return commit(State{std::move(image),{}},error);
 }
-bool ImageDocument::undo() {
-    if (undo_.empty()) return false;
-    remember(redo_,image_); image_=undo_.back(); undo_.pop_back();
-    workspace_.acceptImage(image_.width(),image_.height()); return true;
+bool ImageDocument::addAnnotation(Annotation a,QString& error){
+    auto next=state_;
+    if(next.layers.size()>=maxAnnotations){error=QStringLiteral("Maximum 100 editable annotations.");return false;}
+    next.layers.push_back(std::move(a));return commit(std::move(next),error);
 }
-bool ImageDocument::redo() {
-    if (redo_.empty()) return false;
-    remember(undo_,image_); image_=redo_.back(); redo_.pop_back();
-    workspace_.acceptImage(image_.width(),image_.height()); return true;
+bool ImageDocument::updateAnnotation(int index,Annotation a,QString& error){
+    if(!indexValid(index,state_.layers.size())){error=QStringLiteral("Invalid annotation index.");return false;}
+    auto next=state_;next.layers[std::size_t(index)]=std::move(a);return commit(std::move(next),error);
 }
-bool ImageDocument::restoreOriginal(QString& error) { return apply(original_,error); }
+bool ImageDocument::removeAnnotation(int index,QString& error){
+    if(!indexValid(index,state_.layers.size())){error=QStringLiteral("Invalid annotation index.");return false;}
+    auto next=state_;next.layers.erase(next.layers.begin()+index);return commit(std::move(next),error);
+}
+bool ImageDocument::moveAnnotation(int index,int destination,QString& error){
+    if(!indexValid(index,state_.layers.size())||!indexValid(destination,state_.layers.size())){
+        error=QStringLiteral("Invalid annotation order.");return false;
+    }
+    if(index==destination){error.clear();return true;}
+    auto next=state_;auto layer=next.layers[std::size_t(index)];
+    next.layers.erase(next.layers.begin()+index);next.layers.insert(next.layers.begin()+destination,std::move(layer));
+    return commit(std::move(next),error);
+}
+bool ImageDocument::step(std::vector<State>& from,std::vector<State>& to){
+    if(from.empty())return false;
+    QString error;auto rendered=renderAnnotations(from.back().base,from.back().layers,error);
+    if(rendered.isNull())return false;
+    remember(to,state_);state_=std::move(from.back());from.pop_back();image_=std::move(rendered);
+    workspace_.acceptImage(image_.width(),image_.height());return true;
+}
+bool ImageDocument::undo(){return step(undo_,redo_);}
+bool ImageDocument::redo(){return step(redo_,undo_);}
+bool ImageDocument::restoreOriginal(QString& error){return apply(original_,error);}
+bool ImageDocument::saveProject(const QString& path,bool allowReplace,QString& error) const{
+    return writeProjectFile(path,ProjectData{original_,state_.base,state_.layers},allowReplace,error);
+}
+bool ImageDocument::openProject(const QString& path,QString& error){
+    ProjectData project;if(!readProjectFile(path,project,error))return false;
+    auto rendered=renderAnnotations(project.base,project.layers,error);
+    if(rendered.isNull())return false;
+    original_=std::move(project.original);state_={std::move(project.base),std::move(project.layers)};
+    image_=std::move(rendered);undo_.clear();redo_.clear();
+    workspace_.acceptImage(image_.width(),image_.height());return true;
+}
 bool ImageDocument::exportPng(const QString& path, bool allowReplace, QString& error) const {
     if (QFileInfo(path).suffix().compare(QStringLiteral("png"),Qt::CaseInsensitive)!=0) {
         error=QStringLiteral("Choose a PNG filename."); return false;

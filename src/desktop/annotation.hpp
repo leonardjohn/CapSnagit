@@ -1,0 +1,21 @@
+#pragma once
+#include "desktop/edit_operations.hpp"
+#include <QSize>
+#include <vector>
+namespace capsnag {
+// Ordered, editable objects in the working bitmap's physical coordinate space.
+struct Annotation {
+    EditTool tool=EditTool::Arrow;
+    QPoint from, to;
+    QColor color=Qt::red;
+    int thickness=4;
+    QString text;
+    bool visible=true;
+};
+constexpr int maxAnnotations=100;
+constexpr int maxAnnotationText=2048;
+QString annotationName(EditTool tool);
+bool parseAnnotationName(const QString& name,EditTool& tool);
+bool validAnnotation(const Annotation& layer,QSize canvas,QString& error);
+QImage renderAnnotations(const QImage& base,const std::vector<Annotation>& layers,QString& error);
+}

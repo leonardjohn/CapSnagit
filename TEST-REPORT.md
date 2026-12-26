@@ -1,24 +1,30 @@
-# CapSnagit v0.2.0-preview — development validation
-Date: 2026-12-26 | Local execution: Linux x86_64, GCC 14.2, Python 3.12
+# CapSnagit v0.3.0-preview — development validation
+Date: 2026-12-26 | Local executor: Linux x86_64
 
-## Prior verified baseline
-Revision `fcab1e085fc4f07cdfad190d015e580d447a1eb5cc0bf14fe8b984907db1f611` (v0.1.0-preview): [GitHub Actions run 51921154269](https://github.com/leonardjohn/CapSnagit/actions/runs/51921154269) passed all four native build/CTest jobs. Three private acceptance ZIP artifacts were reported, for Intel Mac, Apple Silicon Mac and Windows x64. This evidence does not apply automatically to changed source.
+## Baseline and resolved historical failures
+- Run [51920587630](https://github.com/leonardjohn/CapSnagit/actions/runs/51920587630): all four jobs failed at checkout before compilation; Git could not find the remote commit reference.
+- Run [51920938784](https://github.com/leonardjohn/CapSnagit/actions/runs/51920938784): all four jobs failed at checkout; Git reported client SHA-1 / server SHA-256 algorithm mismatch.
+- Fix commit `fcab1e085fc4f07cdfad190d015e580d447a1eb5cc0bf14fe8b984907db1f611`: Git object-format initialization before checkout, exact triggering SHA verification. Run [51921154269](https://github.com/leonardjohn/CapSnagit/actions/runs/51921154269) succeeded on all four platforms.
+- Prior preview baseline `56e5580795760175204cef95a975abaa21a72235c56c67ba1963d5f77dd5db06`: [51930420643](https://github.com/leonardjohn/CapSnagit/actions/runs/51930420643) succeeded on all four targets, 12/12 CTest suites passed, three native preview artifacts produced. Rechecked both historical failure logs and the later successful job steps. Current source starts from that exact verified baseline (48/48 prior file hashes matched). No reruns or changes to historical records needed.
 
-## Current candidate
+## Candidate verification
 | Check | Result |
 |---|---|
-| C++17 portable build with warnings as errors | PASS |
-| Core checks including unique/ambiguous overlap | PASS: 26/26 |
-| Requirements validation | PASS: 95 distinct rows and matching generated Markdown |
-| Qt image/capture-geometry/SQLite catalog tests | New automated cases added; NOT RUN locally (Qt SDK and CMake unavailable) |
-| Qt GUI smoke and media console | NOT RUN locally |
-| Native package CI for this candidate | Check the exact pushed commit in GitHub Actions; compilation, CTest and SQL plugin deployment must pass |
-| Live capture, recording and permission tests (all target OSs) | NOT RUN |
-| Comprehensive Gitleaks history scan | NOT RUN (binary unavailable) |
-| Production signing/notarization, runtime traffic audit | NOT RUN |
+| Portable C++17 core checks | PASS 26/26 |
+| Matrix traceability | PASS 95 unique rows; generated Markdown matches CSV |
+| Qt image/capture/library tests | Prior version passed in CI; changed source NOT RUN locally, Qt/CMake unavailable |
+| Editable annotation, project format and invalid-input tests | Added to CTest; NOT RUN locally |
+| Qt GUI offscreen smoke | NOT RUN locally |
+| Native compile, CTest, deployment checks | See CI run for exact candidate commit; not assumed from prior success |
+| Live device and interactive UI acceptance | NOT RUN |
+| Comprehensive Gitleaks history scan | NOT RUN, tool unavailable |
+| Signing/notarization, runtime traffic audit, fuzz testing | NOT RUN |
 
-Matrix: 1 portable core verified, 5 starter unverified, 25 preview partial, 57 planned, 4 local alternatives and 3 excluded. No row accepted for production.
+Matrix: 1 portable core verified, 5 starter unverified, 28 preview partial, 54 planned, 4 local alternatives and 3 excluded. No row accepted for production.
 
-New synthetic Qt fixtures verify exact pixel crop, invalid crop, mixed-scale negative-origin composition, transparent gaps, overlap and oversized geometry rejection, catalog image roundtrip, empty tags, metadata/title/date search, favorites, trash/restore, reopening and media identifier validation. CI tests do not simulate real screen sources. Actual hardware verification remains mandatory.
+New synthetic Qt tests cover editable layer creation, render order, visibility, geometry/color/text updates, removal, undo/redo, layer count, original preservation, distinct derived base, standalone private file roundtrip, explicit replacement, malformed framing/length/schema/tool rejection and workspace preservation. Project tests use an offscreen Qt Gui application for font rendering. No cross-host font pixel equivalence is claimed.
 
-Limitations: frozen-frame region rather than live global overlay; same-session repeat only; display composites are logical-scaled rather than original mixed-DPI pixels; selected-window snapshot is experimental and backend-dependent; protected content may be blank; Wayland disabled; manual vertical stitching with unique exact overlap only; raster edits rather than editable layers; optional unbundled Tesseract; video-only experimental recording; flattened local snapshots with no thumbnail index, backup, quota, purge or crash reconciliation. No automatic capture persistence. Ordinary image export is not a certified redaction workflow. No signing or complete functional parity. Temporary media is not crash-recoverable; use synthetic fixtures. Export existing-file checks are not cross-process race-proof no-clobber protection.
+## Limitations
+Layer manager uses numeric coordinates and editable parameters, not direct canvas object selection or an entirely non-destructive geometry graph. Geometry operations explicitly bake visible layers and discard hidden ones; undo may recover them within the 20-state/96 MiB per-stack session cap. .capsnap retains original and hidden pixels, is unencrypted, does not persist undo history, and is bounded to 100 layers, 256 MiB file and 64 Mi combined pixels. Cross-host exchange, fonts, performance, high bit depths, robust fuzzing and malicious image parser testing remain pending. Flattened export is not a certified secure-redaction workflow. Project catalog integration is planned.
+
+Other gaps: live global capture overlay; automatic scrolling, persistent presets, global hotkeys, advanced annotation tools, native OS capture verification, Wayland portal, full OCR/intelligence, video audio/webcam/trimming, library purge/backup/quota, production signing and complete parity. No sensitive live captures used in fixtures. File replacement guard is not cross-process race-proof.

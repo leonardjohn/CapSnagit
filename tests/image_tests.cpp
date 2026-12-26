@@ -3,7 +3,12 @@
 #include "desktop/capture_support.hpp"
 #include "desktop/capture_library.hpp"
 #include <QDateTime>
-#include <QCoreApplication>
+#include <QGuiApplication>
+#include <QDataStream>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
 #include <QFile>
 #include <QTemporaryDir>
 #include <iostream>
@@ -14,7 +19,7 @@ void check(bool ok, const char* name) {
     std::cout << "PASS: " << name << '\n';
 }
 int main(int argc, char** argv) {
-    QCoreApplication app(argc, argv);
+    QGuiApplication app(argc, argv);
     QTemporaryDir dir;
     check(dir.isValid(), "temporary directory");
     ImageDocument doc;
@@ -100,4 +105,76 @@ int main(int argc, char** argv) {
         check(library.setTrashed(id,false,error)&&!library.imagePath(id,error).isEmpty(),"restore snapshot from trash");
         check(library.entries(QStringLiteral("UPDATED"),true,false,error).size()==1,"restored metadata searchable");
     }
+
+    ImageDocument layered;
+    check(layered.setImage(source,error),"layered document set");
+    Annotation cover{EditTool::Redact,QPoint(2,2),QPoint(12,12),Qt::black,4,{},true};
+    Annotation highlight{EditTool::Highlight,QPoint(2,2),QPoint(12,12),Qt::red,4,{},true};
+    check(layered.addAnnotation(cover,error)&&layered.image().pixelColor(4,4)==QColor(Qt::black),"editable solid cover rendered");
+    check(layered.original()==source&&layered.base()==source,"original and base unchanged by layer");
+    check(layered.addAnnotation(highlight,error)&&layered.annotations().size()==2&&layered.image().pixelColor(4,4)!=QColor(Qt::black),"second layer composites above first");
+    check(layered.moveAnnotation(0,1,error)&&layered.image().pixelColor(4,4)==QColor(Qt::black),"layer reorder changes composite");
+    cover.visible=false;
+    check(layered.updateAnnotation(1,cover,error)&&layered.image().pixelColor(4,4)!=QColor(Qt::black),"layer visibility changes composite");
+    check(layered.undo()&&layered.annotations()[1].visible&&layered.image().pixelColor(4,4)==QColor(Qt::black),"layer visibility undo");
+    check(layered.redo()&&!layered.annotations()[1].visible,"layer visibility redo");
+    auto recolored=highlight;recolored.color=Qt::blue;recolored.from=QPoint(14,14);recolored.to=QPoint(20,20);
+    check(layered.updateAnnotation(0,recolored,error)&&layered.image().pixelColor(4,4)==source.pixelColor(4,4),"layer geometry and color edited");
+    auto invalid=recolored;invalid.to=QPoint(999,999);
+    check(!layered.updateAnnotation(0,invalid,error)&&layered.annotations()[0].to==QPoint(20,20),"invalid annotation leaves valid state");
+    check(!layered.moveAnnotation(0,8,error),"invalid reorder rejected");
+    check(layered.removeAnnotation(0,error)&&layered.annotations().size()==1,"delete layer");
+    check(layered.undo()&&layered.annotations().size()==2,"undo deletion");
+    const auto compositeBefore=layered.image().convertToFormat(QImage::Format_ARGB32);
+    const auto projectPath=dir.filePath(QStringLiteral("layers.capsnap"));
+    check(layered.saveProject(projectPath,false,error),"write editable project");
+    check(!layered.saveProject(projectPath,false,error),"project overwrite rejected");
+    check(!layered.saveProject(dir.filePath(QStringLiteral("wrong.png")),false,error),"project extension checked");
+    ImageDocument project;
+    check(project.openProject(projectPath,error),"editable project reopens");
+    check(project.original().convertToFormat(QImage::Format_ARGB32)==source&&project.base().convertToFormat(QImage::Format_ARGB32)==source,"project preserves original and base pixels");
+    check(project.annotations().size()==2&&!project.annotations()[1].visible&&project.annotations()[0].color==QColor(Qt::blue),"project preserves layer order visibility and color");
+    check(project.image().convertToFormat(QImage::Format_ARGB32)==compositeBefore,"project reconstructs composite");
+    check(!project.canUndo()&&!project.canRedo(),"session history not persisted");
+    auto flattened=editImage(project.image(),EditTool::Crop,QPoint(1,1),QPoint(15,20),Qt::red,1);
+    check(project.apply(flattened,error)&&project.annotations().empty()&&project.base().size()==QSize(15,20),"raster crop creates derived base");
+    check(project.undo()&&project.annotations().size()==2&&project.base().size()==source.size(),"undo raster bake restores objects");
+    check(project.redo()&&project.annotations().empty(),"redo raster bake");
+    Annotation line{EditTool::Line,QPoint(1,1),QPoint(5,5),Qt::green,2,{},true};
+    check(project.addAnnotation(line,error),"annotation on derived base");
+    const auto derivedPath=dir.filePath(QStringLiteral("derived.capsnap"));
+    check(project.saveProject(derivedPath,false,error),"project with distinct derived bitmap saved");
+    ImageDocument derived;
+    check(derived.openProject(derivedPath,error)&&derived.original().size()==source.size()&&derived.base().size()==QSize(15,20)&&derived.annotations().size()==1,"distinct original and base restored");
+    check(derived.restoreOriginal(error)&&derived.annotations().empty()&&derived.image().convertToFormat(QImage::Format_ARGB32)==source,"restore immutable original after reopening");
+    const auto unchanged=project.image();
+    QFile good(projectPath);check(good.open(QIODevice::ReadOnly),"read valid project fixture");auto bytes=good.readAll();good.close();
+    auto reject=[&](QByteArray data,const char* label){
+        const auto broken=dir.filePath(QStringLiteral("broken.capsnap"));
+        QFile f(broken);check(f.open(QIODevice::WriteOnly|QIODevice::Truncate),"write malformed fixture");f.write(data);f.close();
+        check(!project.openProject(broken,error)&&project.image()==unchanged&&project.annotations().size()==1,label);
+    };
+    auto badMagic=bytes;badMagic[0]='X';reject(badMagic,"unknown magic rejected");
+    reject(bytes.chopped(5),"truncated project rejected");
+    reject(bytes+QByteArray("extra"),"trailing data rejected");
+    auto badLength=bytes;badLength[8]=char(255);reject(badLength,"excessive manifest length rejected");
+    auto badSchema=bytes;check(badSchema.contains(R"("schema":1)"),"schema fixture found");badSchema.replace(R"("schema":1)",R"("schema":2)");reject(badSchema,"unsupported schema rejected");
+    auto badTool=bytes;check(badTool.contains("highlight"),"tool fixture found");badTool.replace("highlight","invalidxx");reject(badTool,"unknown annotation type rejected");
+    check(layered.saveProject(projectPath,true,error),"authorized project replacement");
+
+    ImageDocument words;
+    QImage paper(220,100,QImage::Format_ARGB32);paper.fill(Qt::white);
+    check(words.setImage(paper,error),"text fixture base");
+    Annotation label{EditTool::Text,QPoint(5,50),QPoint(5,50),Qt::black,5,QStringLiteral("Local text"),true};
+    check(words.addAnnotation(label,error)&&words.image().convertToFormat(QImage::Format_ARGB32)!=paper,"editable text rendered");
+    label.text=QStringLiteral("Changed");
+    check(words.updateAnnotation(0,label,error),"text property changed");
+    const auto wordsPath=dir.filePath(QStringLiteral("text.capsnap"));
+    check(words.saveProject(wordsPath,false,error),"text project saved");
+    check(project.openProject(wordsPath,error)&&project.annotations()[0].text==label.text,"editable text roundtrip");
+    check(project.image().convertToFormat(QImage::Format_ARGB32)==words.image().convertToFormat(QImage::Format_ARGB32),"text same-host render roundtrip");
+    ImageDocument limit;
+    check(limit.setImage(source,error),"layer count fixture");
+    for(int i=0;i<maxAnnotations;++i)if(!limit.addAnnotation(line,error))check(false,"100 layer limit fill");
+    check(limit.annotations().size()==maxAnnotations&&!limit.addAnnotation(line,error),"layer count bound enforced");
 }

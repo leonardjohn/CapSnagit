@@ -21,6 +21,11 @@ protected:
 private:
     bool approveReplaceDocument();
     void importImage();
+    bool saveProject();
+    void openProject();
+    void manageLayers();
+    bool approveFlatten();
+    bool approveHiddenCoverExport();
     void saveToLibrary();
     void openLibrary();
     enum class CaptureMode { Display, Region, AllDisplays, RepeatRegion };
@@ -54,6 +59,9 @@ private:
     QAction* restore_ = nullptr;
     QAction* append_ = nullptr;
     QAction* ocr_ = nullptr;
+    QAction* saveProject_=nullptr;
+    QAction* openProject_=nullptr;
+    QAction* layers_=nullptr;
     QAction* saveLibrary_=nullptr;
     QAction* openLibrary_=nullptr;
     QAction* regionAction_=nullptr;
@@ -68,6 +76,7 @@ private:
     bool ocrBusy_=false;
     QColor color_{QStringLiteral("#e45549")};
     bool unsaved_=false;
+    bool projectWorkspace_=false;
     CaptureAvailability availability_ = CaptureAvailability::Unsupported;
 };
 }

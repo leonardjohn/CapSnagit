@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.2.0-preview · Phase 0 baseline plus capture and catalog implementation
+**Version:** 0.3.0-preview · Phase 0 baseline plus capture, catalog and editable annotation/project implementation
 **Owner decisions:** macOS, Windows and Linux; private project/repository; local processing.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
