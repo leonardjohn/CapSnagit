@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.4.0-preview — capture workflow
+- Corrected GCC X11 keysym preprocessing-token build failure; detach at the exact trigger commit in CI after history fetch, with object and revision guards.
 - Added up to 16 named validated local JSON capture presets, source mode, fixed pixel coordinates, delay, explicit output prompts and configurable F1–F11 shortcut.
 - Added opt-in native shortcut adapters on Windows, both macOS architectures and X11, all-or-nothing registration, cancellation/cleanup and visible confirmation before capture. Wayland/headless refused.
 - Added horizontal exact file stitching and guided repeated-region append down/right, with linear overlap detection and full-repeat/ambiguity rejection.

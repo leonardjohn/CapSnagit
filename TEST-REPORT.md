@@ -6,6 +6,9 @@ Date: 2026-12-26 | Local executor: Linux x86_64
 - v0.2.0-preview 51930420643 passed all four targets.
 - v0.3.0-preview revision `60493bc01f1a9483a74fcddffd94845f0b153968dbe172ac85d21cd58b0b3b8d`: [run 51963498171](https://github.com/leonardjohn/CapSnagit/actions/runs/51963498171) rechecked successfully before development. All four jobs succeeded, 12/12 CTest suites and three native packages confirmed. All 55 baseline source files matched the exact remote blob hashes.
 
+## CI corrective revision
+- Run [51970882395](https://github.com/leonardjohn/CapSnagit/actions/runs/51970882395): macOS ARM64 and Windows x64 passed all four CTest suites and packaging. Linux x64 failed in `global_hotkeys.cpp:89` because the hexadecimal literal ending in `e` and adjacent `+f` formed a single invalid preprocessing token. Replaced the literal expression with a typed named constant and spaced arithmetic; the exact corrective revision must pass the entire native CI matrix before further development. Intel macOS job was queued at time of correction. Added exact detached checkout from fetched history for future queued jobs, retaining the hash-format guard; this prevents a later branch move from silently changing a triggering revision. The older failed run may be superseded by the correction.
+
 ## Current candidate
 | Check | Local result |
 |---|---|

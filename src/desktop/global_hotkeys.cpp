@@ -84,9 +84,10 @@ struct GlobalHotkeys::Impl
             for(int i=0;i<per;++i){const int offset=(code-first)*per+i;if(offset<length&&symbols[offset]==symbol)return true;}return false;
         };
         // X11 function keysyms are contiguous from 0xffbe (F1).
+        constexpr xcb_keysym_t firstFunctionKeysym = 0xffbe;
         for(int f:requested){
             xcb_keycode_t found=0;
-            for(int code=first;code<=last;++code)if(hasSymbol(code,xcb_keysym_t(0xffbe+f-1))){found=xcb_keycode_t(code);break;}
+            for(int code=first;code<=last;++code)if(hasSymbol(code,xcb_keysym_t(firstFunctionKeysym + f - 1))){found=xcb_keycode_t(code);break;}
             if(!found||keycodes.count(found)){std::free(mapping);error=QStringLiteral("Could not map a requested function key.");return false;}
             keycodes.emplace(found,f);
         }

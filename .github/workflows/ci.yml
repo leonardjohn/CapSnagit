@@ -49,6 +49,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # checkout@v4 expects a 40-character commit ref; use the fetched history
+          # to detach at the exact validated triggering object in either hash format.
+          test "$(git cat-file -t "$GITHUB_SHA")" = commit
+          git checkout --detach "$GITHUB_SHA"
           actual="$(git rev-parse HEAD)"
           if [ "$actual" != "$GITHUB_SHA" ]; then
             echo "Checked-out revision does not match triggering commit; refusing to build."
