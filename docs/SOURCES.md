@@ -14,3 +14,9 @@ Public feature descriptions are used only for functionality comparison, not copi
 - T8: GitHub-hosted runner labels: https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job
 
 Scope note: product/edition details change. Local substitutes and target feature assessments require testing; sources do not prove CapSnagit implementation or parity.
+
+## Global shortcuts
+- T9: Windows RegisterHotKey and posted WM_HOTKEY: https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerhotkey
+- T10: Carbon Event Manager reference (archived historical documentation; modern SDK compilation and device testing required): https://leopard-adc.pepas.com/documentation/Carbon/Reference/Carbon_Event_Manager_Ref/index.html
+- T11: XCB passive key grab: https://manpages.ubuntu.com/manpages/focal/man3/xcb_grab_key.3.html
+- T12: Qt native event filter: https://doc.qt.io/qt-6/qabstractnativeeventfilter.html

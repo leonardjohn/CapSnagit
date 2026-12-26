@@ -10,5 +10,6 @@ bool paintAnnotation(QImage& target, EditTool tool, QPoint from, QPoint to,
                      const QColor& color, int thickness, const QString& text = {});
 QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
                  const QColor& color, int thickness, const QString& text = {});
-QImage appendScrollFrame(const QImage& base, const QImage& frame, QString& error);
+enum class StitchAxis { Vertical, Horizontal };
+QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,StitchAxis axis=StitchAxis::Vertical);
 }

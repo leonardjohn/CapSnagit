@@ -2,6 +2,7 @@
 #include "desktop/edit_operations.hpp"
 #include "desktop/capture_support.hpp"
 #include "desktop/capture_library.hpp"
+#include "desktop/capture_presets.hpp"
 #include <QDateTime>
 #include <QGuiApplication>
 #include <QDataStream>
@@ -177,4 +178,38 @@ int main(int argc, char** argv) {
     check(limit.setImage(source,error),"layer count fixture");
     for(int i=0;i<maxAnnotations;++i)if(!limit.addAnnotation(line,error))check(false,"100 layer limit fill");
     check(limit.annotations().size()==maxAnnotations&&!limit.addAnnotation(line,error),"layer count bound enforced");
+
+    QImage wide(96,40,QImage::Format_ARGB32);
+    for(int y=0;y<wide.height();++y)for(int x=0;x<wide.width();++x)wide.setPixel(x,y,qRgba(x,y,(x*y)%251,(x+y)%256));
+    const auto horizontal=appendScrollFrame(wide.copy(0,0,60,40),wide.copy(36,0,60,40),error,StitchAxis::Horizontal);
+    check(horizontal==wide,"horizontal overlap reconstructs exact alpha pixels");
+    auto wrongHeight=wide.copy(36,0,60,39);
+    check(appendScrollFrame(wide.copy(0,0,60,40),wrongHeight,error,StitchAxis::Horizontal).isNull(),"horizontal unequal heights refused");
+    QImage uniform(60,40,QImage::Format_ARGB32);uniform.fill(Qt::white);
+    check(appendScrollFrame(uniform,uniform,error,StitchAxis::Horizontal).isNull(),"horizontal duplicate or ambiguous content refused");
+    QImage changedFrame=wide.copy(36,0,60,40);changedFrame.setPixel(1,1,qRgb(251,251,251));
+    check(appendScrollFrame(wide.copy(0,0,60,40),changedFrame,error,StitchAxis::Horizontal).isNull(),"horizontal mismatched overlap rejected");
+
+    const auto presetPath=dir.filePath(QStringLiteral("settings/capture-presets.json"));
+    std::vector<CapturePreset> presets;
+    check(loadPresets(presetPath,presets,error)&&presets.size()==2,"missing settings use safe defaults");
+    check(!QFileInfo::exists(presetPath)&&presets[0].functionKey==0,"defaults do not write file or enable shortcut");
+    const CapturePreset fixed{QStringLiteral("Capture fixture"),PresetKind::FixedRegion,7,QRect(3,5,24,32),PresetOutput::ExportPrompt,8};
+    presets.push_back(fixed);
+    check(savePresets(presetPath,presets,error),"local presets saved atomically");
+    std::vector<CapturePreset> reopenedPresets;
+    check(loadPresets(presetPath,reopenedPresets,error)&&reopenedPresets.size()==3,"local presets reopen");
+    const auto& p=reopenedPresets[2];
+    check(p.name==fixed.name&&p.kind==fixed.kind&&p.delay==7&&p.region==fixed.region&&p.output==fixed.output&&p.functionKey==8,"fixed region preset fields roundtrip");
+    auto conflict=presets;conflict[0].functionKey=8;
+    check(!savePresets(presetPath,conflict,error),"duplicate global chord rejected");
+    conflict=presets;conflict[0].name=QStringLiteral("REGION");
+    check(!savePresets(presetPath,conflict,error),"case insensitive duplicate name rejected");
+    conflict=presets;conflict[2].region=QRect(32760,0,24,32);
+    check(!savePresets(presetPath,conflict,error),"out of bounds fixed preset rejected");
+    check(loadPresets(presetPath,reopenedPresets,error)&&reopenedPresets.size()==3&&reopenedPresets[2].region==fixed.region,"failed settings changes preserve prior file");
+    QFile malformedPreset(presetPath);check(malformedPreset.open(QIODevice::WriteOnly|QIODevice::Truncate),"create invalid preset fixture");
+    malformedPreset.write(R"({"schema":2,"presets":[]})");malformedPreset.close();
+    check(!loadPresets(presetPath,reopenedPresets,error)&&reopenedPresets.size()==3,"unknown settings schema preserves prior model");
+    check(savePresets(presetPath,{},error)&&loadPresets(presetPath,reopenedPresets,error)&&reopenedPresets.empty(),"explicitly empty preset list persists");
 }

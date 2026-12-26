@@ -11,8 +11,8 @@ No capability is certified for production in this preview.
 |---|---:|---|
 | CORE_VERIFIED | 1 | Portable core checks passed; not full live acceptance. |
 | STARTER_UNVERIFIED | 5 | Starter implementation exists; full Qt/device verification pending. |
-| PREVIEW_PARTIAL | 28 | Partial implementation exists; feature acceptance and native verification pending. |
-| PLANNED | 54 | Target functionality, not implemented. |
+| PREVIEW_PARTIAL | 33 | Partial implementation exists; feature acceptance and native verification pending. |
+| PLANNED | 49 | Target functionality, not implemented. |
 | LOCAL_SUBSTITUTE | 4 | Offline equivalent or standard-format adaptation, not literal proprietary/cloud parity. |
 | EXCLUDED | 3 | Intentionally excluded given local-only or independent-product scope. |
 
@@ -28,7 +28,7 @@ No capability is certified for production in this preview.
 | CAP-02 | Choose display or all displays | P1 | PREVIEW_PARTIAL | All; portal selection on Wayland | S2 | Choose one display or logical all-display composite. Verify mixed DPI, negative origins, transparent gaps and overlap rejection on hardware. |
 | CAP-03 | Window / app screenshot | P1 | PREVIEW_PARTIAL | All where OS permits | S1 | Experimental Qt selected-window snapshot with explicit source, timeout and cancel; verify isolation and backend support on hardware. |
 | CAP-04 | Drag-region selection | P1 | PREVIEW_PARTIAL | All; Wayland via portal/crop | S1 | Drag region on frozen selected-display screenshot; exact physical pixels and cancellation preserving document. Live global overlay pending. |
-| CAP-05 | Fixed-size and repeat-region capture | P1 | PREVIEW_PARTIAL | All where OS permits | S1 | Enter numeric X/Y/width/height; repeat same region in current session only; reject changed display geometry, scale or frame size. |
+| CAP-05 | Fixed-size and repeat-region capture | P1 | PREVIEW_PARTIAL | All where OS permits | S1 | Fixed physical pixel rectangle saved as named preset, choose display on invocation; same-session repeat checks prior screen geometry, scale and frame size. |
 | CAP-06 | Delayed capture/countdown | P1 | PREVIEW_PARTIAL | All | S1 | Verify cancellable countdown and delay; canceled capture preserves previous image. |
 | CAP-07 | Menu and transient UI capture | P1 | PLANNED | OS-dependent | S1 | Capture popup/dropdown while visibly open; distinguish unsupported compositor. |
 | CAP-08 | Object selection (Windows reference) | P1 | PLANNED | Windows; equivalent crop elsewhere | S1 | Select accessible visible UI element; report inaccessible/protected target. |
@@ -37,11 +37,11 @@ No capability is certified for production in this preview.
 | CAP-11 | Camera still image | P4 | PLANNED | All with device | S1 | Select permitted camera, preview and save still; deny access safely. |
 | CAP-12 | Print-to-editor workflow | P6 | LOCAL_SUBSTITUTE | All; native print integration evaluated | S1 | Import locally printed PDF or rendered page; virtual printer integration separately evaluated. |
 | CAP-13 | Cursor presence and editable cursor overlay | P2 | PLANNED | OS-dependent cursor data | S1 | Toggle include cursor; move or remove cursor from supported capture without altering original. |
-| CAP-14 | Global configurable keyboard shortcuts | P1 | PLANNED | All; permission/portal constraints | S1 | Trigger preset only when explicitly enabled; conflicts and denial shown. |
-| CAP-15 | Named capture presets | P1 | PLANNED | All | S1 | Save region/delay/output choices and re-run matching preset on supported topology. |
-| CAP-16 | Vertical scrolling capture | P3 | PLANNED | All where scroll/selection permitted | S1,S2 | Stitch test page with overlapping frames; no repeated rows and preview uncertain joins. |
-| CAP-17 | Horizontal and two-axis scrolling capture | P3 | PLANNED | All where scroll/selection permitted | S1 | Capture wide grid; verify alignment in both axes and exact content coverage. |
-| CAP-18 | Guided manual scroll mode and stitch corrections | P3 | PREVIEW_PARTIAL | All; fallback when automation unavailable | S1,S2 | Append equal-width image files using unique exact overlap; ambiguous/dynamic data rejected. Interactive scrolling and seam controls remain planned. |
+| CAP-14 | Global configurable keyboard shortcuts | P1 | PREVIEW_PARTIAL | All; permission/portal constraints | S1,T9,T10,T11,T12 | Explicit per-session enable for unique F1–F11 keys with modifier chord on Win/macOS/X11. Native conflicts and unsupported sessions refused; visible confirmation, no generic hooks. Hardware tests pending. |
+| CAP-15 | Named capture presets | P1 | PREVIEW_PARTIAL | All | S1 | Validated local JSON up to 16 named source, delay, region, output prompt and optional shortcut presets. Restart persistence tested in code; fixed regions choose display each invocation. |
+| CAP-16 | Vertical scrolling capture | P3 | PREVIEW_PARTIAL | All where scroll/selection permitted | S1,S2 | Guided repeated-region append down and manual equal-width file append, exact overlap and full-repeat rejection. Automatic scrolling and dynamic content handling pending. |
+| CAP-17 | Horizontal and two-axis scrolling capture | P3 | PREVIEW_PARTIAL | All where scroll/selection permitted | S1 | Guided repeated-region append right and exact equal-height file append. Pixel/alpha fixtures; two-axis grid assembly and automation remain planned. |
+| CAP-18 | Guided manual scroll mode and stitch corrections | P3 | PREVIEW_PARTIAL | All; fallback when automation unavailable | S1,S2 | User selects region, scrolls external content during countdown and appends only on unique exact overlap down/right. Manual seam edit and confidence-based matching pending. |
 | CAP-19 | Automatic step capture | P3 | PLANNED | All where input consent permits | S1,S2 | Start/stop explicitly, capture visible steps and click coordinates without typed input logging. |
 | CAP-20 | Screen permission and capability feedback | P1 | PREVIEW_PARTIAL | All | T2,T3,T4,T5 | macOS CoreGraphics permission request and preflight; backend failures surfaced, Wayland disabled. Device permission revoke/grant acceptance pending. |
 
@@ -145,7 +145,7 @@ No capability is certified for production in this preview.
 | SYS-01 | No network or telemetry at runtime | P0 | STARTER_UNVERIFIED | All | LOCAL | No network code in starter; instrument future full app and dependencies before certification. |
 | SYS-02 | Bounded image dimensions and capture state | P0 | CORE_VERIFIED | All | LOCAL | Portable tests reject invalid dimensions/overlap, preserve prior state, gate Wayland. |
 | SYS-03 | Accessibility and UI scaling | P7 | PLANNED | All | LOCAL | Keyboard navigation, focus, screen reader, scaling and contrast manual smoke. |
-| SYS-04 | Global preferences and configurable storage | P6 | PLANNED | All | LOCAL | Edit prefs, restart; local storage location honored and permissions surfaced. |
+| SYS-04 | Global preferences and configurable storage | P6 | PREVIEW_PARTIAL | All | LOCAL | Local atomic preset settings with bounded validated schema and explicit opt-in global shortcuts. Broader preferences, storage configuration and language settings pending. |
 | SYS-05 | Signed native packages and updates | P7 | PREVIEW_PARTIAL | All | LOCAL | CI candidate builds deploy private native ZIPs; signing, installers, offline updates and real devices remain planned. |
 | SYS-06 | Performance and resource safeguards | P7 | PLANNED | All | LOCAL | Measure requirements NFR-03 to NFR-07 on declared reference systems. |
 | SYS-07 | Local data integrity and secure redaction audit | P7 | PLANNED | All | LOCAL | Run security suite incl path traversal, metadata, permissions, safe exports and recovery. |

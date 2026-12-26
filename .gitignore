@@ -24,3 +24,5 @@ __pycache__/
 # Private editable capture documents retain original pixels.
 *.capsnap
 *.capsnap~
+# Local capture preference data may reveal user workflows.
+capture-presets.json

@@ -74,44 +74,49 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
     painter.end();
     return true;
 }
-static std::vector<std::uint64_t> rowHashes(const QImage& image) {
-    std::vector<std::uint64_t> rows;
-    rows.reserve(image.height());
-    for (int y=0;y<image.height();++y) {
+static std::vector<std::uint64_t> lineHashes(const QImage& image,StitchAxis axis) {
+    constexpr std::uint64_t basis=14695981039346656037ULL,prime=1099511628211ULL;
+    const bool vertical=axis==StitchAxis::Vertical;
+    std::vector<std::uint64_t> hashes(std::size_t(vertical?image.height():image.width()),basis);
+    for(int y=0;y<image.height();++y){
         const auto* data=image.constScanLine(y);
-        std::uint64_t h=14695981039346656037ULL;
-        for (int i=0;i<image.width()*4;++i) { h^=data[i]; h*=1099511628211ULL; }
-        rows.push_back(h);
+        if(vertical){auto& h=hashes[std::size_t(y)];for(int i=0;i<image.width()*4;++i){h^=data[i];h*=prime;}}
+        else for(int x=0;x<image.width();++x){auto& h=hashes[std::size_t(x)];for(int b=0;b<4;++b){h^=data[x*4+b];h*=prime;}}
     }
-    return rows;
+    return hashes;
 }
-QImage appendScrollFrame(const QImage& base, const QImage& frame, QString& error) {
+QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,StitchAxis axis) {
     error.clear();
-    if (base.isNull() || frame.isNull() || base.width()!=frame.width() ||
-        !acceptableDimensions(base.width(),base.height()) ||
-        !acceptableDimensions(frame.width(),frame.height())) {
-        error=QStringLiteral("Frames must have equal pixel widths and valid dimensions."); return {};
+    const bool vertical=axis==StitchAxis::Vertical;
+    if(base.isNull()||frame.isNull()||(vertical?base.width()!=frame.width():base.height()!=frame.height())||
+       !acceptableDimensions(base.width(),base.height())||!acceptableDimensions(frame.width(),frame.height())){
+        error=vertical?QStringLiteral("Vertical frames require equal widths."):QStringLiteral("Horizontal frames require equal heights.");return {};
     }
-    // Exact row matching intentionally refuses dynamic, ambiguous or insufficient overlap.
-    const auto a=base.convertToFormat(QImage::Format_ARGB32);
-    const auto b=frame.convertToFormat(QImage::Format_ARGB32);
-    if (a.isNull() || b.isNull()) { error=QStringLiteral("Not enough image memory."); return {}; }
-    const auto overlap=uniqueVerticalOverlap(rowHashes(a),rowHashes(b),16);
-    if (!overlap) { error=QStringLiteral("No unique exact overlap of at least 16 rows; crop sticky headers or use static frames."); return {}; }
-    for (std::size_t y=0;y<overlap;++y) {
-        if (std::memcmp(a.constScanLine(a.height()-int(overlap)+int(y)),b.constScanLine(int(y)),std::size_t(a.width())*4)!=0) {
-            error=QStringLiteral("Row comparison failed."); return {};
+    const auto a=base.convertToFormat(QImage::Format_ARGB32),b=frame.convertToFormat(QImage::Format_ARGB32);
+    if(a.isNull()||b.isNull()){error=QStringLiteral("Not enough image memory.");return {};}
+    const auto overlap=uniqueVerticalOverlap(lineHashes(a,axis),lineHashes(b,axis),16);
+    if(!overlap){error=QStringLiteral("No unique exact overlap of at least 16 pixels along the scrolling axis. Use static frames, avoid sticky content and scroll less.");return {};}
+    if(vertical){
+        for(std::size_t y=0;y<overlap;++y)if(std::memcmp(a.constScanLine(a.height()-int(overlap)+int(y)),b.constScanLine(int(y)),std::size_t(a.width())*4)){
+            error=QStringLiteral("Overlap pixel comparison failed.");return {};
+        }
+    }else{
+        for(int y=0;y<a.height();++y)if(std::memcmp(a.constScanLine(y)+(a.width()-int(overlap))*4,b.constScanLine(y),overlap*4)){
+            error=QStringLiteral("Overlap pixel comparison failed.");return {};
         }
     }
-    const int height=a.height()+b.height()-int(overlap);
-    if (!acceptableDimensions(a.width(),height)) { error=QStringLiteral("Merged image exceeds pixel bounds."); return {}; }
-    QImage merged(a.width(),height,QImage::Format_ARGB32);
-    if (merged.isNull()) { error=QStringLiteral("Not enough memory for merged image."); return {}; }
-    QPainter painter(&merged);
-    painter.setCompositionMode(QPainter::CompositionMode_Source);
-    painter.drawImage(QPoint(0,0),a);
-    painter.drawImage(QPoint(0,a.height()),b.copy(0,int(overlap),b.width(),b.height()-int(overlap)));
-    painter.end();
+    const int outW=vertical?a.width():a.width()+b.width()-int(overlap);
+    const int outH=vertical?a.height()+b.height()-int(overlap):a.height();
+    if(!acceptableDimensions(outW,outH)){error=QStringLiteral("Merged image exceeds pixel bounds.");return {};}
+    QImage merged(outW,outH,QImage::Format_ARGB32);
+    if(merged.isNull()){error=QStringLiteral("Not enough image memory.");return {};}
+    if(vertical){
+        for(int y=0;y<a.height();++y)std::memcpy(merged.scanLine(y),a.constScanLine(y),std::size_t(outW)*4);
+        for(int y=int(overlap);y<b.height();++y)std::memcpy(merged.scanLine(a.height()+y-int(overlap)),b.constScanLine(y),std::size_t(outW)*4);
+    }else{
+        for(int y=0;y<outH;++y){std::memcpy(merged.scanLine(y),a.constScanLine(y),std::size_t(a.width())*4);
+            std::memcpy(merged.scanLine(y)+a.width()*4,b.constScanLine(y)+overlap*4,std::size_t(b.width()-int(overlap))*4);}
+    }
     return merged;
 }
 }

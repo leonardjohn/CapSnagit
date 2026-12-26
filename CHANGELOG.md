@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0-preview — capture workflow
+- Added up to 16 named validated local JSON capture presets, source mode, fixed pixel coordinates, delay, explicit output prompts and configurable F1–F11 shortcut.
+- Added opt-in native shortcut adapters on Windows, both macOS architectures and X11, all-or-nothing registration, cancellation/cleanup and visible confirmation before capture. Wayland/headless refused.
+- Added horizontal exact file stitching and guided repeated-region append down/right, with linear overlap detection and full-repeat/ambiguity rejection.
+- Added portable differential overlap tests, Qt preset/axis tests and headless hotkey safety tests; required XCB compilation on Linux CI. Native interactive acceptance remains pending.
+
 ## 0.3.0-preview — editable annotations and projects
 - Added typed, ordered annotation objects for eight supported tools; change geometry, color, width, text, visibility, order and deletion in layer manager.
 - Bounded session undo/redo includes object changes; original remains separate from working bitmap. Raster geometry/stitch actions warn before baking layers.

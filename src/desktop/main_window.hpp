@@ -1,5 +1,7 @@
 #pragma once
 #include "desktop/image_document.hpp"
+#include "desktop/capture_presets.hpp"
+#include "desktop/global_hotkeys.hpp"
 #include <QColor>
 #include <QMainWindow>
 #include <QPointer>
@@ -10,6 +12,7 @@ class QPushButton;
 class QComboBox;
 class QSpinBox;
 class QAction;
+class QMenu;
 class QCloseEvent;
 namespace capsnag {
 class Canvas;
@@ -28,16 +31,21 @@ private:
     bool approveHiddenCoverExport();
     void saveToLibrary();
     void openLibrary();
-    enum class CaptureMode { Display, Region, AllDisplays, RepeatRegion };
+    enum class CaptureMode { Display, Region, FixedRegion, AllDisplays, RepeatRegion, AppendDown, AppendRight };
     void captureDisplay();
-    void captureScreen(CaptureMode mode);
-    void captureWindow();
+    void captureScreen(CaptureMode mode,int presetDelay=-1,QRect fixed={},PresetOutput output=PresetOutput::Preview);
+    void captureWindow(int presetDelay=-1,PresetOutput output=PresetOutput::Preview);
+    void captureOutput(PresetOutput output);
+    void rebuildPresetMenu();
+    void managePresets();
+    void runPreset(CapturePreset preset,bool fromGlobal);
+    void setHotkeys(bool active);
     void exportImage();
     void copyImage();
     void applySelection(QPoint from,QPoint to);
     void rotate();
     void resizeImage();
-    void appendFrame();
+    void appendFrame(StitchAxis axis);
     void extractText();
     void editResult(QImage image,const QString& message);
     void updateWorkspace(const QString& message);
@@ -58,6 +66,7 @@ private:
     QAction* resize_ = nullptr;
     QAction* restore_ = nullptr;
     QAction* append_ = nullptr;
+    QAction* appendRight_=nullptr;
     QAction* ocr_ = nullptr;
     QAction* saveProject_=nullptr;
     QAction* openProject_=nullptr;
@@ -69,6 +78,15 @@ private:
     QAction* allAction_=nullptr;
     QAction* repeatAction_=nullptr;
     QAction* windowAction_=nullptr;
+    QAction* scrollDown_=nullptr;
+    QAction* scrollRight_=nullptr;
+    QAction* managePresets_=nullptr;
+    QAction* hotkeysAction_=nullptr;
+    QMenu* presetMenu_=nullptr;
+    std::vector<CapturePreset> presets_;
+    GlobalHotkeys hotkeys_;
+    bool scrollAnchorValid_=false;
+    bool presetDispatch_=false;
     QPointer<QScreen> lastRegionScreen_;
     QRect lastRegion_, lastScreenGeometry_;
     QSize lastFrameSize_;

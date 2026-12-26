@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.3.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.4.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -45,9 +45,9 @@ There are no remote services within this architecture. OS clipboard/sync policie
 | Core (implemented shell) | State, dimensions, capability decisions, portable models | Standard C++ only |
 | Desktop UI (starter) | User commands, preview, status, file dialogs | Core, Qt Widgets |
 | Image document (preview) | Immutable original, derived bitmap, 100 ordered objects, bounded session history, local project I/O, PNG export | Core, Qt Gui |
-| Capture service | Requests, source discovery, permissions, session lifetime | Core and native adapters |
+| Capture service | Requests, source discovery, permissions, session lifetime, named presets and opt-in native shortcut dispatch | Core, Qt, Win32/Carbon/XCB |
 | Editing engine (preview) | Typed annotation layers and composite renderer; full reversible geometry command graph planned | Core + Qt image/graphics |
-| Scroll/steps engine | Frame alignment, overlap, click events, guide composition | Capture service, OpenCV candidate |
+| Scroll/steps engine (preview) | Linear unique overlap matching, exact pixel comparison, guided region and file append down/right; step capture, dynamic alignment and automation planned | Core + Qt Gui |
 | OCR/intelligence | Recognized blocks, local segmentation/reconstruction | Tesseract candidate, Apple Vision optional; OpenCV/model runtime evaluation |
 | Media engine | Streams, clock, encoders, mux, proxy, preview | Native capture, Qt Multimedia/FFmpeg candidate following license review |
 | Catalog (preview) | Explicit PNG snapshots, title/tags/date search, favorites, reversible trash; thumbnails/OCR index/backup planned | Qt SQL / SQLite and filesystem |
@@ -99,7 +99,7 @@ Preview implements explicitly saved flattened PNG files in media/ and SQLite sch
 Implemented independently designed .capsnap schema 1: fixed magic and length fields, strict JSON metadata plus original and optional derived PNG payloads. No archive extraction paths or external references; bounded metadata, layer count, encoded size and decoded pixel dimensions. Unknown schema rejected without replacing the current workspace. QSaveFile atomic commit; no project catalog/migrations or persistent undo/redo yet. See PROJECT-FORMAT.md.
 
 ## 8. Dependencies and build
-Qt 6.5+ Core/Gui/Widgets/Sql, C++17 compiler, CMake 3.21+, Python 3.9+ for traceability validation. Reference SDK candidate 6.8.3 for reproducible trial across targets. Qt Creator/official Qt SDK, Xcode Command Line Tools (macOS), VS 2022/MSVC (Windows), GCC/Clang + CMake (Linux). Future codec/Qt distribution obligations, license compatibility, signing identity and OS availability must be reviewed prior to release. Pin reviewed dependencies and CI action commits in release workflow; starter workflow uses version tags and is not a supply-chain certification.
+Qt 6.5+ Core/Gui/Widgets/Sql, C++17 compiler, CMake 3.21+, Python 3.9+ for traceability validation. Native hotkeys use system User32/Carbon frameworks and optional Linux libxcb via pkg-config (required in Linux CI); no extra bundled runtime library is introduced for macOS/Windows. Reference SDK candidate 6.8.3 for reproducible trial across targets. Qt Creator/official Qt SDK, Xcode Command Line Tools (macOS), VS 2022/MSVC (Windows), GCC/Clang + CMake (Linux). Future codec/Qt distribution obligations, license compatibility, signing identity and OS availability must be reviewed prior to release. Pin reviewed dependencies and CI action commits in release workflow; starter workflow uses version tags and is not a supply-chain certification.
 
 ## 9. Packaging and testing
 Native macOS bundle (.app then DMG, separate Intel and ARM or universal after testing); Windows installer/MSIX or signed EXE with required runtime; Linux AppImage/DEB and portal-compatible environment. Private CI deploys test ZIP packages only after successful compile and CTest. They are not signed/notarized production packages. Build and test gates: portable unit tests, Qt image tests, headless GUI smoke, interactive capture permission and policy tests, actual OS matrix, codec tests, differential performance fixtures, fuzz archive/image parser before mature releases. See TEST-PLAN.md.
@@ -107,7 +107,8 @@ Native macOS bundle (.app then DMG, separate Intel and ARM or universal after te
 ## 10. Preview implementation boundary
 - Shared image document retains an original and working bitmap plus up to 100 editable layers. At most 20 state snapshots per history stack (96 MiB per stack, deduplicated shared base buffers). Raster geometry operations require confirmation to bake or discard layers; undo restores prior snapshot within budget. No direct canvas object selection, non-destructive geometry graph or persistent undo history.
 - QScreen captures a chosen display, selects exact physical-pixel regions from a frozen frame, remembers same-display region for the session, and composes logical-coordinate display frames. Qt window capture snapshots a selected source via a video sink, with timeout and cancellation. Actual device behavior remains unverified.
-- Exact row hashes and pixel comparison implement conservative manual vertical stitching from files. Native automation remains planned.
+- Exact row/column hashes, linear KMP matching and pixel comparison implement conservative down/right stitching from files and repeated physical regions. Full repeats and ambiguous overlaps fail closed. No simulated scrolling or background key logging.
+- Capture preset schema 1 stores up to 16 local named presets, unique F1–F11 shortcut bindings, capture mode, delay, fixed pixel rectangle and output prompt. Global shortcut registrations are session-opt-in, all-or-nothing on conflict, Windows RegisterHotKey, macOS Carbon RegisterEventHotKey and X11 XCB exact key grabs (no generic hooks). Each dispatch requires visible confirmation. Wayland and headless remain disabled.
 - Qt Multimedia screen capture/recorder implements experimental video-only MP4, start, pause, stop and explicit local save. It is not device-verified.
 - Tesseract CLI runs locally with a 30-second deadline, no auto model downloads; English text review/copy only, not geometric text editing.
 - Native package pipeline performs CTest before deployment. macOS Intel and arm64 packages are separately built; Windows x64 is a portable ZIP. Linux stays compile/test only.

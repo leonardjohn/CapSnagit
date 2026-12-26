@@ -1,12 +1,13 @@
 # CapSnagit
-**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.3.0-preview
+**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.4.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
 ## What's included
 - C++17 portable core for capture state, bounded image dimensions and platform capability gating.
 - Qt 6 desktop: local import/preview, explicit clipboard copy, selected-display, frozen-frame region, repeat region, logical multi-display composite and experimental selected-window capture with cancellable countdown on cocoa/windows/xcb; editable annotation layers, private local project save/reopen, raster crop/resize/rotate with explicit layer baking, bounded undo/redo/restore, local export PNG/JPEG/BMP/WebP/TIFF where available.
-- Manual file-based vertical stitch with exact overlap; optional English OCR via separately installed local Tesseract; experimental video-only display recording using Qt Multimedia.
+- Guided repeated-region and file-based vertical/horizontal stitch with exact unambiguous overlap; optional English OCR via separately installed local Tesseract; experimental video-only display recording using Qt Multimedia.
+- Named local capture presets with fixed pixel regions, delay, output prompts and opt-in global shortcuts on macOS, Windows and X11.
 - Explicit-save local SQLite capture library with tags, favorites, search, reversible trash and reopen.
 - Native Qt build and real-device validation remain acceptance gates; Wayland capture and recording intentionally disabled pending portal integration.
 - Requirements, architecture decisions, test plan, feature parity CSV and readable generated Markdown.
@@ -17,7 +18,7 @@ Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Indep
 - Qt 6.8+ Core, Gui, Widgets, Sql (QSQLITE driver) and Multimedia development SDK; reference CI trial 6.8.3. Build with -DCAPSNAGIT_BUILD_RECORDING=OFF and Qt 6.5+ if testing only the image editor. Install compatible Qt using its official installer or your platform's supported package manager. Qt platform/version compatibility must be verified on your system.
 - macOS: Xcode or Command Line Tools, compatible Intel or ARM Qt SDK and same architecture as compiler. To avoid slow Homebrew builds on Intel, try the official Qt SDK and CMake first.
 - Windows: Visual Studio 2022 with Desktop development with C++, compatible MSVC Qt kit, CMake and Developer PowerShell.
-- Linux: GNU C++/Clang, CMake, Qt 6 dev headers, GL/XCB libraries as needed. Ubuntu 24.04 is target Tier 1; X11 and Wayland are distinct test sessions.
+- Linux: GNU C++/Clang, CMake, Qt 6 dev headers, GL/XCB libraries as needed. Install libxcb development headers and pkg-config for X11 global shortcuts; CI requires that backend. Ubuntu 24.04 is target Tier 1; X11 and Wayland are distinct test sessions.
 
 ## Quick start (all desktops)
 First install the tools above and set `CMAKE_PREFIX_PATH` to the Qt kit directory (the directory containing lib/cmake/Qt6); if the toolchain already resolves Qt, omit that option. Do not disable OS capture permissions.
@@ -45,6 +46,14 @@ Without CMake on macOS and Linux: `bash scripts/test-core.sh`. This invokes the 
 Use Capture > Region on selected display to select a display and then drag on the frozen frame or enter exact physical-pixel coordinates. Repeat last region is session-only; topology, scale or frame changes require a new selection. All displays requires confirmation and normalizes frames to logical coordinates, including negative origins and transparent gaps. Overlapping/mirrored layouts are rejected. Selected window uses Qt Multimedia (FFmpeg backend) if supported; it selects only the chosen window, never falls back to a full display. Cancel and permission errors preserve the earlier workspace.
 
 Use File > Save flattened snapshot to library to explicitly persist current pixels; Browse local library displays its local path, searches title/tags/UTC date, filters favorites/trash, edits metadata, and opens snapshots. Trash is reversible, not secure deletion. No automatic capture saving, project catalog, thumbnails, backup, purge or storage quota yet. Catalog and media reside under the OS app-local data directory. OS-level sync/backup is outside CapSnagit control.
+
+## Capture presets, global shortcuts and guided scrolling
+
+Choose Capture > Manage capture presets. Add a name, capture mode, delay (0–30s), optional fixed physical-pixel rectangle, and preview/export/library prompt. The file is bounded JSON in the OS app config path. Fixed rectangles ask which display to capture each time and fail on out-of-bounds coordinates, rather than silently moving to a different screen. The repeat-last-region option uses only the current session. Running a preset never automatically writes an image or clipboard; export/library prompts require explicit save.
+
+Assign F1–F11 if desired (one unique key per preset), then explicitly enable global capture shortcuts for this session. On macOS the chord is Command+Shift+F-key; on Windows/X11 it is Ctrl+Shift+F-key. A shortcut opens a confirmation, never silently captures. Conflict or unsupported session disables registration; editing presets and app exit unregisters them. No generic keyboard hooks or input logs. Wayland and offscreen registration are disabled. Physical keyboard/layout and OS permission acceptance remain pending.
+
+Capture a region of a static scrolling page. Then choose Capture > Append next region down/right (guided scroll), scroll the external content during the countdown (minimum 3 seconds), and leave at least 16 exact overlapping rows/columns. Only a unique exact match is appended; ambiguous/full-repeat/dynamic overlap is rejected without modifying your workspace. Keep the chosen region stationary. You can also use Edit > Append overlapping file down/right on local fixtures. Two-axis grid assembly, automated scroll injection, sticky-header correction and seam controls remain planned.
 
 ## Editable annotations and local project workflow
 
@@ -77,6 +86,6 @@ Actions workflow builds Linux x64 (compile/test only), macOS x86_64, macOS arm64
 - [Repository agent/skill guide](AGENTS.md)
 
 ## Limitations and future work
-Live desktop selection overlay, native window adapter verification, automatic scrolling, direct canvas object selection/transforms, reversible geometry graph, advanced annotation tools, intelligent object editing/redaction, recording audio/webcam/video editing, project catalog, library thumbnails/backup/purge, templates, native signed installer, Wayland portal capture and production acceptance are not complete. The eight supported annotation tools now have separate editable parameter objects; rendering is raster, properties are edited numerically in a layer manager, geometry changes explicitly bake layers, and history is bounded and session-only. Text rendering can vary by host font. Local OCR needs a separately installed trusted Tesseract executable and language data; MP4 recording is experimental/video-only and depends on encoder and OS permissions. Standard formats only; no proprietary Snagit format import. Full parity requires feature and OS-specific acceptance evidence and user-approved scope exceptions. User-selected project name is provisional pending distribution clearance.
+Live desktop selection overlay, native window adapter verification, automatic scrolling and two-axis grid assembly, direct canvas object selection/transforms, reversible geometry graph, advanced annotation tools, intelligent object editing/redaction, recording audio/webcam/video editing, project catalog, library thumbnails/backup/purge, templates, native signed installer, Wayland portal capture and production acceptance are not complete. The eight supported annotation tools now have separate editable parameter objects; rendering is raster, properties are edited numerically in a layer manager, geometry changes explicitly bake layers, and history is bounded and session-only. Text rendering can vary by host font. Local OCR needs a separately installed trusted Tesseract executable and language data; MP4 recording is experimental/video-only and depends on encoder and OS permissions. Standard formats only; no proprietary Snagit format import. Full parity requires feature and OS-specific acceptance evidence and user-approved scope exceptions. User-selected project name is provisional pending distribution clearance.
 
 ![Architecture diagram](docs/architecture.svg)

@@ -6,6 +6,8 @@
 #include "desktop/library_dialog.hpp"
 #include "desktop/edit_operations.hpp"
 #include "desktop/layer_dialog.hpp"
+#include "desktop/preset_dialog.hpp"
+#include <QSignalBlocker>
 #include <algorithm>
 #ifdef CAPSNAGIT_RECORDING
 #include "desktop/recording_dialog.hpp"
@@ -100,29 +102,47 @@ MainWindow::MainWindow() {
     allAction_=captureMenu->addAction(tr("All displays (logical scale)"),this,[this]{captureScreen(CaptureMode::AllDisplays);});
     repeatAction_=captureMenu->addAction(tr("Repeat last region"),this,[this]{captureScreen(CaptureMode::RepeatRegion);});
 #ifdef CAPSNAGIT_RECORDING
-    windowAction_=captureMenu->addAction(tr("Selected window…"),this,&MainWindow::captureWindow);
+    windowAction_=captureMenu->addAction(tr("Selected window…"),this,[this]{captureWindow();});
 #endif
+    captureMenu->addSeparator();
+    scrollDown_=captureMenu->addAction(tr("Append next region down (guided scroll)…"),this,[this]{captureScreen(CaptureMode::AppendDown);});
+    scrollRight_=captureMenu->addAction(tr("Append next region right (guided scroll)…"),this,[this]{captureScreen(CaptureMode::AppendRight);});
+    captureMenu->addSeparator();
+    presetMenu_=captureMenu->addMenu(tr("Run preset"));
+    managePresets_=captureMenu->addAction(tr("Manage capture presets…"),this,&MainWindow::managePresets);
+    hotkeysAction_=captureMenu->addAction(tr("Enable global capture shortcuts for this session"));
+    hotkeysAction_->setCheckable(true);
+    connect(hotkeysAction_,&QAction::toggled,this,&MainWindow::setHotkeys);
+    hotkeys_.onActivated=[this](int key){
+        if(!hotkeys_.active()||document_.workspace().busy()||QApplication::activeModalWidget()||presetDispatch_)return;
+        for(const auto& preset:presets_)if(preset.functionKey==key){runPreset(preset,true);return;}
+    };
+    hotkeys_.onUnavailable=[this]{setHotkeys(false);error(tr("Global shortcut connection was lost."));};
+    QString presetError;
+    if(!loadPresets(defaultPresetPath(),presets_,presetError))presets_=defaultPresets();
+    rebuildPresetMenu();
     auto* edit=menuBar()->addMenu(tr("Edit"));
-    undo_=edit->addAction(tr("Undo"),this,[this]{if(document_.undo()){unsaved_=true;updateWorkspace(tr("Undo"));}},QKeySequence::Undo);
-    redo_=edit->addAction(tr("Redo"),this,[this]{if(document_.redo()){unsaved_=true;updateWorkspace(tr("Redo"));}},QKeySequence::Redo);
+    undo_=edit->addAction(tr("Undo"),this,[this]{if(document_.undo()){scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Undo"));}},QKeySequence::Undo);
+    redo_=edit->addAction(tr("Redo"),this,[this]{if(document_.redo()){scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Redo"));}},QKeySequence::Redo);
     layers_=edit->addAction(tr("Manage annotation layers…"),this,&MainWindow::manageLayers);
     edit->addAction(tr("Copy image"),this,&MainWindow::copyImage,QKeySequence::Copy);
     rotate_=edit->addAction(tr("Rotate 90°"),this,&MainWindow::rotate);
     resize_=edit->addAction(tr("Resize proportionally…"),this,&MainWindow::resizeImage);
     restore_=edit->addAction(tr("Restore original"),this,[this]{
         if(!document_.annotations().empty()&&QMessageBox::question(this,tr("Restore original?"),tr("Restore original pixels and remove all current layers? Undo may recover them within the session limit."),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
-        QString reason; if(document_.restoreOriginal(reason)){unsaved_=true;updateWorkspace(tr("Original restored"));} else error(reason);
+        QString reason; if(document_.restoreOriginal(reason)){scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Original restored"));} else error(reason);
     });
-    append_=edit->addAction(tr("Append scrolling frame…"),this,&MainWindow::appendFrame);
+    append_=edit->addAction(tr("Append overlapping file down…"),this,[this]{appendFrame(StitchAxis::Vertical);});
+    appendRight_=edit->addAction(tr("Append overlapping file right…"),this,[this]{appendFrame(StitchAxis::Horizontal);});
     ocr_=edit->addAction(tr("Extract text (local Tesseract)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.3.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.4.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
     connect(export_,&QPushButton::clicked,this,&MainWindow::exportImage);
     connect(color,&QPushButton::clicked,this,[this]{ const auto selected=QColorDialog::getColor(color_,this);if(selected.isValid())color_=selected; });
     preview_->onSelection=[this](QPoint from,QPoint to){applySelection(from,to);};
-    updateWorkspace(tr("Ready"));
+    updateWorkspace(presetError.isEmpty()?tr("Ready"):tr("Could not load capture presets; defaults shown: %1").arg(presetError));
     if(availability_!=CaptureAvailability::Experimental) capture_->setToolTip(tr("Capture unavailable here. Wayland portal support is planned; use local image import."));
 }
 void MainWindow::updateWorkspace(const QString& message) {
@@ -131,19 +151,25 @@ void MainWindow::updateWorkspace(const QString& message) {
     import_->setEnabled(idle); capture_->setEnabled(idle&&availability_==CaptureAvailability::Experimental);
     const bool canCapture=idle&&availability_==CaptureAvailability::Experimental;
     for(auto* action:{displayAction_,regionAction_,allAction_,windowAction_})if(action)action->setEnabled(canCapture);
-    repeatAction_->setEnabled(canCapture&&!lastRegionScreen_.isNull()&&lastRegion_.isValid());
+    const bool repeat=canCapture&&!lastRegionScreen_.isNull()&&lastRegion_.isValid();
+    repeatAction_->setEnabled(repeat);
+    scrollDown_->setEnabled(repeat&&has&&scrollAnchorValid_&&document_.image().width()==lastRegion_.width());
+    scrollRight_->setEnabled(repeat&&has&&scrollAnchorValid_&&document_.image().height()==lastRegion_.height());
+    presetMenu_->setEnabled(canCapture);
+    managePresets_->setEnabled(idle);
+    hotkeysAction_->setEnabled(canCapture);
     saveProject_->setEnabled(has);openProject_->setEnabled(idle);layers_->setEnabled(has&&!document_.annotations().empty());
     saveLibrary_->setEnabled(has);openLibrary_->setEnabled(idle);
     copy_->setEnabled(has); export_->setEnabled(has); tool_->setEnabled(has); stroke_->setEnabled(has);
     undo_->setEnabled(has&&document_.canUndo()); redo_->setEnabled(has&&document_.canRedo());
-    for(auto* action:{rotate_,resize_,restore_,append_})action->setEnabled(has);
+    for(auto* action:{rotate_,resize_,restore_,append_,appendRight_})action->setEnabled(has);
     ocr_->setEnabled(has&&!ocrBusy_);
     details_->setText(state.hasImage()?tr("%1 × %2 pixels · %3 layers · %4").arg(state.width()).arg(state.height()).arg(document_.annotations().size()).arg(unsaved_?tr("Unsaved changes"):tr("Saved / opened")):tr("No image loaded"));
     if(availability_==CaptureAvailability::PortalRequired)details_->setText(details_->text()+tr(" · Wayland display capture unavailable"));
     preview_->setImage(document_.image()); statusBar()->showMessage(message,8000);
 }
 void MainWindow::closeEvent(QCloseEvent* event){
-    if(document_.workspace().busy()||!approveReplaceDocument()){event->ignore();return;}event->accept();
+    if(document_.workspace().busy()||!approveReplaceDocument()){event->ignore();return;}hotkeys_.stop();event->accept();
 }
 void MainWindow::error(const QString& message){statusBar()->showMessage(message,10000);QMessageBox::warning(this,tr("CapSnagit"),message);}
 bool MainWindow::approveReplaceDocument() {
@@ -158,7 +184,7 @@ void MainWindow::importImage(){
     if(path.isEmpty())return;
     QString reason;
     if(!document_.load(path,reason)){error(reason);return;}
-    unsaved_=false;projectWorkspace_=false;updateWorkspace(tr("Image opened locally"));
+    scrollAnchorValid_=false;unsaved_=false;projectWorkspace_=false;updateWorkspace(tr("Image opened locally"));
 }
 bool MainWindow::saveProject(){
     if(document_.workspace().busy()||document_.image().isNull())return false;
@@ -177,7 +203,7 @@ void MainWindow::openProject(){
     const auto path=QFileDialog::getOpenFileName(this,tr("Open editable project"),{},tr("CapSnagit project (*.capsnap)"));
     if(path.isEmpty())return;
     QString reason;if(!document_.openProject(path,reason)){error(reason);return;}
-    unsaved_=false;projectWorkspace_=true;updateWorkspace(tr("Editable project reopened locally"));
+    scrollAnchorValid_=false;unsaved_=false;projectWorkspace_=true;updateWorkspace(tr("Editable project reopened locally"));
 }
 void MainWindow::manageLayers(){
     if(document_.workspace().busy()||document_.annotations().empty())return;
@@ -209,11 +235,70 @@ void MainWindow::openLibrary(){
     if(path.isEmpty()){if(!reason.isEmpty())error(reason);return;}
     if(!approveReplaceDocument())return;
     if(!document_.load(path,reason)){error(reason);return;}
-    unsaved_=false;projectWorkspace_=false;updateWorkspace(tr("Opened flattened library snapshot"));
+    scrollAnchorValid_=false;unsaved_=false;projectWorkspace_=false;updateWorkspace(tr("Opened flattened library snapshot"));
+}
+void MainWindow::rebuildPresetMenu(){
+    presetMenu_->clear();
+    for(const auto& p:presets_){
+        auto name=p.name;name.replace(QStringLiteral("&"),QStringLiteral("&&"));
+        auto* action=presetMenu_->addAction(name,this,[this,p]{runPreset(p,false);});
+#ifndef CAPSNAGIT_RECORDING
+        if(p.kind==PresetKind::Window)action->setEnabled(false);
+#endif
+    }
+    if(presets_.empty())presetMenu_->addAction(tr("No saved presets"))->setEnabled(false);
+}
+void MainWindow::managePresets(){
+    if(document_.workspace().busy())return;
+    setHotkeys(false);
+    if(editCapturePresets(this,presets_,defaultPresetPath())){
+        rebuildPresetMenu();statusBar()->showMessage(tr("Presets saved locally. Enable global shortcuts for this session if desired."),10000);
+    }
+}
+void MainWindow::setHotkeys(bool enabled){
+    QSignalBlocker block(hotkeysAction_);
+    if(!enabled){hotkeys_.stop();hotkeysAction_->setChecked(false);statusBar()->showMessage(tr("Global shortcuts disabled"),5000);return;}
+    std::vector<int> keys;for(const auto& p:presets_)if(p.functionKey)keys.push_back(p.functionKey);
+    QString reason;
+    if(!hotkeys_.start(keys,reason)){hotkeysAction_->setChecked(false);error(reason);return;}
+    hotkeysAction_->setChecked(true);statusBar()->showMessage(tr("Global capture shortcuts enabled for this session"),10000);
+}
+void MainWindow::runPreset(CapturePreset p,bool fromGlobal){
+    if(document_.workspace().busy()||availability_!=CaptureAvailability::Experimental||presetDispatch_||QApplication::activeModalWidget())return;
+    // Prevent queued native callbacks from nesting capture or confirmation dialogs.
+    struct Guard{bool& value;explicit Guard(bool& v):value(v){value=true;}~Guard(){value=false;}} guard(presetDispatch_);
+    if(fromGlobal){
+        showNormal();raise();activateWindow();
+        QMessageBox confirm(QMessageBox::Question,tr("Global capture preset"),tr("Run capture preset %1 now?").arg(p.name),QMessageBox::Yes|QMessageBox::Cancel,this);
+        confirm.setTextFormat(Qt::PlainText);confirm.setDefaultButton(QMessageBox::Cancel);
+        if(confirm.exec()!=QMessageBox::Yes)return;
+    }
+    switch(p.kind){
+    case PresetKind::Display:captureScreen(CaptureMode::Display,p.delay,{},p.output);break;
+    case PresetKind::Region:captureScreen(CaptureMode::Region,p.delay,{},p.output);break;
+    case PresetKind::FixedRegion:captureScreen(CaptureMode::FixedRegion,p.delay,p.region,p.output);break;
+    case PresetKind::RepeatRegion:captureScreen(CaptureMode::RepeatRegion,p.delay,{},p.output);break;
+    case PresetKind::AllDisplays:captureScreen(CaptureMode::AllDisplays,p.delay,{},p.output);break;
+    case PresetKind::Window:captureWindow(p.delay,p.output);break;
+    }
+}
+void MainWindow::captureOutput(PresetOutput output){
+    if(output==PresetOutput::ExportPrompt)exportImage();
+    else if(output==PresetOutput::LibraryPrompt)saveToLibrary();
 }
 void MainWindow::captureDisplay(){captureScreen(CaptureMode::Display);}
-void MainWindow::captureScreen(CaptureMode mode) {
-    if(document_.workspace().busy()||availability_!=CaptureAvailability::Experimental||!approveReplaceDocument())return;
+void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,PresetOutput output) {
+    if(document_.workspace().busy()||availability_!=CaptureAvailability::Experimental)return;
+    const bool append=mode==CaptureMode::AppendDown||mode==CaptureMode::AppendRight;
+    const bool reuse=mode==CaptureMode::RepeatRegion||append;
+    if(append){
+        if(!scrollAnchorValid_||document_.image().isNull()||
+           (mode==CaptureMode::AppendDown?document_.image().width()!=lastRegion_.width():document_.image().height()!=lastRegion_.height())){
+            error(tr("Start with a region capture on the intended scrolling source."));return;
+        }
+        if(!approveFlatten())return;
+        if(QMessageBox::question(this,tr("Guided scroll capture"),tr("Scroll the original content %1 during the countdown, leaving at least 16 pixels of exact overlap. Keep the region stationary; the result is appended only on a unique exact match.").arg(mode==CaptureMode::AppendDown?tr("down"):tr("right")),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
+    }else if(!approveReplaceDocument())return;
     QString reason;
     if(!screenPermission(reason)){error(reason);return;}
     const auto screens=QGuiApplication::screens();
@@ -224,8 +309,8 @@ void MainWindow::captureScreen(CaptureMode mode) {
         if(screens.size()>16){error(tr("Too many displays; select a single display."));return;}
         for(auto* screen:screens)sources.push_back({screen,screen->geometry(),screen->devicePixelRatio()});
         if(QMessageBox::question(this,tr("Capture all displays?"),tr("All active displays will be captured and resampled to logical desktop coordinates. Choose Yes only if every display is safe to capture."),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes)return;
-    }else if(mode==CaptureMode::RepeatRegion){
-        if(lastRegionScreen_.isNull()||lastRegionScreen_->geometry()!=lastScreenGeometry_||!qFuzzyCompare(lastRegionScreen_->devicePixelRatio(),lastDpr_)){
+    }else if(reuse){
+        if(lastRegionScreen_.isNull()||!lastRegion_.isValid()||lastRegionScreen_->geometry()!=lastScreenGeometry_||!qFuzzyCompare(lastRegionScreen_->devicePixelRatio(),lastDpr_)){
             error(tr("Display geometry or scale changed. Select a new region."));return;
         }
         sources.push_back({lastRegionScreen_,lastScreenGeometry_,lastDpr_});
@@ -242,8 +327,9 @@ void MainWindow::captureScreen(CaptureMode mode) {
     }
     if(!document_.workspace().beginCapture())return;
     updateWorkspace(tr("Preparing capture…"));hide();
-    if(!waitCaptureDelay(this,delay_->value())){document_.workspace().endCapture();show();updateWorkspace(tr("Capture canceled"));return;}
-    QTimer::singleShot(350,this,[this,sources,mode]{
+    const int seconds=append?qMax(3,delay_->value()):(presetDelay>=0?presetDelay:delay_->value());
+    if(!waitCaptureDelay(this,seconds)){document_.workspace().endCapture();show();updateWorkspace(tr("Capture canceled"));return;}
+    QTimer::singleShot(350,this,[this,sources,mode,fixed,output,append,reuse]{
         QString reason;QImage result;std::vector<DisplayFrame> frames;quint64 accumulated=0;
         bool valid=true;
         if(mode==CaptureMode::AllDisplays&&QGuiApplication::screens().size()!=int(sources.size())){reason=tr("Display topology changed. Capture again.");valid=false;}
@@ -262,33 +348,41 @@ void MainWindow::captureScreen(CaptureMode mode) {
         }
         if(valid)result=mode==CaptureMode::AllDisplays?composeLogicalDisplays(frames,reason):frames.front().pixels;
         show();raise();activateWindow();
-        if(!result.isNull()&&mode==CaptureMode::Region){
-            QRect chosen;
-            if(!chooseRegion(this,result,chosen)){document_.workspace().endCapture();updateWorkspace(tr("Region capture canceled"));return;}
+        if(!result.isNull()&&(mode==CaptureMode::Region||mode==CaptureMode::FixedRegion)){
+            QRect chosen=fixed;
+            if(mode==CaptureMode::Region&&!chooseRegion(this,result,chosen)){document_.workspace().endCapture();updateWorkspace(tr("Region capture canceled"));return;}
             const auto size=result.size();
             auto cropped=cropExactRegion(result,chosen,reason);
             if(!cropped.isNull()){lastRegionScreen_=sources.front().screen;lastRegion_=chosen;lastScreenGeometry_=sources.front().geometry;lastFrameSize_=size;lastDpr_=sources.front().dpr;}
             result=cropped;
-        }else if(!result.isNull()&&mode==CaptureMode::RepeatRegion){
+        }else if(!result.isNull()&&reuse){
             if(result.size()!=lastFrameSize_){result=QImage{};reason=tr("Physical frame size changed. Select a new region.");}
             else result=cropExactRegion(result,lastRegion_,reason);
         }
-        const bool success=!result.isNull()&&document_.setImage(result,reason);
+        if(append&&!result.isNull())result=appendScrollFrame(document_.image(),result,reason,mode==CaptureMode::AppendDown?StitchAxis::Vertical:StitchAxis::Horizontal);
+        const bool success=!result.isNull()&&(append?document_.apply(result,reason):document_.setImage(result,reason));
         document_.workspace().endCapture();
         if(!success){updateWorkspace(tr("Capture failed"));error(reason.isEmpty()?tr("Capture unavailable."):reason);return;}
-        unsaved_=true;projectWorkspace_=false;updateWorkspace(mode==CaptureMode::AllDisplays?tr("Logical-scale display composite — review before sharing"):tr("Capture complete — review before sharing"));
+        unsaved_=true;
+        if(append){updateWorkspace(tr("Exact scrolling frame appended — review seam"));return;}
+        projectWorkspace_=false;
+        scrollAnchorValid_=mode==CaptureMode::Region||mode==CaptureMode::FixedRegion||mode==CaptureMode::RepeatRegion;
+        updateWorkspace(mode==CaptureMode::AllDisplays?tr("Logical-scale display composite — review before sharing"):tr("Capture complete — review before sharing"));
+        captureOutput(output);
     });
 }
-void MainWindow::captureWindow(){
+void MainWindow::captureWindow(int presetDelay,PresetOutput output){
 #ifdef CAPSNAGIT_RECORDING
     if(document_.workspace().busy()||availability_!=CaptureAvailability::Experimental||!approveReplaceDocument())return;
     QString reason;if(!screenPermission(reason)){error(reason);return;}
     if(!document_.workspace().beginCapture())return;updateWorkspace(tr("Select a window…"));
-    const auto image=chooseWindowSnapshot(this,delay_->value(),reason);
+    const auto image=chooseWindowSnapshot(this,presetDelay>=0?presetDelay:delay_->value(),reason);
     const bool success=!image.isNull()&&document_.setImage(image,reason);
     document_.workspace().endCapture();
-    if(success){unsaved_=true;projectWorkspace_=false;updateWorkspace(tr("Window snapshot — review before sharing"));}
+    if(success){scrollAnchorValid_=false;unsaved_=true;projectWorkspace_=false;updateWorkspace(tr("Window snapshot — review before sharing"));captureOutput(output);}
     else{updateWorkspace(reason.isEmpty()?tr("Window capture canceled"):tr("Window capture failed"));if(!reason.isEmpty())error(reason);}
+#else
+    Q_UNUSED(presetDelay);Q_UNUSED(output);error(tr("Window capture is not available in this build."));
 #endif
 }
 void MainWindow::applySelection(QPoint from,QPoint to) {
@@ -309,7 +403,7 @@ void MainWindow::applySelection(QPoint from,QPoint to) {
 }
 void MainWindow::editResult(QImage image,const QString& message){
     if(!approveFlatten())return;
-    QString reason;if(!document_.apply(std::move(image),reason)){error(reason);return;}unsaved_=true;updateWorkspace(message);
+    QString reason;if(!document_.apply(std::move(image),reason)){error(reason);return;}scrollAnchorValid_=false;unsaved_=true;updateWorkspace(message);
 }
 void MainWindow::rotate(){if(document_.image().isNull())return;QTransform transform;transform.rotate(90);editResult(document_.image().transformed(transform),tr("Rotated 90°"));}
 void MainWindow::resizeImage(){
@@ -319,12 +413,12 @@ void MainWindow::resizeImage(){
     if(!acceptableDimensions(width,height)){error(tr("Requested dimensions exceed image limits."));return;}
     editResult(image.scaled(width,height,Qt::IgnoreAspectRatio,Qt::SmoothTransformation),tr("Image resized"));
 }
-void MainWindow::appendFrame(){
+void MainWindow::appendFrame(StitchAxis axis){
     if(document_.image().isNull())return;
     const auto path=QFileDialog::getOpenFileName(this,tr("Choose next overlapping frame"),{},tr("Images (*.png *.jpg *.bmp *.webp)"));if(path.isEmpty())return;
     ImageDocument frame;QString reason;
     if(!frame.load(path,reason)){error(reason);return;}
-    const auto merged=appendScrollFrame(document_.image(),frame.image(),reason);
+    const auto merged=appendScrollFrame(document_.image(),frame.image(),reason,axis);
     if(merged.isNull()){error(reason);return;}
     editResult(merged,tr("Exact overlapping frame appended"));
 }

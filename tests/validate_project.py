@@ -17,7 +17,7 @@ STATUSES = {
     "EXCLUDED": "Intentionally excluded given local-only or independent-product scope.",
 }
 FIELDS = ["id","domain","capability","milestone","status","platform","reference","acceptance"]
-REFS = {"S1","S2","S3","T1","T2","T3","T4","T5","T6","LOCAL"}
+REFS = {"S1","S2","S3","T1","T2","T3","T4","T5","T6","T7","T8","T9","T10","T11","T12","LOCAL"}
 def load():
     with CSV.open(encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f)
