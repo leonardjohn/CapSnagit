@@ -1,10 +1,10 @@
 id,domain,capability,milestone,status,platform,reference,acceptance
 CAP-01,Capture,Primary-display screenshot,P0,STARTER_UNVERIFIED,"macOS, Windows, Linux X11","S1,T2","User starts capture, preview matches physical pixels; permission failure visible; experimental Qt selected-display adapter only."
-CAP-02,Capture,Choose display or all displays,P1,PREVIEW_PARTIAL,All; portal selection on Wayland,S2,Choose available display and mixed-DPI arrangement; validate resulting pixel coordinates.
-CAP-03,Capture,Window / app screenshot,P1,PLANNED,All where OS permits,S1,"Select window, resize/move it, verify source isolation or disclose occlusion limitation."
-CAP-04,Capture,Drag-region selection,P1,PLANNED,All; Wayland via portal/crop,S1,Draw region across valid display; exact physical output bounds and cancel preserve current image.
-CAP-05,Capture,Fixed-size and repeat-region capture,P1,PLANNED,All where OS permits,S1,"Enter dimensions, snap region, repeat with same coordinates or explain topology change."
-CAP-06,Capture,Delayed capture/countdown,P1,PREVIEW_PARTIAL,All,S1,Configured delay observed; cancel countdown produces no image.
+CAP-02,Capture,Choose display or all displays,P1,PREVIEW_PARTIAL,All; portal selection on Wayland,S2,"Choose one display or logical all-display composite. Verify mixed DPI, negative origins, transparent gaps and overlap rejection on hardware."
+CAP-03,Capture,Window / app screenshot,P1,PREVIEW_PARTIAL,All where OS permits,S1,"Experimental Qt selected-window snapshot with explicit source, timeout and cancel; verify isolation and backend support on hardware."
+CAP-04,Capture,Drag-region selection,P1,PREVIEW_PARTIAL,All; Wayland via portal/crop,S1,Drag region on frozen selected-display screenshot; exact physical pixels and cancellation preserving document. Live global overlay pending.
+CAP-05,Capture,Fixed-size and repeat-region capture,P1,PREVIEW_PARTIAL,All where OS permits,S1,"Enter numeric X/Y/width/height; repeat same region in current session only; reject changed display geometry, scale or frame size."
+CAP-06,Capture,Delayed capture/countdown,P1,PREVIEW_PARTIAL,All,S1,Verify cancellable countdown and delay; canceled capture preserves previous image.
 CAP-07,Capture,Menu and transient UI capture,P1,PLANNED,OS-dependent,S1,Capture popup/dropdown while visibly open; distinguish unsupported compositor.
 CAP-08,Capture,Object selection (Windows reference),P1,PLANNED,Windows; equivalent crop elsewhere,S1,Select accessible visible UI element; report inaccessible/protected target.
 CAP-09,Capture,Multiple selected areas in one capture,P1,PLANNED,All where OS permits,S1,"Select disjoint regions, preview composition, preserve exact regions."
@@ -18,7 +18,7 @@ CAP-16,Capture,Vertical scrolling capture,P3,PLANNED,All where scroll/selection 
 CAP-17,Capture,Horizontal and two-axis scrolling capture,P3,PLANNED,All where scroll/selection permitted,S1,Capture wide grid; verify alignment in both axes and exact content coverage.
 CAP-18,Capture,Guided manual scroll mode and stitch corrections,P3,PREVIEW_PARTIAL,All; fallback when automation unavailable,"S1,S2",Append equal-width image files using unique exact overlap; ambiguous/dynamic data rejected. Interactive scrolling and seam controls remain planned.
 CAP-19,Capture,Automatic step capture,P3,PLANNED,All where input consent permits,"S1,S2","Start/stop explicitly, capture visible steps and click coordinates without typed input logging."
-CAP-20,Capture,Screen permission and capability feedback,P1,PLANNED,All,"T2,T3,T4,T5",Deny/revoke permission or use unsupported source; explain unavailable state and preserve prior document.
+CAP-20,Capture,Screen permission and capability feedback,P1,PREVIEW_PARTIAL,All,"T2,T3,T4,T5","macOS CoreGraphics permission request and preflight; backend failures surfaced, Wayland disabled. Device permission revoke/grant acceptance pending."
 ED-01,Editor,Open and fit local image preview,P0,STARTER_UNVERIFIED,All with Qt,S1,"Decode supported local image, fit preview on resize, preserve previous image on corrupt input."
 ED-02,Editor,Editable document with original and layers,P2,PLANNED,All,"S1,S3","Save, reopen and reorder vector objects; original pixel hash unchanged."
 ED-03,Editor,Undo/redo and selection transforms,P2,PREVIEW_PARTIAL,All,S1,"Bounded raster undo, redo and restore original; full editable command graph and object transforms remain planned."
@@ -66,12 +66,12 @@ VID-16,Recording,Capture still frame from video,P4,PLANNED,All,S1,Select timesta
 VID-17,Recording,Offline background noise reduction,P4,PLANNED,All,S1,Compare fixed speech/noise fixture before/after; retain original audio and review.
 VID-18,Recording,"Resolution, audio and frame-rate settings",P4,PLANNED,All; capability dependent,"S1,S2",Select supported settings; warn/drop back only with user approval.
 VID-19,Recording,Recording crash recovery and disk safety,P4,PLANNED,All,LOCAL,Induce storage error/abrupt exit on fixture; recover or explain partial media and cleanup.
-LIB-01,Library,Persistent local capture and recording catalog,P6,PLANNED,All,S1,"Create captures, relaunch, thumbnails and metadata present locally."
-LIB-02,Library,Search title/date/app/source/metadata,P6,PLANNED,All,S1,Search known fixture; exact expected matching results.
+LIB-01,Library,Persistent local capture and recording catalog,P6,PREVIEW_PARTIAL,All,S1,Explicit flattened PNG snapshot save and SQLite persistence; reopen after restart. Recording catalog and thumbnails pending.
+LIB-02,Library,Search title/date/app/source/metadata,P6,PREVIEW_PARTIAL,All,S1,"Case-insensitive local title, tags and UTC date search; source app and OCR index pending."
 LIB-03,Library,OCR full-text search,P6,PLANNED,All,"S1,S3",Local index recognizes known words; disable/clear OCR index on request.
-LIB-04,Library,"Sort, filter and group",P6,PLANNED,All,S1,Filter by type/date/app and combine criteria; no unintended files.
-LIB-05,Library,"Tags, favorites and collections",P6,PLANNED,All,S1,"Assign/remove tags, favorites and collections; persist after restart."
-LIB-06,Library,"Trash, purge, storage limits and backup",P6,PLANNED,All,LOCAL,Delete/restore/purge test captures; verify backup and restore to new library; disclose backup caveat.
+LIB-04,Library,"Sort, filter and group",P6,PREVIEW_PARTIAL,All,S1,Newest-first list with favorites and trash filters; grouping and additional sorting criteria pending.
+LIB-05,Library,"Tags, favorites and collections",P6,PREVIEW_PARTIAL,All,S1,Edit tags/title and toggle favorite; persist after restart. Named collections pending.
+LIB-06,Library,"Trash, purge, storage limits and backup",P6,PREVIEW_PARTIAL,All,LOCAL,"Reversible trash and restore, bounded image size and search result count. Purge, total storage quota, backup and crash reconciliation pending."
 LIB-07,Library,Cross-platform editable interchange,P6,PLANNED,All,S1,"Open same independently designed project across macOS, Windows and Linux, verify layer geometry."
 EXP-01,Export,PNG export,P0,STARTER_UNVERIFIED,All with Qt,S1,"Known fixture PNG pixel roundtrip, existing destination requires confirm; no Qt run yet."
 EXP-02,Export,Explicit clipboard export,P0,STARTER_UNVERIFIED,All with Qt,"S1,S2",Click Copy image then paste local test fixture; no automatic clipboard write.

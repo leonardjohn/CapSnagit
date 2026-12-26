@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-preview — capture and local library
+- Added frozen-frame exact-pixel region selection (drag and numeric), same-display session repeat, logical multi-display composition and cancelable countdown.
+- Added experimental selected-window snapshot with explicit source selection, timeout and cancellation; macOS permission preflight/request.
+- Added explicit local flattened PNG library with SQLite persistence, title/tag/date search, favorites and reversible trash.
+- Added automated capture-geometry and local-library tests; native packaging now checks SQLite plugin deployment.
+- Full live-device acceptance and full parity remain pending.
+
 ## 0.1.0-preview — early acceptance development
 - Added standalone architecture diagram and native private CI package targets (macOS Intel, macOS Apple Silicon, Windows x64; Linux compile/test).
 - Added selected display and delayed capture, raster arrows/shapes/text/highlight/pixelation/solid cover/crop, rotate/resize, bounded undo/redo and restore original.

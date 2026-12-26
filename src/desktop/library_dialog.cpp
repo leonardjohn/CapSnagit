@@ -1,0 +1,55 @@
+#include "desktop/library_dialog.hpp"
+#include "desktop/capture_library.hpp"
+#include <QCheckBox>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QHeaderView>
+#include <QHBoxLayout>
+#include <QInputDialog>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QStandardPaths>
+#include <QTableWidget>
+#include <QVBoxLayout>
+namespace capsnag {
+QString defaultLibraryRoot(){
+    const auto base=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    return base.isEmpty()?QString{}:QDir(base).filePath(QStringLiteral("library"));
+}
+QString browseLibrary(QWidget* parent,const QString& root,QString& error){
+    error.clear();CaptureLibrary library(root);if(!library.open(error))return {};
+    QDialog dialog(parent);dialog.setWindowTitle(QObject::tr("Local capture library"));dialog.resize(940,540);
+    auto* layout=new QVBoxLayout(&dialog);
+    auto* location=new QLabel(QObject::tr("Stored locally at: %1").arg(root));location->setTextInteractionFlags(Qt::TextSelectableByMouse);location->setWordWrap(true);layout->addWidget(location);
+    auto* filters=new QHBoxLayout;auto* search=new QLineEdit;search->setPlaceholderText(QObject::tr("Search title, tags or UTC date"));
+    auto* favorites=new QCheckBox(QObject::tr("Favorites"));auto* trash=new QCheckBox(QObject::tr("Trash"));filters->addWidget(search,1);filters->addWidget(favorites);filters->addWidget(trash);layout->addLayout(filters);
+    auto* table=new QTableWidget(0,5);table->setHorizontalHeaderLabels({QObject::tr("Title"),QObject::tr("Tags"),QObject::tr("Created UTC"),QObject::tr("Pixels"),QObject::tr("Favorite")});
+    table->setSelectionBehavior(QAbstractItemView::SelectRows);table->setSelectionMode(QAbstractItemView::SingleSelection);table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);table->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch);
+    layout->addWidget(table,1);auto* message=new QLabel;message->setWordWrap(true);layout->addWidget(message);
+    auto* actions=new QHBoxLayout;auto* open=new QPushButton(QObject::tr("Open capture"));auto* edit=new QPushButton(QObject::tr("Edit title / tags"));auto* favorite=new QPushButton(QObject::tr("Toggle favorite"));auto* move=new QPushButton(QObject::tr("Move to trash"));auto* close=new QPushButton(QObject::tr("Close"));
+    for(auto* b:{open,edit,favorite,move,close})actions->addWidget(b);layout->addLayout(actions);
+    QList<LibraryEntry> entries;QString selected;
+    auto showError=[&](const QString& reason){message->setText(reason);};
+    auto updateButtons=[&]{const bool chosen=table->currentRow()>=0&&table->currentRow()<entries.size();open->setEnabled(chosen&&!trash->isChecked());for(auto* b:{edit,favorite,move})b->setEnabled(chosen);move->setText(trash->isChecked()?QObject::tr("Restore"):QObject::tr("Move to trash"));};
+    auto refresh=[&]{
+        QString reason;entries=library.entries(search->text(),favorites->isChecked(),trash->isChecked(),reason);
+        table->clearContents();table->setRowCount(entries.size());
+        for(int i=0;i<entries.size();++i){const auto& e=entries[i];const QStringList cells={e.title,e.tags,e.createdUtc,QStringLiteral("%1 × %2").arg(e.width).arg(e.height),e.favorite?QObject::tr("Yes"):QObject::tr("No")};for(int c=0;c<cells.size();++c)table->setItem(i,c,new QTableWidgetItem(cells[c]));}
+        table->clearSelection();table->setCurrentCell(-1,-1);message->setText(reason.isEmpty()?QObject::tr("%1 matches (newest 1000 maximum). Trash is recoverable and retains disk space.").arg(entries.size()):reason);updateButtons();
+    };
+    auto useRow=[&]()->int{const auto r=table->currentRow();return r>=0&&r<entries.size()?r:-1;};
+    QObject::connect(search,&QLineEdit::textChanged,&dialog,[&]{refresh();});QObject::connect(favorites,&QCheckBox::toggled,&dialog,[&]{refresh();});QObject::connect(trash,&QCheckBox::toggled,&dialog,[&]{refresh();});
+    QObject::connect(table,&QTableWidget::itemSelectionChanged,&dialog,[&]{updateButtons();});
+    QObject::connect(open,&QPushButton::clicked,&dialog,[&]{int r=useRow();if(r<0)return;QString reason;selected=library.imagePath(entries[r].id,reason);if(selected.isEmpty()){showError(reason);return;}dialog.accept();});
+    QObject::connect(table,&QTableWidget::cellDoubleClicked,&dialog,[&](int,int){if(open->isEnabled())open->click();});
+    QObject::connect(edit,&QPushButton::clicked,&dialog,[&]{int r=useRow();if(r<0)return;bool ok=false;auto e=entries[r];auto title=QInputDialog::getText(&dialog,QObject::tr("Title"),QObject::tr("Title"),QLineEdit::Normal,e.title,&ok);if(!ok)return;auto tags=QInputDialog::getText(&dialog,QObject::tr("Tags"),QObject::tr("Tags (comma separated)"),QLineEdit::Normal,e.tags,&ok);if(!ok)return;QString reason;if(!library.update(e.id,title,tags,e.favorite,reason)){showError(reason);return;}refresh();});
+    QObject::connect(favorite,&QPushButton::clicked,&dialog,[&]{int r=useRow();if(r<0)return;auto e=entries[r];QString reason;if(!library.update(e.id,e.title,e.tags,!e.favorite,reason)){showError(reason);return;}refresh();});
+    QObject::connect(move,&QPushButton::clicked,&dialog,[&]{int r=useRow();if(r<0)return;auto e=entries[r];QString reason;if(!library.setTrashed(e.id,!e.trashed,reason)){showError(reason);return;}refresh();});
+    QObject::connect(close,&QPushButton::clicked,&dialog,&QDialog::reject);
+    refresh();return dialog.exec()==QDialog::Accepted?selected:QString{};
+}
+}

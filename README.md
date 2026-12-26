@@ -1,19 +1,20 @@
 # CapSnagit
-**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.1.0-preview
+**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.2.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
 ## What's included
 - C++17 portable core for capture state, bounded image dimensions and platform capability gating.
-- Qt 6 desktop: local import/preview, explicit clipboard copy, selected-display capture with optional delay on cocoa/windows/xcb; basic raster annotation, crop/resize/rotate, bounded undo/redo/restore, local export PNG/JPEG/BMP/WebP/TIFF where available.
+- Qt 6 desktop: local import/preview, explicit clipboard copy, selected-display, frozen-frame region, repeat region, logical multi-display composite and experimental selected-window capture with cancellable countdown on cocoa/windows/xcb; basic raster annotation, crop/resize/rotate, bounded undo/redo/restore, local export PNG/JPEG/BMP/WebP/TIFF where available.
 - Manual file-based vertical stitch with exact overlap; optional English OCR via separately installed local Tesseract; experimental video-only display recording using Qt Multimedia.
+- Explicit-save local SQLite capture library with tags, favorites, search, reversible trash and reopen.
 - Native Qt build and real-device validation remain acceptance gates; Wayland capture and recording intentionally disabled pending portal integration.
 - Requirements, architecture decisions, test plan, feature parity CSV and readable generated Markdown.
 - CMake build, test scripts, GitHub Actions CI template and repo-specific development guide.
 
 ## Development prerequisites
 - C++17 compiler, CMake 3.21+, Python 3.9+ to validate the matrix.
-- Qt 6.8+ Core, Gui, Widgets and Multimedia development SDK; reference CI trial 6.8.3. Build with -DCAPSNAGIT_BUILD_RECORDING=OFF and Qt 6.5+ if testing only the image editor. Install compatible Qt using its official installer or your platform's supported package manager. Qt platform/version compatibility must be verified on your system.
+- Qt 6.8+ Core, Gui, Widgets, Sql (QSQLITE driver) and Multimedia development SDK; reference CI trial 6.8.3. Build with -DCAPSNAGIT_BUILD_RECORDING=OFF and Qt 6.5+ if testing only the image editor. Install compatible Qt using its official installer or your platform's supported package manager. Qt platform/version compatibility must be verified on your system.
 - macOS: Xcode or Command Line Tools, compatible Intel or ARM Qt SDK and same architecture as compiler. To avoid slow Homebrew builds on Intel, try the official Qt SDK and CMake first.
 - Windows: Visual Studio 2022 with Desktop development with C++, compatible MSVC Qt kit, CMake and Developer PowerShell.
 - Linux: GNU C++/Clang, CMake, Qt 6 dev headers, GL/XCB libraries as needed. Ubuntu 24.04 is target Tier 1; X11 and Wayland are distinct test sessions.
@@ -39,6 +40,12 @@ python3 tests/validate_project.py
 ```
 Without CMake on macOS and Linux: `bash scripts/test-core.sh`. This invokes the system C++ compiler and Python. It does not verify Qt/UI.
 
+## Capture and library workflow
+
+Use Capture > Selected display region to select a display and then drag on the frozen frame or enter exact physical-pixel coordinates. Repeat last region is session-only; topology, scale or frame changes require a new selection. All displays requires confirmation and normalizes frames to logical coordinates, including negative origins and transparent gaps. Overlapping/mirrored layouts are rejected. Selected window uses Qt Multimedia (FFmpeg backend) if supported; it selects only the chosen window, never falls back to a full display. Cancel and permission errors preserve the earlier workspace.
+
+Use File > Save flattened snapshot to library to explicitly persist current pixels; Browse local library displays its local path, searches title/tags/UTC date, filters favorites/trash, edits metadata, and opens snapshots. Trash is reversible, not secure deletion. No automatic capture saving, editable history, thumbnails, backup, purge or storage quota yet. Catalog and media reside under the OS app-local data directory. OS-level sync/backup is outside CapSnagit control.
+
 ## First manual test
 Use a synthetic image, not real credentials. Open image, verify preview, copy to a local editor, export PNG and reopen. Cancel overwrite and verify existing file unchanged. Try invalid file and ensure previous document survives. Capture a non-sensitive primary display only on permitted systems. See [manual verification](docs/TEST-PLAN.md).
 
@@ -63,6 +70,6 @@ Actions workflow builds Linux x64 (compile/test only), macOS x86_64, macOS arm64
 - [Repository agent/skill guide](AGENTS.md)
 
 ## Limitations and future work
-Full native window/region selection, automatic scrolling, editable vector layers/projects, intelligent object editing/redaction, recording audio/webcam/video editing, searchable persistent library, templates, native signed installer, Wayland portal capture and production acceptance are not complete. The implemented annotation and edit tools are raster operations with bounded history, not editable vector objects. Local OCR needs a separately installed trusted Tesseract executable and language data; MP4 recording is experimental/video-only and depends on encoder and OS permissions. Standard formats only; no proprietary Snagit format import. Full parity requires feature and OS-specific acceptance evidence and user-approved scope exceptions. User-selected project name is provisional pending distribution clearance.
+Live desktop selection overlay, native window adapter verification, automatic scrolling, editable vector layers/projects, intelligent object editing/redaction, recording audio/webcam/video editing, editable project persistence, library thumbnails/backup/purge, templates, native signed installer, Wayland portal capture and production acceptance are not complete. The implemented annotation and edit tools are raster operations with bounded history, not editable vector objects. Local OCR needs a separately installed trusted Tesseract executable and language data; MP4 recording is experimental/video-only and depends on encoder and OS permissions. Standard formats only; no proprietary Snagit format import. Full parity requires feature and OS-specific acceptance evidence and user-approved scope exceptions. User-selected project name is provisional pending distribution clearance.
 
 ![Architecture diagram](docs/architecture.svg)

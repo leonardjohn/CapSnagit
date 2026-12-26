@@ -7,6 +7,8 @@
 | Traceability | P0 | Unique IDs, known phase/source/status, acceptance criteria for every requirement; rendered Markdown equals CSV |
 | Image document | P0 | Qt PNG exact pixel roundtrip, invalid input preserves prior image, explicit overwrite, format rejection |
 | Desktop smoke | P0 | Qt offscreen launch and exit; no live screen capture |
+| Capture geometry (automated) | P1 | Exact bounded crop; logical composition with negative origins, gaps, scale and overlap rejection |
+| Local catalog (automated) | P6 | QSQLITE persistence, image roundtrip, search, tags/favorite, reversible trash and invalid ID rejection |
 | Live capture | P1 | Source selection, permission grant/deny/revoke, negative origins, mixed DPI, multi-monitor, hot-plug, protected content handling |
 | Editing | P2 | Undo/redo, geometry and layer serialization, golden image comparisons and accessibility |
 | Scrolling/OCR/redaction | P3 | Synthetic varied static/dynamic content, stitch confidence, OCR confidence & recognition quality, zero recoverable redacted text in secure export |
@@ -28,6 +30,8 @@
 4. Export to existing file; click No, compare original bytes; click Yes, verify new image.
 5. Click Capture display from supported OS; confirm system consent when prompted; verify app is not visible if feasible and preview matches display. Block/deny permission and verify useful error or report protected/black preview limitations. Do not test with personal material.
 6. On Wayland capture button disabled with explanation; local import/copy/export remains usable.
-7. Close app; no image project automatically persisted by CapSnagit. Any system clipboard content remains subject to OS behavior.
+7. Close app; no image project automatically persisted by CapSnagit (explicit flattened library saves persist). Any system clipboard content remains subject to OS behavior.
+
+Additional v0.2.0 live tests are listed in RELEASE-ACCEPTANCE.md (cases 10–13).
 
 A test is PASS only when observed. Record OS, architecture, SDK/tool versions, command, fixture, result and exact revision. Report SKIP/NOT RUN separately. CI matrix builds are not live acceptance. Never capture private customer or credential data in test evidence.

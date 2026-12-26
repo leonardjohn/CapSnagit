@@ -2,6 +2,9 @@
 #include "desktop/image_document.hpp"
 #include <QColor>
 #include <QMainWindow>
+#include <QPointer>
+#include <QRect>
+#include <QScreen>
 class QLabel;
 class QPushButton;
 class QComboBox;
@@ -18,7 +21,12 @@ protected:
 private:
     bool approveReplaceDocument();
     void importImage();
+    void saveToLibrary();
+    void openLibrary();
+    enum class CaptureMode { Display, Region, AllDisplays, RepeatRegion };
     void captureDisplay();
+    void captureScreen(CaptureMode mode);
+    void captureWindow();
     void exportImage();
     void copyImage();
     void applySelection(QPoint from,QPoint to);
@@ -46,6 +54,17 @@ private:
     QAction* restore_ = nullptr;
     QAction* append_ = nullptr;
     QAction* ocr_ = nullptr;
+    QAction* saveLibrary_=nullptr;
+    QAction* openLibrary_=nullptr;
+    QAction* regionAction_=nullptr;
+    QAction* displayAction_=nullptr;
+    QAction* allAction_=nullptr;
+    QAction* repeatAction_=nullptr;
+    QAction* windowAction_=nullptr;
+    QPointer<QScreen> lastRegionScreen_;
+    QRect lastRegion_, lastScreenGeometry_;
+    QSize lastFrameSize_;
+    qreal lastDpr_=0;
     bool ocrBusy_=false;
     QColor color_{QStringLiteral("#e45549")};
     bool unsaved_=false;

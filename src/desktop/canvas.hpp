@@ -11,6 +11,7 @@ class Canvas final : public QWidget {
 public:
     explicit Canvas(QWidget* parent=nullptr);
     void setImage(const QImage& image);
+    void setSelectionRectangle(const QRect& region);
     std::function<void(QPoint,QPoint)> onSelection;
 protected:
     void paintEvent(QPaintEvent*) override;
@@ -23,5 +24,6 @@ private:
     QImage image_;
     bool dragging_=false;
     QPoint from_, to_;
+    QRect selection_;
 };
 }

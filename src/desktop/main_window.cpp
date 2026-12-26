@@ -1,5 +1,9 @@
 #include "desktop/main_window.hpp"
 #include "desktop/canvas.hpp"
+#include "desktop/capture_dialogs.hpp"
+#include "desktop/capture_support.hpp"
+#include "desktop/capture_library.hpp"
+#include "desktop/library_dialog.hpp"
 #include "desktop/edit_operations.hpp"
 #ifdef CAPSNAGIT_RECORDING
 #include "desktop/recording_dialog.hpp"
@@ -28,6 +32,8 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPointer>
+#include <QPixmap>
+#include <vector>
 #include <QPushButton>
 #include <QScreen>
 #include <QSpinBox>
@@ -73,6 +79,9 @@ MainWindow::MainWindow() {
     auto* file=menuBar()->addMenu(tr("File"));
     file->addAction(tr("Open image…"),this,&MainWindow::importImage,QKeySequence::Open);
     file->addAction(tr("Export image…"),this,&MainWindow::exportImage,QKeySequence::SaveAs);
+    file->addSeparator();
+    saveLibrary_=file->addAction(tr("Save flattened snapshot to library…"),this,&MainWindow::saveToLibrary);
+    openLibrary_=file->addAction(tr("Browse local library…"),this,&MainWindow::openLibrary);
 #ifdef CAPSNAGIT_RECORDING
     auto* record=menuBar()->addMenu(tr("Recording"));
     auto* recordDisplay=record->addAction(tr("Record display (experimental)…"),this,[this]{
@@ -80,6 +89,14 @@ MainWindow::MainWindow() {
         RecordingDialog dialog(this); dialog.exec();
     });
     recordDisplay->setEnabled(availability_==CaptureAvailability::Experimental);
+#endif
+    auto* captureMenu=menuBar()->addMenu(tr("Capture"));
+    displayAction_=captureMenu->addAction(tr("Selected display…"),this,&MainWindow::captureDisplay);
+    regionAction_=captureMenu->addAction(tr("Region on selected display…"),this,[this]{captureScreen(CaptureMode::Region);});
+    allAction_=captureMenu->addAction(tr("All displays (logical scale)"),this,[this]{captureScreen(CaptureMode::AllDisplays);});
+    repeatAction_=captureMenu->addAction(tr("Repeat last region"),this,[this]{captureScreen(CaptureMode::RepeatRegion);});
+#ifdef CAPSNAGIT_RECORDING
+    windowAction_=captureMenu->addAction(tr("Selected window…"),this,&MainWindow::captureWindow);
 #endif
     auto* edit=menuBar()->addMenu(tr("Edit"));
     undo_=edit->addAction(tr("Undo"),this,[this]{if(document_.undo()){unsaved_=true;updateWorkspace(tr("Undo"));}},QKeySequence::Undo);
@@ -92,7 +109,7 @@ MainWindow::MainWindow() {
     });
     append_=edit->addAction(tr("Append scrolling frame…"),this,&MainWindow::appendFrame);
     ocr_=edit->addAction(tr("Extract text (local Tesseract)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.1.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.2.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -106,6 +123,10 @@ void MainWindow::updateWorkspace(const QString& message) {
     const auto& state=document_.workspace();
     const bool idle=!state.busy(), has=idle&&state.hasImage();
     import_->setEnabled(idle); capture_->setEnabled(idle&&availability_==CaptureAvailability::Experimental);
+    const bool canCapture=idle&&availability_==CaptureAvailability::Experimental;
+    for(auto* action:{displayAction_,regionAction_,allAction_,windowAction_})if(action)action->setEnabled(canCapture);
+    repeatAction_->setEnabled(canCapture&&!lastRegionScreen_.isNull()&&lastRegion_.isValid());
+    saveLibrary_->setEnabled(has);openLibrary_->setEnabled(idle);
     copy_->setEnabled(has); export_->setEnabled(has); tool_->setEnabled(has); stroke_->setEnabled(has);
     undo_->setEnabled(has&&document_.canUndo()); redo_->setEnabled(has&&document_.canRedo());
     for(auto* action:{rotate_,resize_,restore_,append_})action->setEnabled(has);
@@ -115,7 +136,7 @@ void MainWindow::updateWorkspace(const QString& message) {
     preview_->setImage(document_.image()); statusBar()->showMessage(message,8000);
 }
 void MainWindow::closeEvent(QCloseEvent* event){
-    if(!approveReplaceDocument()){event->ignore();return;}event->accept();
+    if(document_.workspace().busy()||!approveReplaceDocument()){event->ignore();return;}event->accept();
 }
 void MainWindow::error(const QString& message){statusBar()->showMessage(message,10000);QMessageBox::warning(this,tr("CapSnagit"),message);}
 bool MainWindow::approveReplaceDocument() {
@@ -130,26 +151,101 @@ void MainWindow::importImage(){
     if(!document_.load(path,reason)){error(reason);return;}
     unsaved_=false;updateWorkspace(tr("Image opened locally"));
 }
-void MainWindow::captureDisplay() {
+void MainWindow::saveToLibrary(){
+    if(document_.workspace().busy()||document_.image().isNull())return;
+    bool ok=false;auto title=QInputDialog::getText(this,tr("Save local snapshot"),tr("Title (flattened pixels only)"),QLineEdit::Normal,tr("Capture"),&ok);if(!ok)return;
+    auto tags=QInputDialog::getText(this,tr("Tags"),tr("Optional comma-separated tags"),QLineEdit::Normal,{},&ok);if(!ok)return;
+    CaptureLibrary library(defaultLibraryRoot());QString reason,id;
+    if(!library.open(reason)||!library.add(document_.image(),title,tags,id,reason)){error(reason);return;}
+    statusBar()->showMessage(tr("Flattened snapshot saved to local library"),8000);
+}
+void MainWindow::openLibrary(){
+    if(document_.workspace().busy())return;
+    QString reason;auto path=browseLibrary(this,defaultLibraryRoot(),reason);
+    if(path.isEmpty()){if(!reason.isEmpty())error(reason);return;}
+    if(!approveReplaceDocument())return;
+    if(!document_.load(path,reason)){error(reason);return;}
+    unsaved_=false;updateWorkspace(tr("Opened flattened library snapshot"));
+}
+void MainWindow::captureDisplay(){captureScreen(CaptureMode::Display);}
+void MainWindow::captureScreen(CaptureMode mode) {
     if(document_.workspace().busy()||availability_!=CaptureAvailability::Experimental||!approveReplaceDocument())return;
+    QString reason;
+    if(!screenPermission(reason)){error(reason);return;}
     const auto screens=QGuiApplication::screens();
     if(screens.isEmpty()){error(tr("No display available."));return;}
-    QStringList options;
-    for(int i=0;i<screens.size();++i)options<<tr("%1 — %2 (%3 × %4)").arg(i+1).arg(screens[i]->name()).arg(screens[i]->size().width()).arg(screens[i]->size().height());
-    bool ok=false;
-    const auto item=QInputDialog::getItem(this,tr("Choose display"),tr("Display"),options,0,false,&ok);
-    if(!ok)return;
-    const int index=options.indexOf(item);
-    if(index<0||!document_.workspace().beginCapture())return;
-    QPointer<QScreen> screen=screens[index];
-    updateWorkspace(tr("Capturing selected display…"));hide();
-    QTimer::singleShot(350+delay_->value()*1000,this,[this,screen]{
-        QString reason;bool success=false;
-        if(screen){const auto pixels=screen->grabWindow(0);if(!pixels.isNull())success=document_.setImage(pixels.toImage(),reason);}
-        document_.workspace().endCapture();show();raise();activateWindow();
-        if(!success){updateWorkspace(tr("Capture failed"));error(reason.isEmpty()?tr("Capture unavailable. Check permissions or display connection."):reason);return;}
-        unsaved_=true;updateWorkspace(tr("Display captured — verify image before sharing"));
+    struct Source { QPointer<QScreen> screen; QRect geometry; qreal dpr; };
+    std::vector<Source> sources;
+    if(mode==CaptureMode::AllDisplays){
+        if(screens.size()>16){error(tr("Too many displays; select a single display."));return;}
+        for(auto* screen:screens)sources.push_back({screen,screen->geometry(),screen->devicePixelRatio()});
+        if(QMessageBox::question(this,tr("Capture all displays?"),tr("All active displays will be captured and resampled to logical desktop coordinates. Choose Yes only if every display is safe to capture."),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes)return;
+    }else if(mode==CaptureMode::RepeatRegion){
+        if(lastRegionScreen_.isNull()||lastRegionScreen_->geometry()!=lastScreenGeometry_||!qFuzzyCompare(lastRegionScreen_->devicePixelRatio(),lastDpr_)){
+            error(tr("Display geometry or scale changed. Select a new region."));return;
+        }
+        sources.push_back({lastRegionScreen_,lastScreenGeometry_,lastDpr_});
+    }else{
+        const auto choices=screens;
+        QStringList options;
+        for(int i=0;i<choices.size();++i)options<<tr("%1 — %2 (%3 × %4 logical)").arg(i+1).arg(choices[i]->name()).arg(choices[i]->size().width()).arg(choices[i]->size().height());
+        // Hold guarded pointers across the modal picker so a hot-unplug cannot leave a raw dangling pointer.
+        for(auto* screen:choices)sources.push_back({screen,screen->geometry(),screen->devicePixelRatio()});
+        bool ok=false;
+        const auto item=QInputDialog::getItem(this,tr("Choose display"),tr("Display"),options,0,false,&ok);
+        if(!ok)return;const int index=options.indexOf(item);if(index<0)return;
+        const auto selected=sources.at(std::size_t(index));sources={selected};
+    }
+    if(!document_.workspace().beginCapture())return;
+    updateWorkspace(tr("Preparing capture…"));hide();
+    if(!waitCaptureDelay(this,delay_->value())){document_.workspace().endCapture();show();updateWorkspace(tr("Capture canceled"));return;}
+    QTimer::singleShot(350,this,[this,sources,mode]{
+        QString reason;QImage result;std::vector<DisplayFrame> frames;quint64 accumulated=0;
+        bool valid=true;
+        if(mode==CaptureMode::AllDisplays&&QGuiApplication::screens().size()!=int(sources.size())){reason=tr("Display topology changed. Capture again.");valid=false;}
+        if(valid)for(const auto& source:sources){
+            if(!source.screen||source.screen->geometry()!=source.geometry||!qFuzzyCompare(source.screen->devicePixelRatio(),source.dpr)){
+                reason=tr("Display disconnected or geometry changed.");valid=false;break;
+            }
+            auto pixels=source.screen->grabWindow(0).toImage();
+            if(pixels.isNull()||!acceptableDimensions(pixels.width(),pixels.height())){
+                reason=tr("Capture unavailable or image exceeds limits. Check screen permissions.");valid=false;break;
+            }
+            accumulated+=quint64(pixels.width())*quint64(pixels.height());
+            if(accumulated>maxImagePixels){reason=tr("Capture exceeds combined memory limit.");valid=false;break;}
+            pixels.setDevicePixelRatio(1);
+            frames.push_back({source.geometry,pixels});
+        }
+        if(valid)result=mode==CaptureMode::AllDisplays?composeLogicalDisplays(frames,reason):frames.front().pixels;
+        show();raise();activateWindow();
+        if(!result.isNull()&&mode==CaptureMode::Region){
+            QRect chosen;
+            if(!chooseRegion(this,result,chosen)){document_.workspace().endCapture();updateWorkspace(tr("Region capture canceled"));return;}
+            const auto size=result.size();
+            auto cropped=cropExactRegion(result,chosen,reason);
+            if(!cropped.isNull()){lastRegionScreen_=sources.front().screen;lastRegion_=chosen;lastScreenGeometry_=sources.front().geometry;lastFrameSize_=size;lastDpr_=sources.front().dpr;}
+            result=cropped;
+        }else if(!result.isNull()&&mode==CaptureMode::RepeatRegion){
+            if(result.size()!=lastFrameSize_){result=QImage{};reason=tr("Physical frame size changed. Select a new region.");}
+            else result=cropExactRegion(result,lastRegion_,reason);
+        }
+        const bool success=!result.isNull()&&document_.setImage(result,reason);
+        document_.workspace().endCapture();
+        if(!success){updateWorkspace(tr("Capture failed"));error(reason.isEmpty()?tr("Capture unavailable."):reason);return;}
+        unsaved_=true;updateWorkspace(mode==CaptureMode::AllDisplays?tr("Logical-scale display composite — review before sharing"):tr("Capture complete — review before sharing"));
     });
+}
+void MainWindow::captureWindow(){
+#ifdef CAPSNAGIT_RECORDING
+    if(document_.workspace().busy()||availability_!=CaptureAvailability::Experimental||!approveReplaceDocument())return;
+    QString reason;if(!screenPermission(reason)){error(reason);return;}
+    if(!document_.workspace().beginCapture())return;updateWorkspace(tr("Select a window…"));
+    const auto image=chooseWindowSnapshot(this,delay_->value(),reason);
+    const bool success=!image.isNull()&&document_.setImage(image,reason);
+    document_.workspace().endCapture();
+    if(success){unsaved_=true;updateWorkspace(tr("Window snapshot — review before sharing"));}
+    else{updateWorkspace(reason.isEmpty()?tr("Window capture canceled"):tr("Window capture failed"));if(!reason.isEmpty())error(reason);}
+#endif
 }
 void MainWindow::applySelection(QPoint from,QPoint to) {
     if(document_.workspace().busy()||document_.image().isNull())return;

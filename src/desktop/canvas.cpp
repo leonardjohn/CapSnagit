@@ -10,7 +10,8 @@ Canvas::Canvas(QWidget* parent):QWidget(parent) {
     setAccessibleName(tr("Image editing canvas"));
     setCursor(Qt::CrossCursor);
 }
-void Canvas::setImage(const QImage& image) { image_=image; dragging_=false; update(); }
+void Canvas::setImage(const QImage& image) { image_=image; dragging_=false; selection_=QRect{}; update(); }
+void Canvas::setSelectionRectangle(const QRect& region){selection_=region;update();}
 QRect Canvas::displayRect() const {
     if (image_.isNull()) return {};
     const QRect room=rect().adjusted(12,12,-12,-12);
@@ -35,6 +36,13 @@ void Canvas::paintEvent(QPaintEvent*) {
     const auto d=displayRect();
     p.setRenderHint(QPainter::SmoothPixmapTransform,true);
     p.drawImage(d,image_);
+    if(!dragging_&&selection_.isValid()){
+        const QRectF selected(d.x()+double(selection_.x())*d.width()/image_.width(),
+            d.y()+double(selection_.y())*d.height()/image_.height(),
+            double(selection_.width())*d.width()/image_.width(),
+            double(selection_.height())*d.height()/image_.height());
+        p.setPen(QPen(QColor("#1597c5"),2,Qt::DashLine));p.setBrush(Qt::NoBrush);p.drawRect(selected);
+    }
     if (dragging_) {
         p.setPen(QPen(QColor("#1597c5"),2,Qt::DashLine));
         p.setBrush(Qt::NoBrush);

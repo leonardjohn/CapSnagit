@@ -11,8 +11,8 @@ No capability is certified for production in this preview.
 |---|---:|---|
 | CORE_VERIFIED | 1 | Portable core checks passed; not full live acceptance. |
 | STARTER_UNVERIFIED | 5 | Starter implementation exists; full Qt/device verification pending. |
-| PREVIEW_PARTIAL | 16 | Partial implementation exists; feature acceptance and native verification pending. |
-| PLANNED | 66 | Target functionality, not implemented. |
+| PREVIEW_PARTIAL | 25 | Partial implementation exists; feature acceptance and native verification pending. |
+| PLANNED | 57 | Target functionality, not implemented. |
 | LOCAL_SUBSTITUTE | 4 | Offline equivalent or standard-format adaptation, not literal proprietary/cloud parity. |
 | EXCLUDED | 3 | Intentionally excluded given local-only or independent-product scope. |
 
@@ -25,11 +25,11 @@ No capability is certified for production in this preview.
 | ID | Capability | Phase | Status | Platform | Ref | Acceptance |
 |---|---|---|---|---|---|---|
 | CAP-01 | Primary-display screenshot | P0 | STARTER_UNVERIFIED | macOS, Windows, Linux X11 | S1,T2 | User starts capture, preview matches physical pixels; permission failure visible; experimental Qt selected-display adapter only. |
-| CAP-02 | Choose display or all displays | P1 | PREVIEW_PARTIAL | All; portal selection on Wayland | S2 | Choose available display and mixed-DPI arrangement; validate resulting pixel coordinates. |
-| CAP-03 | Window / app screenshot | P1 | PLANNED | All where OS permits | S1 | Select window, resize/move it, verify source isolation or disclose occlusion limitation. |
-| CAP-04 | Drag-region selection | P1 | PLANNED | All; Wayland via portal/crop | S1 | Draw region across valid display; exact physical output bounds and cancel preserve current image. |
-| CAP-05 | Fixed-size and repeat-region capture | P1 | PLANNED | All where OS permits | S1 | Enter dimensions, snap region, repeat with same coordinates or explain topology change. |
-| CAP-06 | Delayed capture/countdown | P1 | PREVIEW_PARTIAL | All | S1 | Configured delay observed; cancel countdown produces no image. |
+| CAP-02 | Choose display or all displays | P1 | PREVIEW_PARTIAL | All; portal selection on Wayland | S2 | Choose one display or logical all-display composite. Verify mixed DPI, negative origins, transparent gaps and overlap rejection on hardware. |
+| CAP-03 | Window / app screenshot | P1 | PREVIEW_PARTIAL | All where OS permits | S1 | Experimental Qt selected-window snapshot with explicit source, timeout and cancel; verify isolation and backend support on hardware. |
+| CAP-04 | Drag-region selection | P1 | PREVIEW_PARTIAL | All; Wayland via portal/crop | S1 | Drag region on frozen selected-display screenshot; exact physical pixels and cancellation preserving document. Live global overlay pending. |
+| CAP-05 | Fixed-size and repeat-region capture | P1 | PREVIEW_PARTIAL | All where OS permits | S1 | Enter numeric X/Y/width/height; repeat same region in current session only; reject changed display geometry, scale or frame size. |
+| CAP-06 | Delayed capture/countdown | P1 | PREVIEW_PARTIAL | All | S1 | Verify cancellable countdown and delay; canceled capture preserves previous image. |
 | CAP-07 | Menu and transient UI capture | P1 | PLANNED | OS-dependent | S1 | Capture popup/dropdown while visibly open; distinguish unsupported compositor. |
 | CAP-08 | Object selection (Windows reference) | P1 | PLANNED | Windows; equivalent crop elsewhere | S1 | Select accessible visible UI element; report inaccessible/protected target. |
 | CAP-09 | Multiple selected areas in one capture | P1 | PLANNED | All where OS permits | S1 | Select disjoint regions, preview composition, preserve exact regions. |
@@ -43,7 +43,7 @@ No capability is certified for production in this preview.
 | CAP-17 | Horizontal and two-axis scrolling capture | P3 | PLANNED | All where scroll/selection permitted | S1 | Capture wide grid; verify alignment in both axes and exact content coverage. |
 | CAP-18 | Guided manual scroll mode and stitch corrections | P3 | PREVIEW_PARTIAL | All; fallback when automation unavailable | S1,S2 | Append equal-width image files using unique exact overlap; ambiguous/dynamic data rejected. Interactive scrolling and seam controls remain planned. |
 | CAP-19 | Automatic step capture | P3 | PLANNED | All where input consent permits | S1,S2 | Start/stop explicitly, capture visible steps and click coordinates without typed input logging. |
-| CAP-20 | Screen permission and capability feedback | P1 | PLANNED | All | T2,T3,T4,T5 | Deny/revoke permission or use unsupported source; explain unavailable state and preserve prior document. |
+| CAP-20 | Screen permission and capability feedback | P1 | PREVIEW_PARTIAL | All | T2,T3,T4,T5 | macOS CoreGraphics permission request and preflight; backend failures surfaced, Wayland disabled. Device permission revoke/grant acceptance pending. |
 
 ### Editor
 
@@ -106,12 +106,12 @@ No capability is certified for production in this preview.
 
 | ID | Capability | Phase | Status | Platform | Ref | Acceptance |
 |---|---|---|---|---|---|---|
-| LIB-01 | Persistent local capture and recording catalog | P6 | PLANNED | All | S1 | Create captures, relaunch, thumbnails and metadata present locally. |
-| LIB-02 | Search title/date/app/source/metadata | P6 | PLANNED | All | S1 | Search known fixture; exact expected matching results. |
+| LIB-01 | Persistent local capture and recording catalog | P6 | PREVIEW_PARTIAL | All | S1 | Explicit flattened PNG snapshot save and SQLite persistence; reopen after restart. Recording catalog and thumbnails pending. |
+| LIB-02 | Search title/date/app/source/metadata | P6 | PREVIEW_PARTIAL | All | S1 | Case-insensitive local title, tags and UTC date search; source app and OCR index pending. |
 | LIB-03 | OCR full-text search | P6 | PLANNED | All | S1,S3 | Local index recognizes known words; disable/clear OCR index on request. |
-| LIB-04 | Sort, filter and group | P6 | PLANNED | All | S1 | Filter by type/date/app and combine criteria; no unintended files. |
-| LIB-05 | Tags, favorites and collections | P6 | PLANNED | All | S1 | Assign/remove tags, favorites and collections; persist after restart. |
-| LIB-06 | Trash, purge, storage limits and backup | P6 | PLANNED | All | LOCAL | Delete/restore/purge test captures; verify backup and restore to new library; disclose backup caveat. |
+| LIB-04 | Sort, filter and group | P6 | PREVIEW_PARTIAL | All | S1 | Newest-first list with favorites and trash filters; grouping and additional sorting criteria pending. |
+| LIB-05 | Tags, favorites and collections | P6 | PREVIEW_PARTIAL | All | S1 | Edit tags/title and toggle favorite; persist after restart. Named collections pending. |
+| LIB-06 | Trash, purge, storage limits and backup | P6 | PREVIEW_PARTIAL | All | LOCAL | Reversible trash and restore, bounded image size and search result count. Purge, total storage quota, backup and crash reconciliation pending. |
 | LIB-07 | Cross-platform editable interchange | P6 | PLANNED | All | S1 | Open same independently designed project across macOS, Windows and Linux, verify layer geometry. |
 
 ### Export

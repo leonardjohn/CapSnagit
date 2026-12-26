@@ -1,4 +1,4 @@
-# CapSnagit v0.1.0-preview — local acceptance guide
+# CapSnagit v0.2.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Private GitHub Actions artifacts expire; the repository owner can access them from Actions. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -24,5 +24,12 @@ Use synthetic data only. Record OS/version/architecture, git commit, exact artif
 8. Close or replace unexported workspace; confirm no silent replacement. On Wayland, display capture/recording are disabled; verify local image editing still works.
 9. Inspect no app-generated network traffic using your normal local tooling; this is planned security acceptance, not validated by source alone.
 
+## New capture and library cases
+
+10. Capture selected region by drag and numeric X/Y/width/height, confirm exact pixels on Retina and standard displays. Cancel picker and countdown; old workspace remains. Repeat region in session; disconnect/change DPI and verify rejection.
+11. Capture all displays with negative origins, gaps and mixed DPI; verify logical-scale composite; reject mirrored or overlapping geometry. Cancel all-display confirmation.
+12. Select distinct window with recognizable synthetic content; verify isolated window frame with no unrelated display pixels. Close selected window, deny permission or cancel; ensure previous workspace remains. Some Qt backend/OS combinations do not support window capture.
+13. Explicitly save flattened image in local library; reopen after app restart. Search title/tags/date, favorite, rename, trash and restore. Confirm no auto-save and no original history in stored snapshot. Inspect displayed local library path.
+
 ## Outstanding release gates
-Full native capture adapters for window/region and Wayland, editable layers/project files, more tools, reliable automatic scrolling, intelligent redaction/OCR edits, recording audio/webcam/video editing, persistent searchable library, guide templates, automation and signed production packages. See full feature matrix. No claim of full parity until every required item has passed or the user has approved an explicit exception.
+Full native capture adapters for window/region and Wayland, editable layers/project files, more tools, reliable automatic scrolling, intelligent redaction/OCR edits, recording audio/webcam/video editing, library thumbnails, backup, purge and editable project files, guide templates, automation and signed production packages. See full feature matrix. No claim of full parity until every required item has passed or the user has approved an explicit exception.

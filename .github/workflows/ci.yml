@@ -84,8 +84,9 @@ jobs:
           test "$archs" = "${TARGET#macos-}"
           macdeployqt stage/CapSnagit.app -verbose=1
           test -d stage/CapSnagit.app/Contents/Frameworks
+          test -n "$(find stage/CapSnagit.app/Contents -name libqsqlite.dylib -print -quit)"
           cp LICENSE LICENSE-NOTICE.md docs/RELEASE-ACCEPTANCE.md stage/
-          ditto -c -k --sequesterRsrc --keepParent stage "dist/CapSnagit-0.1.0-preview-$TARGET.zip"
+          ditto -c -k --sequesterRsrc --keepParent stage "dist/CapSnagit-0.2.0-preview-$TARGET.zip"
           (cd dist && shasum -a 256 *.zip > SHA256SUMS.txt)
       - name: Package Windows portable app
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
@@ -97,16 +98,17 @@ jobs:
           windeployqt --release --compiler-runtime --dir stage stage/CapSnagit.exe
           if ($LASTEXITCODE -ne 0) { throw 'windeployqt failed' }
           if (!(Test-Path stage/platforms/qwindows.dll)) { throw 'Missing Qt Windows platform plugin' }
+          if (!(Test-Path stage/sqldrivers/qsqlite.dll)) { throw 'Missing Qt SQLite plugin' }
           Copy-Item LICENSE,LICENSE-NOTICE.md,docs/RELEASE-ACCEPTANCE.md stage/
-          Compress-Archive -Path stage/* -DestinationPath dist/CapSnagit-0.1.0-preview-windows-x64.zip
-          $file=Get-Item dist/CapSnagit-0.1.0-preview-windows-x64.zip
+          Compress-Archive -Path stage/* -DestinationPath dist/CapSnagit-0.2.0-preview-windows-x64.zip
+          $file=Get-Item dist/CapSnagit-0.2.0-preview-windows-x64.zip
           $hash=(Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $($file.Name)" | Set-Content -Encoding ascii dist/SHA256SUMS.txt
       - name: Upload private acceptance package
         if: runner.os != 'Linux' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: CapSnagit-0.1.0-preview-${{ matrix.target }}
+          name: CapSnagit-0.2.0-preview-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
           retention-days: 30
