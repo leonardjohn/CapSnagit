@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(CapSnagit VERSION 0.4.0 LANGUAGES CXX)
+project(CapSnagit VERSION 0.5.0 LANGUAGES CXX)
 option(CAPSNAGIT_BUILD_RECORDING "Build experimental Qt Multimedia display recording" ON)
 option(CAPSNAGIT_BUILD_GUI "Build the Qt desktop application and image codec tests" ON)
 option(CAPSNAGIT_REQUIRE_XCB_HOTKEYS "Require XCB global shortcut backend on Linux" OFF)

@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.4.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.5.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -46,12 +46,12 @@ There are no remote services within this architecture. OS clipboard/sync policie
 | Desktop UI (starter) | User commands, preview, status, file dialogs | Core, Qt Widgets |
 | Image document (preview) | Immutable original, derived bitmap, 100 ordered objects, bounded session history, local project I/O, PNG export | Core, Qt Gui |
 | Capture service | Requests, source discovery, permissions, session lifetime, named presets and opt-in native shortcut dispatch | Core, Qt, Win32/Carbon/XCB |
-| Editing engine (preview) | Typed annotation layers and composite renderer; full reversible geometry command graph planned | Core + Qt image/graphics |
+| Editing engine (preview) | Ordered annotations, capped stroke paths, callouts/steps/effects, composite renderer, band cut and frame; direct transforms and full reversible geometry command graph planned | Core + Qt image/graphics |
 | Scroll/steps engine (preview) | Linear unique overlap matching, exact pixel comparison, guided region and file append down/right; step capture, dynamic alignment and automation planned | Core + Qt Gui |
 | OCR/intelligence | Recognized blocks, local segmentation/reconstruction | Tesseract candidate, Apple Vision optional; OpenCV/model runtime evaluation |
 | Media engine | Streams, clock, encoders, mux, proxy, preview | Native capture, Qt Multimedia/FFmpeg candidate following license review |
 | Catalog (preview) | Explicit PNG snapshots, title/tags/date search, favorites, reversible trash; thumbnails/OCR index/backup planned | Qt SQL / SQLite and filesystem |
-| Export | Compose, strip metadata, solid redaction, encode, batch | Renderer/media; platform codec capabilities |
+| Export (preview) | Compose, encode fresh pixels; reviewed PNG solid-cover pre-mask and final overlay; batch planned | Renderer/media; platform codec capabilities |
 
 Qt Multimedia is required by default for the experimental recording console. Tesseract is optional, separately installed and invoked only by user action. Other planned dependencies are not bundled. Choose one validated offline OCR baseline across all three OSs; optional acceleration must match output contracts and confidence semantics.
 
@@ -81,7 +81,7 @@ Source enumeration, native permissions and object lifetimes live inside the adap
 ## 6. State and data flow
 Capture session: Idle → Selecting/Permission → Countdown → Capturing → PreviewReady or Error/Cancelled → Idle. No second active capture. Recording: Idle → Preparing → Recording ↔ Paused → Finalizing → Ready/RecoverableError. No recording until indicator visible; cancellation closes device handles.
 
-Editing preview: Original pixels read-only → derived bitmap + typed ordered annotation objects → renderer composites → preview. State snapshots capture layer mutations and derived bitmap; bounded undo/redo restores them. Full reversible geometry command graph remains planned. Export creates snapshot and renders all effects; secure redaction export flattens opaque boxes, strips hidden layers, sources, textual/EXIF metadata and rejects unsafe container formats. Redacted originals are never represented as sanitized projects.
+Editing preview: Original pixels read-only → derived bitmap + typed ordered annotation objects → renderer composites → preview. State snapshots capture layer mutations and derived bitmap; bounded undo/redo restores them. Full reversible geometry command graph remains planned. Export creates a fresh flattened pixel buffer; secure PNG redaction pre-masks the base with visible solid covers, renders layers, reapplies covers last, refuses hidden privacy layers and other formats. The preview cannot infer uncovered sensitive regions or copies baked into the working image. PNG does not retain editable layers or source text metadata. Redacted originals are never represented as sanitized projects.
 
 ## 7. Storage and native document proposal
 Use Qt standard application-data locations by default, adjustable by user. Local directory structure:
@@ -96,7 +96,7 @@ library/
 ```
 Preview implements explicitly saved flattened PNG files in media/ and SQLite schema version 1 with title, tags, timestamp, dimensions, favorite and trash flags. No automatic persistence, project catalog, thumbnail index, purge, backup or quota; explicit standalone editable project files are supported. PNG uses image-document safe export; database insertion follows media creation and removes the media on insert error. A crash between media write and database insertion may leave orphan media; reconciliation remains planned. Search returns newest 1000 matches. No network sync or automatic cloud integration. Future catalog schema: captures(id, created_utc, kind, mime, width, height, media_path, project_path, source_app, title); tags(id, name); capture_tags(capture_id, tag_id); optional full-text OCR table; migrations track schema version. No raw credentials in metadata.
 
-Implemented independently designed .capsnap schema 1: fixed magic and length fields, strict JSON metadata plus original and optional derived PNG payloads. No archive extraction paths or external references; bounded metadata, layer count, encoded size and decoded pixel dimensions. Unknown schema rejected without replacing the current workspace. QSaveFile atomic commit; no project catalog/migrations or persistent undo/redo yet. See PROJECT-FORMAT.md.
+Implemented independently designed .capsnap schema 1 / schema 2 (advanced tools and bounded stroke paths): fixed magic and length fields, strict JSON metadata plus original and optional derived PNG payloads. No archive extraction paths or external references; bounded metadata, layer count, encoded size and decoded pixel dimensions. Unknown schema rejected without replacing the current workspace. QSaveFile atomic commit; no project catalog/migrations or persistent undo/redo yet. See PROJECT-FORMAT.md.
 
 ## 8. Dependencies and build
 Qt 6.5+ Core/Gui/Widgets/Sql, C++17 compiler, CMake 3.21+, Python 3.9+ for traceability validation. Native hotkeys use system User32/Carbon frameworks and optional Linux libxcb via pkg-config (required in Linux CI); no extra bundled runtime library is introduced for macOS/Windows. Reference SDK candidate 6.8.3 for reproducible trial across targets. Qt Creator/official Qt SDK, Xcode Command Line Tools (macOS), VS 2022/MSVC (Windows), GCC/Clang + CMake (Linux). Future codec/Qt distribution obligations, license compatibility, signing identity and OS availability must be reviewed prior to release. Pin reviewed dependencies and CI action commits in release workflow; starter workflow uses version tags and is not a supply-chain certification.
@@ -118,5 +118,5 @@ Native macOS bundle (.app then DMG, separate Intel and ARM or universal after te
 - Intel macOS and Qt SDK/OS compatibility must be validated on user device; test both architectures.
 - Pixel stitching on dynamic pages and object manipulation are advanced computer vision tasks; confidence-based UI and benchmark corpus required.
 - Video/A/V synchronization, codec licenses and GPU acceleration need native test labs.
-- Data deletion/redaction guarantees need security validation. Current PNG export is ordinary output, NOT certified redaction.
+- Data deletion/redaction guarantees need security validation. Separate reviewed redacted PNG pre-masks solid covers before sampling effects, refuses hidden privacy layers, and reapplies covers last. This is not certified; missed areas and earlier baked duplicates require visual review. Ordinary outputs and projects are not secure-redaction substitutes.
 - Brand name was selected by user; public distribution requires naming/trademark review.

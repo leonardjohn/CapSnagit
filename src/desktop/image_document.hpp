@@ -16,6 +16,9 @@ public:
     bool updateAnnotation(int index,Annotation annotation,QString& error);
     bool removeAnnotation(int index,QString& error);
     bool moveAnnotation(int index,int destination,QString& error);
+    bool renumberSteps(QString& error);
+    QImage secureRedactionImage(QString& error) const;
+    bool exportSecurePng(const QString& path,bool allowReplace,QString& error) const;
     bool openProject(const QString& path,QString& error);
     bool saveProject(const QString& path,bool allowReplace,QString& error) const;
     bool undo();

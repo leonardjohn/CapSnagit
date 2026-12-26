@@ -1,6 +1,6 @@
-# CapSnagit editable project format — schema 1
+# CapSnagit editable project format — schemas 1 and 2
 
-Introduced in v0.3.0-preview. Independently designed, private local document format, filename extension **.capsnap**. It is not SNAG/SNAGX and does not import proprietary formats. No ZIP dependency, extraction paths, external references, executable macros, user tracking or network access. Not a sanitized sharing format.
+Schema 1 introduced in v0.3.0-preview, schema 2 in v0.5.0-preview (same binary framing). Independently designed, private local document format, filename extension **.capsnap**. It is not SNAG/SNAGX and does not import proprietary formats. No ZIP dependency, extraction paths, external references, executable macros, user tracking or network access. Not a sanitized sharing format.
 
 ## Binary framing
 
@@ -20,24 +20,26 @@ File length must exactly equal the sum; trailing chunks and unsupported schemas 
 
 ## Manifest
 
-Exactly two top-level keys: integer `schema` (currently 1), and array `layers` (at most 100 objects). Layers are drawn bottom to top, in working-bitmap physical pixel coordinates. Example:
+Exactly two top-level keys: integer `schema` (1 or 2), and array `layers` (at most 100 objects). Layers are drawn bottom to top, in working-bitmap physical pixel coordinates. Example:
 ```json
 {"schema":1,"layers":[{"tool":"arrow","x1":12,"y1":15,"x2":100,"y2":80,"width":4,"color":"#fff05443","text":"","visible":true}]}
 ```
 
-Every layer has exactly nine fields, with valid types and bounded values:
+Schema 1 layers have exactly nine fields, with valid types and bounded values:
 - Tool identifier: arrow, rectangle, ellipse, line, highlight, text, pixelate, solid-cover.
 - Integer x1/y1 and x2/y2 must be within the working image. Identical endpoints allowed for text only.
 - Integer width 1–128 (specific effects may ignore it); alpha/R/G/B color as eight hex digits prefixed by # (solid-cover always black; highlight uses fixed alpha).
 - Text: nonempty for text tool, at most 2048 UTF-16 units; empty for other tools. Rendering uses system font availability; cross-host text rasterization may vary.
 - Visible: JSON boolean. Invisible layers are retained but omitted from rendered image.
 
+Schema 2 extends the allowed tools with pen, marker, callout, step, spotlight, magnify, blur, filled-rectangle and filled-ellipse. Every schema 2 layer has ten fields: the existing nine and `points` (an array of objects, each exactly integer `x`, `y`). Pen/marker require 2–512 in-bounds points with at least two distinct points, endpoints matching x1/y1, x2/y2; other tools require empty array. Identical endpoints permitted for looped pen paths and numbered steps. Callouts require nonblank text and distinct position/target; step marker text is a canonical decimal string 1–999, identical endpoints. Other field rules and 1 MiB manifest limit remain. Writer uses schema 1 for legacy-only layers, otherwise 2. Older readers reject schema 2. Unknown/mismatched schemas and invalid paths fail closed.
+
 Original/base PNG payloads represent decoded image pixels, not original file encoding or exact external metadata. PNG encoder/decoder behavior for unusual color profiles and bit depths still needs device testing.
 
 ## Safety and workflow
 
-Write via QSaveFile with direct-write fallback disabled, explicit replace authorization, reject symbolic-link destinations. The file is local only and not encrypted. Existing-file detection does not guarantee a cross-process atomic no-clobber handshake. Reader validates structure, lengths, schema and layer fields, decodes and renders staged data before replacing the workspace. No automatic save, project migrations, authentication or cryptographic integrity signatures. Unknown versions fail closed. Session undo/redo is not persisted.
+Write via QSaveFile with direct-write fallback disabled, explicit replace authorization, reject symbolic-link destinations. The file is local only and not encrypted. Existing-file detection does not guarantee a cross-process atomic no-clobber handshake. Reader validates structure, lengths, schema and layer fields, decodes and renders staged data before replacing the workspace. No automatic save, external-reference migration, authentication or cryptographic integrity signatures. Unknown versions fail closed. Session undo/redo is not persisted.
 
-Drawing annotations preserves immutable original and working pixels. Crop/resize/rotate/stitch explicitly bake visible annotations into a derived bitmap; hidden objects are omitted; undo can restore editable layers within the bounded session history. The original remains available via Restore original. Future typed reversible geometric transformations are planned.
+Drawing annotations preserves immutable original and working pixels. Crop/cut-out/frame/resize/rotate/stitch explicitly bake visible annotations into a derived bitmap; hidden objects are omitted; undo can restore editable layers within the bounded session history. The original remains available via Restore original. Future typed reversible geometric transformations are planned.
 
-A .capsnap file contains sensitive original pixels and hidden layers even when visible covers have been applied. Use only for private editing. Flattened output and the library are separate from the project; hiding a cover exposes pixels in flattened output. Ordinary flattened export is not a certified secure redaction workflow.
+A .capsnap file contains sensitive original pixels and hidden layers even when visible covers have been applied. Use only for private editing. Flattened output and the library are separate from the project; hiding a cover exposes pixels in flattened output. Ordinary flattened export is not secure redaction. Separate reviewed PNG masks solid-covered pixels before sampling and again last, refuses hidden privacy layers and encodes fresh pixels only. User must review missed content and copies baked into the base; no certification or encryption claimed.

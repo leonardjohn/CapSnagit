@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0-preview — advanced editing and reviewed redaction
+- Editable pen and translucent marker strokes, callouts, step markers and one-command reindex, filled shapes, spotlight, 2× lens and soft blur.
+- Exact row/column band cut-out and bounded frame/shadow derivatives with layer-bake confirmation and undo.
+- Schema 2 path/advanced-layer support; legacy-only projects keep schema 1. Strict bounded validation and backward-compatible reader.
+- Separate reviewed solid-cover PNG, pre-mask before sampling effects and final opaque covers, refusal of hidden privacy effects, fresh pixels without source textual metadata. Not certified.
+- Synthetic advanced edit, schema, image/alpha and redaction leakage/metadata tests; CI source package validation.
+
 ## 0.4.0-preview — capture workflow
 - Corrected GCC X11 keysym preprocessing-token build failure; detach at the exact trigger commit in CI after history fetch, with object and revision guards.
 - Added up to 16 named validated local JSON capture presets, source mode, fixed pixel coordinates, delay, explicit output prompts and configurable F1–F11 shortcut.

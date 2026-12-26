@@ -1,4 +1,7 @@
 #include "desktop/canvas.hpp"
+#include "desktop/edit_operations.hpp"
+#include <QPolygonF>
+#include <utility>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPalette>
@@ -10,7 +13,13 @@ Canvas::Canvas(QWidget* parent):QWidget(parent) {
     setAccessibleName(tr("Image editing canvas"));
     setCursor(Qt::CrossCursor);
 }
-void Canvas::setImage(const QImage& image) { image_=image; dragging_=false; selection_=QRect{}; update(); }
+void Canvas::setImage(const QImage& image) { image_=image; dragging_=false; strokePoints_.clear(); selection_=QRect{}; update(); }
+void Canvas::setStrokeMode(bool active){strokeMode_=active;dragging_=false;strokePoints_.clear();update();}
+void Canvas::appendStrokePoint(QPoint point){
+    if(strokePoints_.size()>maxStrokePoints)return;
+    const auto p=imagePoint(point);
+    if(strokePoints_.empty()||strokePoints_.back()!=p)strokePoints_.push_back(p);
+}
 void Canvas::setSelectionRectangle(const QRect& region){selection_=region;update();}
 QRect Canvas::displayRect() const {
     if (image_.isNull()) return {};
@@ -43,7 +52,12 @@ void Canvas::paintEvent(QPaintEvent*) {
             double(selection_.height())*d.height()/image_.height());
         p.setPen(QPen(QColor("#1597c5"),2,Qt::DashLine));p.setBrush(Qt::NoBrush);p.drawRect(selected);
     }
-    if (dragging_) {
+    if(dragging_&&strokeMode_){
+        p.setPen(QPen(QColor("#1597c5"),2,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+        QPolygonF path;path.reserve(int(strokePoints_.size()));
+        for(const auto point:strokePoints_)path.append(QPointF(d.x()+double(point.x())*d.width()/image_.width(),d.y()+double(point.y())*d.height()/image_.height()));
+        p.drawPolyline(path);
+    }else if (dragging_) {
         p.setPen(QPen(QColor("#1597c5"),2,Qt::DashLine));
         p.setBrush(Qt::NoBrush);
         p.drawRect(QRect(from_,to_).normalized().intersected(d));
@@ -51,16 +65,18 @@ void Canvas::paintEvent(QPaintEvent*) {
     }
 }
 void Canvas::mousePressEvent(QMouseEvent* e) {
-    if (e->button()!=Qt::LeftButton || !onSelection || !displayRect().contains(e->position().toPoint())) return;
-    dragging_=true; from_=to_=e->position().toPoint(); update();
+    if (e->button()!=Qt::LeftButton || (strokeMode_?!onStroke:!onSelection) || !displayRect().contains(e->position().toPoint())) return;
+    dragging_=true; from_=to_=e->position().toPoint();
+    strokePoints_.clear();if(strokeMode_)appendStrokePoint(from_);update();
 }
 void Canvas::mouseMoveEvent(QMouseEvent* e) {
     if (!dragging_) return;
-    to_=e->position().toPoint(); update();
+    to_=e->position().toPoint();if(strokeMode_)appendStrokePoint(to_);update();
 }
 void Canvas::mouseReleaseEvent(QMouseEvent* e) {
     if (!dragging_ || e->button()!=Qt::LeftButton) return;
     dragging_=false; to_=e->position().toPoint(); update();
-    if (onSelection) onSelection(imagePoint(from_),imagePoint(to_));
+    if(strokeMode_&&onStroke){appendStrokePoint(to_);auto points=std::move(strokePoints_);strokePoints_.clear();onStroke(std::move(points));}
+    else if (onSelection) onSelection(imagePoint(from_),imagePoint(to_));
 }
 }

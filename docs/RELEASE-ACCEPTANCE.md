@@ -1,4 +1,4 @@
-# CapSnagit v0.4.0-preview — local acceptance guide
+# CapSnagit v0.5.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Private GitHub Actions artifacts expire; the repository owner can access them from Actions. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -44,5 +44,12 @@ Use synthetic data only. Record OS/version/architecture, git commit, exact artif
 19. Native hotkeys: assign and enable F-key presets per session; verify Command+Shift on both Macs, Ctrl+Shift on Windows and X11. Confirm dialog appears from another app; cancel preserves workspace; test native conflict, disabled key, held key, editing presets, shutdown cleanup, Wayland refusal. Do not use private content.
 20. Capture known static image region and append live down/right with overlap; verify complete exact geometry, confirm no change after ambiguous/failing append, disconnect or scale change, cancellation, wrong axis and repeat/full frame. Confirm no capture beyond explicit commands. Automatic scrolling, two-axis grid and dynamic seams are not yet implemented.
 
+## Advanced editor and redaction cases
+
+21. Select Pen or Marker, draw short curved paths, edit start coordinates to translate entire path, adjust width/color and visibility, reorder and undo. Try a very long stroke and verify the 512-point limit is explained. Save/reopen a schema 2 .capsnap; separately open legacy schema 1.
+22. Add callout by dragging from box to target, numbered step by click, fill shapes, spotlight, magnify and soft blur. Edit properties; reorder and renumber steps then undo once. Inspect text clipping on small canvases. Objects stay editable; direct handles not yet provided.
+23. Cut a full-width row band or full-height column band (whole dimension must be refused); add border and shadow. Inspect exact preserved pixels, cancel layer bake, then approve and undo.
+24. On synthetic image with colored sensitive fixture and magnified duplicate, add solid covers. Choose File > Export secure redacted PNG. Hidden privacy effects or missing solid covers must block export; preview masks before sampling and last. Inspect saved pixels and metadata; original .capsnap remains separate. Review all pixels for uncovered or previously baked duplicates.
+
 ## Outstanding release gates
-Full native capture adapters for window/region and Wayland, direct object selection and advanced editable transforms, more tools, reliable automatic scrolling, intelligent redaction/OCR edits, recording audio/webcam/video editing, library thumbnails, backup, purge and project catalog, guide templates, automation and signed production packages. See full feature matrix. No claim of full parity until every required item has passed or the user has approved an explicit exception.
+Full native capture adapters for window/region and Wayland, direct object selection and advanced editable transforms, remaining stamps, themes, advanced alignment/zoom, reliable automatic scrolling, intelligent detection/OCR edits, recording audio/webcam/video editing, library thumbnails, backup, purge and project catalog, guide templates, automation and signed production packages. See full feature matrix. No claim of full parity until every required item has passed or the user has approved an explicit exception.

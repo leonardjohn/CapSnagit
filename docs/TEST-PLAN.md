@@ -11,9 +11,9 @@
 | Capture geometry (automated) | P1 | Exact bounded crop; logical composition with negative origins, gaps, scale and overlap rejection |
 | Local catalog (automated) | P6 | QSQLITE persistence, image roundtrip, search, tags/favorite, reversible trash and invalid ID rejection |
 | Live capture | P1 | Source selection, permission grant/deny/revoke, negative origins, mixed DPI, multi-monitor, hot-plug, protected content handling |
-| Editing | P2 | Layer creation, geometry/color/text edits, order, hide/delete, undo/redo, restore original and raster bake; live accessibility and direct manipulation remain pending |
-| Editable project | P2 | Same-host project roundtrip, original/base pixels, layer order/visibility, text, no-overwrite, malformed framing/schema/tool, preserve workspace, derived image restore |
-| Scrolling/OCR/redaction | P3 | Linear overlap compared to reference oracle, exact vertical/horizontal pixels and alpha, ambiguous/full-repeat/mismatched rejection; live guides, OCR and secure-redaction acceptance remain pending |
+| Editing | P2 | Layer creation, bounded pen paths, callouts/steps/filled shapes/spotlight/soft blur, exact cut-out/frame pixels, edit/translate, order, hide/delete, undo/redo, restore original and raster bake; live accessibility and direct manipulation remain pending |
+| Editable project | P2 | Schema 1 legacy and schema 2 advanced roundtrip, bounded paths, original/base pixels, layer order/visibility, text, no-overwrite, malformed framing/schema/tool, preserve workspace, derived image restore |
+| Scrolling/OCR/redaction | P3 | Linear overlap compared to reference oracle, exact vertical/horizontal pixels and alpha, ambiguous/full-repeat/mismatched rejection; reviewed PNG requires visible solid covers, refuses hidden privacy, masks before magnify and again last, no source text metadata; live guides, OCR and security acceptance pending |
 | Recording | P4 | 30-min A/V sync, frame drops, permission, disk full, stop, pause, webcam, MP4/GIF validation |
 | Intelligent editing | P5 | Local-only operation, deterministic fixture corpus, opt-in semantics, editable results |
 | Library | P6 | Search, migration, crash recovery, export, backup/restore, traversal tests |
@@ -34,6 +34,6 @@
 6. On Wayland capture button disabled with explanation; local import/copy/export remains usable.
 7. Close app; no image project automatically persisted by CapSnagit (explicit flattened library saves persist). Any system clipboard content remains subject to OS behavior.
 
-Additional live tests are listed in RELEASE-ACCEPTANCE.md (cases 10–20).
+Additional live tests are listed in RELEASE-ACCEPTANCE.md (cases 10–24).
 
 A test is PASS only when observed. Record OS, architecture, SDK/tool versions, command, fixture, result and exact revision. Report SKIP/NOT RUN separately. CI matrix builds are not live acceptance. Never capture private customer or credential data in test evidence.

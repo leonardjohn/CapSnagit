@@ -41,6 +41,10 @@ private:
     void runPreset(CapturePreset preset,bool fromGlobal);
     void setHotkeys(bool active);
     void exportImage();
+    void exportSecurePng();
+    void applyStroke(std::vector<QPoint> points);
+    void addFrame();
+    void renumberSteps();
     void copyImage();
     void applySelection(QPoint from,QPoint to);
     void rotate();
@@ -63,6 +67,9 @@ private:
     QAction* undo_ = nullptr;
     QAction* redo_ = nullptr;
     QAction* rotate_ = nullptr;
+    QAction* frame_=nullptr;
+    QAction* renumber_=nullptr;
+    QAction* secureExport_=nullptr;
     QAction* resize_ = nullptr;
     QAction* restore_ = nullptr;
     QAction* append_ = nullptr;

@@ -159,7 +159,7 @@ int main(int argc, char** argv) {
     reject(bytes.chopped(5),"truncated project rejected");
     reject(bytes+QByteArray("extra"),"trailing data rejected");
     auto badLength=bytes;badLength[8]=char(255);reject(badLength,"excessive manifest length rejected");
-    auto badSchema=bytes;check(badSchema.contains(R"("schema":1)"),"schema fixture found");badSchema.replace(R"("schema":1)",R"("schema":2)");reject(badSchema,"unsupported schema rejected");
+    auto badSchema=bytes;check(badSchema.contains(R"("schema":1)"),"schema fixture found");badSchema.replace(R"("schema":1)",R"("schema":3)");reject(badSchema,"unsupported schema rejected");
     auto badTool=bytes;check(badTool.contains("highlight"),"tool fixture found");badTool.replace("highlight","invalidxx");reject(badTool,"unknown annotation type rejected");
     check(layered.saveProject(projectPath,true,error),"authorized project replacement");
 
@@ -212,4 +212,91 @@ int main(int argc, char** argv) {
     malformedPreset.write(R"({"schema":2,"presets":[]})");malformedPreset.close();
     check(!loadPresets(presetPath,reopenedPresets,error)&&reopenedPresets.size()==3,"unknown settings schema preserves prior model");
     check(savePresets(presetPath,{},error)&&loadPresets(presetPath,reopenedPresets,error)&&reopenedPresets.empty(),"explicitly empty preset list persists");
+    // Advanced layers and schema 2. All imagery and metadata are synthetic.
+    QImage sheet(120,100,QImage::Format_ARGB32);sheet.fill(Qt::white);
+    ImageDocument advanced;check(advanced.setImage(sheet,error),"advanced annotation fixture");
+    Annotation pen{EditTool::Pen,QPoint(10,10),QPoint(60,20),Qt::blue,4,{},true,{QPoint(10,10),QPoint(30,30),QPoint(60,20)}};
+    check(advanced.addAnnotation(pen,error)&&advanced.image().pixelColor(30,30)==QColor(Qt::blue),"freehand stroke renders through internal vertex");
+    check(advanced.original()==sheet,"freehand preserves immutable original");
+    auto invalidStroke=pen;invalidStroke.points[1]=QPoint(-1,20);
+    check(!advanced.addAnnotation(invalidStroke,error)&&advanced.annotations().size()==1,"out of bounds path rejected");
+    invalidStroke=pen;invalidStroke.points.assign(maxStrokePoints+1,QPoint(10,10));invalidStroke.points.back()=pen.to;
+    check(!advanced.addAnnotation(invalidStroke,error),"overlong path refused");
+    invalidStroke=pen;invalidStroke.points.back()=QPoint(61,20);
+    check(!advanced.addAnnotation(invalidStroke,error),"path endpoint mismatch refused");
+    auto marker=pen;marker.tool=EditTool::Marker;marker.color=Qt::red;
+    check(advanced.addAnnotation(marker,error),"marker layer renders translucent stroke");
+    Annotation callout{EditTool::Callout,QPoint(12,35),QPoint(100,70),Qt::blue,3,QStringLiteral("Fixture label"),true};
+    check(advanced.addAnnotation(callout,error),"editable callout rendered");
+    Annotation stepA{EditTool::Step,QPoint(20,85),QPoint(20,85),Qt::blue,3,QStringLiteral("9"),true};
+    auto stepB=stepA;stepB.from=stepB.to=QPoint(90,85);stepB.text=QStringLiteral("7");
+    check(advanced.addAnnotation(stepA,error)&&advanced.addAnnotation(stepB,error),"step markers rendered");
+    check(advanced.moveAnnotation(3,4,error)&&advanced.renumberSteps(error)&&advanced.annotations()[3].text=="1"&&advanced.annotations()[4].text=="2","renumber steps in layer order");
+    check(advanced.undo()&&advanced.annotations()[3].text=="7"&&advanced.annotations()[4].text=="9","renumber is one undo operation");
+    check(advanced.redo(),"renumber redo");
+    stepA.text="0";check(!advanced.addAnnotation(stepA,error),"invalid step marker rejected");
+    const auto newProject=dir.filePath(QStringLiteral("advanced.capsnap"));
+    check(advanced.saveProject(newProject,false,error),"schema 2 project saved");
+    ImageDocument advancedReopen;
+    check(advancedReopen.openProject(newProject,error)&&advancedReopen.annotations()[0].points==pen.points&&
+          advancedReopen.annotations()[2].text==callout.text,"advanced layer data roundtrip");
+    check(advancedReopen.image().convertToFormat(QImage::Format_ARGB32)==advanced.image().convertToFormat(QImage::Format_ARGB32),"advanced composite same-host roundtrip");
+    QFile newFile(newProject);check(newFile.open(QIODevice::ReadOnly),"read schema2 fixture");const auto newBytes=newFile.readAll();newFile.close();
+    check(newBytes.contains(R"("schema":2)")&&newBytes.contains(R"("points":)"),"schema2 encodes bounded paths");
+    auto brokenPath=newBytes;check(brokenPath.contains(R"("schema":2)"),"schema field found");
+    brokenPath.replace(R"("schema":2)",R"("schema":1)");
+    QFile mismatch(dir.filePath(QStringLiteral("schema-mismatch.capsnap")));
+    check(mismatch.open(QIODevice::WriteOnly),"write schema mismatch fixture");mismatch.write(brokenPath);mismatch.close();
+    check(!advancedReopen.openProject(mismatch.fileName(),error)&&advancedReopen.annotations()[0].points==pen.points,"schema 1 refuses advanced objects and preserves document");
+    auto invalidMoved=pen;for(auto& point:invalidMoved.points)point+=QPoint(2,3);invalidMoved.from=invalidMoved.points.front();invalidMoved.to=invalidMoved.points.back();
+    check(advanced.updateAnnotation(0,invalidMoved,error)&&advanced.annotations()[0].from==QPoint(12,13),"stroke translation editable");
+    check(advanced.undo()&&advanced.annotations()[0].points==pen.points,"stroke translation undo");
+
+    ImageDocument effects;check(effects.setImage(sheet,error),"effect fixture");
+    Annotation focus{EditTool::Spotlight,QPoint(30,30),QPoint(70,70),Qt::red,12,{},true};
+    check(effects.addAnnotation(focus,error)&&effects.image().pixelColor(40,40)==QColor(Qt::white)&&effects.image().pixelColor(4,4).red()<255,"spotlight leaves interior unchanged and dims outside");
+    Annotation filled{EditTool::FilledRectangle,QPoint(10,10),QPoint(25,25),Qt::green,4,{},true};
+    check(effects.addAnnotation(filled,error)&&effects.image().pixelColor(15,15)==QColor(Qt::green),"filled rectangle is editable");
+    filled.tool=EditTool::FilledEllipse;filled.from=QPoint(75,35);filled.to=QPoint(110,65);
+    check(effects.addAnnotation(filled,error)&&effects.image().pixelColor(92,50)==QColor(Qt::green),"filled ellipse is editable");
+    ImageDocument softened;QImage checker(32,32,QImage::Format_ARGB32);
+    for(int y=0;y<32;++y)for(int x=0;x<32;++x)checker.setPixelColor(x,y,(x+y)%2?Qt::black:Qt::white);
+    check(softened.setImage(checker,error),"blur fixture");
+    Annotation blur{EditTool::Blur,QPoint(4,4),QPoint(27,27),Qt::black,4,{},true};
+    check(softened.addAnnotation(blur,error)&&softened.image().pixelColor(12,12)!=checker.pixelColor(12,12)&&softened.image().pixelColor(0,0)==checker.pixelColor(0,0),"soft blur changes only selected region");
+    auto rowCut=editImage(wide,EditTool::CutRows,QPoint(0,5),QPoint(10,9),Qt::red,1);
+    auto colCut=editImage(wide,EditTool::CutColumns,QPoint(5,0),QPoint(9,10),Qt::red,1);
+    check(rowCut.size()==QSize(96,35)&&rowCut.pixel(3,4)==wide.pixel(3,4)&&rowCut.pixel(3,5)==wide.pixel(3,10),"cut rows preserves exact alpha and joins edges");
+    check(colCut.size()==QSize(91,40)&&colCut.pixel(4,3)==wide.pixel(4,3)&&colCut.pixel(5,3)==wide.pixel(10,3),"cut columns preserves exact alpha and joins edges");
+    check(editImage(wide,EditTool::CutRows,QPoint(0,0),QPoint(1,39),Qt::red,1).isNull(),"cut whole dimension rejected");
+    auto framed=addImageFrame(wide,3,4,Qt::blue,error);
+    check(framed.size()==QSize(110,54)&&framed.pixel(17,17)==wide.pixel(10,10)&&framed.pixelColor(4,4)==QColor(Qt::blue),"border shadow frame preserves source pixels");
+    check(addImageFrame(wide,-1,4,Qt::blue,error).isNull(),"invalid border refused");
+
+    // A magnifying lens before a cover can duplicate source pixels outside the cover in
+    // ordinary preview. Secure export masks the base before running that effect.
+    QImage sensitive(64,64,QImage::Format_ARGB32);sensitive.fill(Qt::white);
+    sensitive.setText(QStringLiteral("fixture-sensitive"),QStringLiteral("synthetic metadata"));
+    for(int y=18;y<=25;++y)for(int x=18;x<=25;++x)sensitive.setPixelColor(x,y,Qt::red);
+    ImageDocument privacy;check(privacy.setImage(sensitive,error),"secure export fixture");
+    check(privacy.secureRedactionImage(error).isNull(),"secure export requires solid cover");
+    Annotation lens{EditTool::Magnify,QPoint(8,8),QPoint(40,40),Qt::blue,1,{},true};
+    Annotation mask{EditTool::Redact,QPoint(18,18),QPoint(25,25),Qt::black,4,{},true};
+    check(privacy.addAnnotation(lens,error)&&privacy.addAnnotation(mask,error),"magnify and solid cover added");
+    const auto hasRed=[](const QImage& image){
+        for(int y=0;y<image.height();++y)for(int x=0;x<image.width();++x){
+            const auto c=image.pixelColor(x,y);if(c.red()>200&&c.green()<80&&c.blue()<80)return true;
+        }return false;
+    };
+    check(hasRed(privacy.image()),"ordinary render can expose enlarged earlier pixels");
+    const auto safe=privacy.secureRedactionImage(error);
+    check(!safe.isNull()&&!hasRed(safe)&&safe.pixelColor(20,20)==QColor(Qt::black),"cover applied before lens and last");
+    const auto securePath=dir.filePath(QStringLiteral("redacted.png"));
+    check(privacy.exportSecurePng(securePath,false,error)&&!privacy.exportSecurePng(securePath,false,error),"secure PNG explicit no overwrite");
+    QImage decodedSecure(securePath);
+    check(!decodedSecure.isNull()&&!decodedSecure.textKeys().contains(QStringLiteral("fixture-sensitive"))&&!hasRed(decodedSecure)&&decodedSecure.pixelColor(20,20)==QColor(Qt::black),"secure PNG reopened without source text metadata or red pixels");
+    check(privacy.original().pixelColor(20,20)==QColor(Qt::red)&&privacy.annotations().size()==2,"secure PNG does not modify private original");
+    mask.visible=false;check(privacy.updateAnnotation(1,mask,error)&&privacy.secureRedactionImage(error).isNull(),"hidden privacy layer blocks secure export");
+    check(!privacy.exportSecurePng(dir.filePath(QStringLiteral("redacted.jpg")),false,error),"secure export rejects non-PNG");
+
 }

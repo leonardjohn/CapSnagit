@@ -11,11 +11,15 @@ struct Annotation {
     int thickness=4;
     QString text;
     bool visible=true;
+    std::vector<QPoint> points; // Stroke tools only; physical coordinates.
 };
 constexpr int maxAnnotations=100;
 constexpr int maxAnnotationText=2048;
 QString annotationName(EditTool tool);
 bool parseAnnotationName(const QString& name,EditTool& tool);
+bool usesLegacyAnnotationSchema(EditTool tool);
 bool validAnnotation(const Annotation& layer,QSize canvas,QString& error);
 QImage renderAnnotations(const QImage& base,const std::vector<Annotation>& layers,QString& error);
+// Sanitizes solid-covered pixels before sampling effects, and reapplies covers last.
+QImage renderSecureRedaction(const QImage& base,const std::vector<Annotation>& layers,QString& error);
 }

@@ -12,6 +12,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <utility>
+#include <algorithm>
 namespace capsnag {
 namespace {
 constexpr qint64 maxProjectBytes=256LL*1024*1024;
@@ -48,13 +49,14 @@ bool intField(const QJsonObject& o,const QString& key,int min,int max,int& value
     if(d<min||d>max)return false;
     value=int(d);return double(value)==d;
 }
-bool decodeLayer(const QJsonValue& v,QSize canvas,Annotation& out,QString& error){
+bool decodeLayer(const QJsonValue& v,QSize canvas,int schema,Annotation& out,QString& error){
     if(!v.isObject()){error=QStringLiteral("Annotation is not an object.");return false;}
     auto o=v.toObject();int x1=0,y1=0,x2=0,y2=0,w=0;
     static const QRegularExpression colorSyntax(QStringLiteral("^#[0-9a-fA-F]{8}$"));
     const auto text=o.value(QStringLiteral("text")),color=o.value(QStringLiteral("color")),visible=o.value(QStringLiteral("visible"));
-    if(o.size()!=9||!o.value(QStringLiteral("tool")).isString()||
+    if(o.size()!=(schema==1?9:10)||!o.value(QStringLiteral("tool")).isString()||
        !parseAnnotationName(o.value(QStringLiteral("tool")).toString(),out.tool)||
+       (schema==1&&!usesLegacyAnnotationSchema(out.tool))||
        !intField(o,QStringLiteral("x1"),0,canvas.width()-1,x1)||!intField(o,QStringLiteral("y1"),0,canvas.height()-1,y1)||
        !intField(o,QStringLiteral("x2"),0,canvas.width()-1,x2)||!intField(o,QStringLiteral("y2"),0,canvas.height()-1,y2)||
        !intField(o,QStringLiteral("width"),1,128,w)||!text.isString()||!color.isString()||
@@ -63,13 +65,27 @@ bool decodeLayer(const QJsonValue& v,QSize canvas,Annotation& out,QString& error
     }
     out.from=QPoint(x1,y1);out.to=QPoint(x2,y2);out.thickness=w;
     out.text=text.toString();out.color=QColor(color.toString());out.visible=visible.toBool();
+    if(schema==2){
+        const auto points=o.value(QStringLiteral("points"));
+        if(!points.isArray()||points.toArray().size()>maxStrokePoints){error=QStringLiteral("Invalid project stroke array.");return false;}
+        for(const auto& v:points.toArray()){
+            if(!v.isObject()){error=QStringLiteral("Invalid project stroke point.");return false;}
+            const auto point=v.toObject();int x=0,y=0;
+            if(point.size()!=2||!intField(point,QStringLiteral("x"),0,canvas.width()-1,x)||
+               !intField(point,QStringLiteral("y"),0,canvas.height()-1,y)){error=QStringLiteral("Invalid project stroke coordinates.");return false;}
+            out.points.emplace_back(x,y);
+        }
+    }
     return validAnnotation(out,canvas,error);
 }
-QJsonObject encodeLayer(const Annotation& a){
-    return {{QStringLiteral("tool"),annotationName(a.tool)},{QStringLiteral("x1"),a.from.x()},
+QJsonObject encodeLayer(const Annotation& a,int schema){
+    QJsonObject object {{QStringLiteral("tool"),annotationName(a.tool)},{QStringLiteral("x1"),a.from.x()},
       {QStringLiteral("y1"),a.from.y()},{QStringLiteral("x2"),a.to.x()},{QStringLiteral("y2"),a.to.y()},
       {QStringLiteral("width"),a.thickness},{QStringLiteral("color"),a.color.name(QColor::HexArgb)},
       {QStringLiteral("text"),a.text.isNull()?QStringLiteral(""):a.text},{QStringLiteral("visible"),a.visible}};
+    if(schema==2){QJsonArray points;for(auto p:a.points)points.append(QJsonObject{{QStringLiteral("x"),p.x()},{QStringLiteral("y"),p.y()}});
+        object.insert(QStringLiteral("points"),points);}
+    return object;
 }
 }
 bool writeProjectFile(const QString& path,const ProjectData& p,bool replace,QString& error){
@@ -78,8 +94,9 @@ bool writeProjectFile(const QString& path,const ProjectData& p,bool replace,QStr
     if(p.original.isNull()||p.base.isNull()||p.layers.size()>maxAnnotations){error=QStringLiteral("Invalid or empty project.");return false;}
     const bool shared=p.original.cacheKey()==p.base.cacheKey();
     if(!validImages(p.original.size(),p.base.size(),shared,error))return false;
-    QJsonArray layers;for(const auto& a:p.layers){if(!validAnnotation(a,p.base.size(),error))return false;layers.append(encodeLayer(a));}
-    const auto manifest=QJsonDocument(QJsonObject{{QStringLiteral("schema"),1},{QStringLiteral("layers"),layers}}).toJson(QJsonDocument::Compact);
+    const int schema=std::all_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return usesLegacyAnnotationSchema(a.tool);})?1:2;
+    QJsonArray layers;for(const auto& a:p.layers){if(!validAnnotation(a,p.base.size(),error))return false;layers.append(encodeLayer(a,schema));}
+    const auto manifest=QJsonDocument(QJsonObject{{QStringLiteral("schema"),schema},{QStringLiteral("layers"),layers}}).toJson(QJsonDocument::Compact);
     if(manifest.size()>maxManifestBytes){error=QStringLiteral("Project metadata exceeds limit.");return false;}
     QByteArray original,base;
     if(!encodePng(p.original,original,error)||(!shared&&!encodePng(p.base,base,error)))return false;
@@ -118,7 +135,7 @@ bool readProjectFile(const QString& path,ProjectData& project,QString& error){
     }
     auto meta=json.object();int schema=0;
     auto layers=meta.value(QStringLiteral("layers"));
-    if(meta.size()!=2||!intField(meta,QStringLiteral("schema"),1,1,schema)||!layers.isArray()||layers.toArray().size()>maxAnnotations){
+    if(meta.size()!=2||!intField(meta,QStringLiteral("schema"),1,2,schema)||!layers.isArray()||layers.toArray().size()>maxAnnotations){
         error=QStringLiteral("Unsupported project schema or too many annotations.");return false;
     }
     QByteArray originalBytes=file.read(originalLen),baseBytes=file.read(baseLen);
@@ -135,7 +152,7 @@ bool readProjectFile(const QString& path,ProjectData& project,QString& error){
     if(!validImages(originalSize,baseSize,shared,error))return false;
     ProjectData candidate;
     for(const auto& v:layers.toArray()){
-        Annotation layer;if(!decodeLayer(v,baseSize,layer,error))return false;
+        Annotation layer;if(!decodeLayer(v,baseSize,schema,layer,error))return false;
         candidate.layers.push_back(std::move(layer));
     }
     candidate.original=originalReader.read();

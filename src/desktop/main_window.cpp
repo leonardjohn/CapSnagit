@@ -16,6 +16,8 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QColorDialog>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QCloseEvent>
 #include <QProcess>
 #include <QStandardPaths>
@@ -68,8 +70,11 @@ MainWindow::MainWindow() {
     tool_=new QComboBox; tool_->setAccessibleName(tr("Edit tool"));
     for (const auto entry: {std::pair<EditTool,const char*>{EditTool::Arrow,"Arrow"},
           {EditTool::Rectangle,"Rectangle"},{EditTool::Ellipse,"Ellipse"},{EditTool::Line,"Line"},
-          {EditTool::Highlight,"Highlight"},{EditTool::Text,"Text"},{EditTool::Pixelate,"Pixelate"},
-          {EditTool::Redact,"Solid cover"},{EditTool::Crop,"Crop"}})
+          {EditTool::FilledRectangle,"Filled rectangle"},{EditTool::FilledEllipse,"Filled ellipse"},
+          {EditTool::Pen,"Pen"},{EditTool::Marker,"Marker"},{EditTool::Highlight,"Highlight"},{EditTool::Text,"Text"},
+          {EditTool::Callout,"Text callout"},{EditTool::Step,"Numbered step"},{EditTool::Spotlight,"Spotlight"},
+          {EditTool::Magnify,"Magnify 2×"},{EditTool::Blur,"Soft blur"},{EditTool::Pixelate,"Pixelate"},
+          {EditTool::Redact,"Solid cover"},{EditTool::Crop,"Crop"},{EditTool::CutRows,"Cut out rows"},{EditTool::CutColumns,"Cut out columns"}})
         tool_->addItem(tr(entry.second),int(entry.first));
     stroke_=new QSpinBox; stroke_->setRange(1,24); stroke_->setValue(4); stroke_->setAccessibleName(tr("Stroke width"));
     auto* color=new QPushButton(tr("Color…"));
@@ -83,6 +88,7 @@ MainWindow::MainWindow() {
     auto* file=menuBar()->addMenu(tr("File"));
     file->addAction(tr("Open image…"),this,&MainWindow::importImage,QKeySequence::Open);
     file->addAction(tr("Export image…"),this,&MainWindow::exportImage,QKeySequence::SaveAs);
+    secureExport_=file->addAction(tr("Export secure redacted PNG…"),this,&MainWindow::exportSecurePng);
     openProject_=file->addAction(tr("Open editable project…"),this,&MainWindow::openProject);
     saveProject_=file->addAction(tr("Save editable project as…"),this,[this]{saveProject();},QKeySequence::Save);
     file->addSeparator();
@@ -127,6 +133,8 @@ MainWindow::MainWindow() {
     layers_=edit->addAction(tr("Manage annotation layers…"),this,&MainWindow::manageLayers);
     edit->addAction(tr("Copy image"),this,&MainWindow::copyImage,QKeySequence::Copy);
     rotate_=edit->addAction(tr("Rotate 90°"),this,&MainWindow::rotate);
+    frame_=edit->addAction(tr("Add border and shadow…"),this,&MainWindow::addFrame);
+    renumber_=edit->addAction(tr("Renumber step markers by layer order"),this,&MainWindow::renumberSteps);
     resize_=edit->addAction(tr("Resize proportionally…"),this,&MainWindow::resizeImage);
     restore_=edit->addAction(tr("Restore original"),this,[this]{
         if(!document_.annotations().empty()&&QMessageBox::question(this,tr("Restore original?"),tr("Restore original pixels and remove all current layers? Undo may recover them within the session limit."),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
@@ -135,13 +143,22 @@ MainWindow::MainWindow() {
     append_=edit->addAction(tr("Append overlapping file down…"),this,[this]{appendFrame(StitchAxis::Vertical);});
     appendRight_=edit->addAction(tr("Append overlapping file right…"),this,[this]{appendFrame(StitchAxis::Horizontal);});
     ocr_=edit->addAction(tr("Extract text (local Tesseract)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.4.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.5.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
     connect(export_,&QPushButton::clicked,this,&MainWindow::exportImage);
-    connect(color,&QPushButton::clicked,this,[this]{ const auto selected=QColorDialog::getColor(color_,this);if(selected.isValid())color_=selected; });
+    connect(color,&QPushButton::clicked,this,[this]{ const auto selected=QColorDialog::getColor(color_,this,tr("Annotation color"),QColorDialog::ShowAlphaChannel);if(selected.isValid())color_=selected; });
     preview_->onSelection=[this](QPoint from,QPoint to){applySelection(from,to);};
+    preview_->onStroke=[this](std::vector<QPoint> points){applyStroke(std::move(points));};
+    connect(tool_,&QComboBox::currentIndexChanged,this,[this](int){
+        const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
+        preview_->setStrokeMode(isStrokeTool(tool));
+        if(tool==EditTool::Callout)statusBar()->showMessage(tr("Drag from text box position to target; enter callout text."),8000);
+        else if(tool==EditTool::Step)statusBar()->showMessage(tr("Click to place a numbered step."),8000);
+        else if(tool==EditTool::CutRows||tool==EditTool::CutColumns)statusBar()->showMessage(tr("Drag across the rows or columns to remove; the rest will be joined."),8000);
+        else if(isStrokeTool(tool))statusBar()->showMessage(tr("Draw a freehand stroke inside the canvas."),8000);
+    });
     updateWorkspace(presetError.isEmpty()?tr("Ready"):tr("Could not load capture presets; defaults shown: %1").arg(presetError));
     if(availability_!=CaptureAvailability::Experimental) capture_->setToolTip(tr("Capture unavailable here. Wayland portal support is planned; use local image import."));
 }
@@ -160,7 +177,8 @@ void MainWindow::updateWorkspace(const QString& message) {
     hotkeysAction_->setEnabled(canCapture);
     saveProject_->setEnabled(has);openProject_->setEnabled(idle);layers_->setEnabled(has&&!document_.annotations().empty());
     saveLibrary_->setEnabled(has);openLibrary_->setEnabled(idle);
-    copy_->setEnabled(has); export_->setEnabled(has); tool_->setEnabled(has); stroke_->setEnabled(has);
+    copy_->setEnabled(has); export_->setEnabled(has); secureExport_->setEnabled(has);tool_->setEnabled(has); stroke_->setEnabled(has);
+    frame_->setEnabled(has);renumber_->setEnabled(has&&std::any_of(document_.annotations().begin(),document_.annotations().end(),[](const Annotation& a){return a.tool==EditTool::Step;}));
     undo_->setEnabled(has&&document_.canUndo()); redo_->setEnabled(has&&document_.canRedo());
     for(auto* action:{rotate_,resize_,restore_,append_,appendRight_})action->setEnabled(has);
     ocr_->setEnabled(has&&!ocrBusy_);
@@ -216,9 +234,9 @@ bool MainWindow::approveFlatten(){
 }
 bool MainWindow::approveHiddenCoverExport(){
     const auto& layers=document_.annotations();
-    const bool hidden=std::any_of(layers.begin(),layers.end(),[](const Annotation& a){return !a.visible&&(a.tool==EditTool::Redact||a.tool==EditTool::Pixelate);});
+    const bool hidden=std::any_of(layers.begin(),layers.end(),[](const Annotation& a){return !a.visible&&isPrivacyTool(a.tool);});
     return !hidden||QMessageBox::warning(this,tr("Hidden privacy effect"),
-        tr("This image has a hidden cover or pixelation layer. Its pixels will be visible in the flattened output. Continue only after reviewing the image."),
+        tr("This image has a hidden cover, blur or pixelation layer. Its pixels will be visible in the flattened output. Continue only after reviewing the image."),
         QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)==QMessageBox::Yes;
 }
 void MainWindow::saveToLibrary(){
@@ -389,17 +407,45 @@ void MainWindow::applySelection(QPoint from,QPoint to) {
     if(document_.workspace().busy()||document_.image().isNull())return;
     const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
     QString text;
-    if(tool==EditTool::Text){bool ok=false;text=QInputDialog::getText(this,tr("Text annotation"),tr("Text"),QLineEdit::Normal,{},&ok);if(!ok||text.isEmpty())return;}
-    if(tool==EditTool::Crop){
-        auto cropped=editImage(document_.image(),tool,from,to,color_,stroke_->value(),text);
-        if(!cropped.isNull())editResult(std::move(cropped),tr("Image cropped"));
+    if(tool==EditTool::Text||tool==EditTool::Callout){
+        bool ok=false;text=QInputDialog::getText(this,tool==EditTool::Callout?tr("Text callout"):tr("Text annotation"),tr("Text"),QLineEdit::Normal,{},&ok);if(!ok||text.trimmed().isEmpty())return;
+    }
+    if(tool==EditTool::Step){
+        const int next=1+int(std::count_if(document_.annotations().begin(),document_.annotations().end(),[](const Annotation& a){return a.tool==EditTool::Step;}));
+        bool ok=false;const int n=QInputDialog::getInt(this,tr("Step marker"),tr("Number"),next,1,999,1,&ok);if(!ok)return;text=QString::number(n);to=from;
+    }
+    if(isGeometryTool(tool)){
+        auto result=editImage(document_.image(),tool,from,to,color_,stroke_->value(),text);
+        if(result.isNull()){error(tr("Choose a valid selection that leaves some image pixels."));return;}
+        editResult(std::move(result),tool==EditTool::Crop?tr("Image cropped"):tr("Selected band removed"));
         return;
     }
     Annotation annotation{tool,from,to,color_,stroke_->value(),text,true};
     if(tool==EditTool::Text)annotation.to=from;
     QString reason;
     if(!document_.addAnnotation(std::move(annotation),reason)){error(reason);return;}
-    unsaved_=true;updateWorkspace(tool==EditTool::Redact?tr("Editable solid cover; private project retains source pixels"):tr("Editable annotation added"));
+    scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tool==EditTool::Redact?tr("Editable solid cover; private project retains source pixels"):tr("Editable annotation added"));
+}
+void MainWindow::applyStroke(std::vector<QPoint> points){
+    if(document_.workspace().busy()||document_.image().isNull())return;
+    const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
+    if(!isStrokeTool(tool)||points.size()<2)return;
+    if(points.size()>maxStrokePoints){error(tr("Stroke exceeded 512 points; use shorter strokes."));return;}
+    Annotation layer{tool,points.front(),points.back(),color_,stroke_->value(),{},true,std::move(points)};
+    QString reason;if(!document_.addAnnotation(std::move(layer),reason)){error(reason);return;}
+    scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable freehand stroke added"));
+}
+void MainWindow::addFrame(){
+    if(document_.workspace().busy()||document_.image().isNull())return;
+    bool ok=false;const int border=QInputDialog::getInt(this,tr("Border and shadow"),tr("Border width (pixels; current annotation color)"),8,0,128,1,&ok);if(!ok)return;
+    const int shadow=QInputDialog::getInt(this,tr("Border and shadow"),tr("Feathered shadow margin (pixels)"),12,0,64,1,&ok);if(!ok)return;
+    QString reason;auto image=addImageFrame(document_.image(),border,shadow,color_,reason);
+    if(image.isNull()){error(reason);return;}editResult(std::move(image),tr("Border and shadow applied"));
+}
+void MainWindow::renumberSteps(){
+    if(document_.workspace().busy())return;
+    QString reason;if(!document_.renumberSteps(reason)){error(reason);return;}
+    scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Step markers renumbered by layer order"));
 }
 void MainWindow::editResult(QImage image,const QString& message){
     if(!approveFlatten())return;
@@ -466,6 +512,26 @@ void MainWindow::exportImage(){
     QString reason;if(!document_.exportImage(path,exists,reason)){error(reason);return;}
     if(!projectWorkspace_&&document_.annotations().empty())unsaved_=false;
     updateWorkspace(tr("Flattened image exported locally; editable project remains separate"));
+}
+void MainWindow::exportSecurePng(){
+    if(document_.workspace().busy()||document_.image().isNull())return;
+    QString reason;const auto sanitized=document_.secureRedactionImage(reason);
+    if(sanitized.isNull()){error(reason);return;}
+    QDialog preview(this);preview.setWindowTitle(tr("Review redacted PNG"));preview.resize(900,600);
+    auto* layout=new QVBoxLayout(&preview);
+    auto* info=new QLabel(tr("Review every pixel before sharing. Visible solid covers are applied before sampling effects and again last. Blur and pixelation are not secure. The private project and its original remain unchanged."));
+    info->setWordWrap(true);layout->addWidget(info);
+    auto* canvas=new Canvas(&preview);canvas->setImage(sanitized);layout->addWidget(canvas,1);
+    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel);layout->addWidget(buttons);
+    connect(buttons,&QDialogButtonBox::accepted,&preview,&QDialog::accept);
+    connect(buttons,&QDialogButtonBox::rejected,&preview,&QDialog::reject);
+    if(preview.exec()!=QDialog::Accepted)return;
+    auto path=QFileDialog::getSaveFileName(this,tr("Save redacted PNG"),QStringLiteral("redacted.png"),tr("PNG (*.png)"),nullptr,QFileDialog::DontConfirmOverwrite);
+    if(path.isEmpty())return;if(QFileInfo(path).suffix().isEmpty())path+=".png";
+    const bool exists=QFileInfo::exists(path);
+    if(exists&&QMessageBox::question(this,tr("Replace file?"),tr("Replace the existing PNG?"),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
+    if(!document_.exportSecurePng(path,exists,reason)){error(reason);return;}
+    statusBar()->showMessage(tr("Redacted PNG exported locally; private project unchanged"),8000);
 }
 void MainWindow::copyImage(){if(!document_.workspace().busy()&&!document_.image().isNull()&&approveHiddenCoverExport()){QApplication::clipboard()->setImage(document_.image());statusBar()->showMessage(tr("Copied to system clipboard"),8000);}}
 }

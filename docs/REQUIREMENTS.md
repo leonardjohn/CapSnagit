@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.4.0-preview · Phase 0 baseline plus capture, catalog, editable projects, presets and guided scrolling
+**Version:** 0.5.0-preview · Capture, catalog, advanced editable annotations, geometry and reviewed solid-redaction PNG
 **Owner decisions:** macOS, Windows and Linux; private project/repository; local processing.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -36,7 +36,7 @@ Exact acceptance requirements and phase/status for each item are in [FEATURE-PAR
 - Tools: freehand, arrows, shapes, lines, text, callouts, numbered steps, highlights, magnify, stamps made from original assets; adjustable stroke, fill, opacity, font, alignment, anchors, layering and snapping.
 - Transformations: crop, resize, rotate, cut-out, trim, borders, shadow, perspective where feasible, background remove; undo/redo includes placement, deletion, reordering and property edits.
 - Intelligent image analysis is offline. OCR produces positions, confidence and editable text; users can verify and correct results. Text replacement, object moving and simplified UI diagrams require a user-reviewed reconstruction, not guaranteed pixel-perfect recovery.
-- Redaction must distinguish reversible editing blur from irreversible export. A safe export must flatten solid redactions and strip metadata; no hidden original, layers, thumbnails or underlying text in shared redacted output. Warn that the private project retains sensitive source pixels until replaced or deleted.
+- Redaction must distinguish reversible editing blur from irreversible export. v0.5.0-preview implements a separate reviewed PNG path masking the base before sampling effects and reapplies opaque covers last; detection and security certification remain pending. A safe export must flatten solid redactions and strip metadata; no hidden original, layers, thumbnails or underlying text in shared redacted output. Warn that the private project retains sensitive source pixels until replaced or deleted.
 
 ### Recording
 - Explicit source picker and start/pause/resume/stop; visible recording indicator. Audio/video sources and levels shown; microphone, system audio and webcam require their respective OS permission.

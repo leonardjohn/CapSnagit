@@ -1,33 +1,30 @@
-# CapSnagit v0.4.0-preview — development validation
-Date: 2026-12-26 | Local executor: Linux x86_64
+# CapSnagit v0.5.0-preview — development validation
+Date: 2026-12-27 (user local timezone) | Source changes via private GitHub connection; local executor offline
 
-## Verified baseline
-- Historical runs 51920587630 and 51920938784 failed at checkout before compiling (missing commit ref, SHA-1/SHA-256 mismatch). Fixed in fcab1e0; 51921154269 passed all four platforms.
-- v0.2.0-preview 51930420643 passed all four targets.
-- v0.3.0-preview revision `60493bc01f1a9483a74fcddffd94845f0b153968dbe172ac85d21cd58b0b3b8d`: [run 51963498171](https://github.com/leonardjohn/CapSnagit/actions/runs/51963498171) rechecked successfully before development. All four jobs succeeded, 12/12 CTest suites and three native packages confirmed. All 55 baseline source files matched the exact remote blob hashes.
+## Verified baseline before advancement
+- Historical checkout errors 51920587630 and 51920938784 were corrected in fcab1e0 and verified by successful run 51921154269.
+- v0.3.0-preview [51963498171](https://github.com/leonardjohn/CapSnagit/actions/runs/51963498171) passed all four platforms.
+- v0.4.0-preview: 51970882395 had GCC X11 keysym token error and delayed Intel checkout mismatch. Corrected key expression and exact detached trigger checkout in `d79c339da1498418020b4ef1cea09ba36f3331c2a036edb14bfda2831ff0e0af`.
+- [51971466317](https://github.com/leonardjohn/CapSnagit/actions/runs/51971466317), attempt 1: Linux, Windows and Apple Silicon passed; Intel cancelled while queued, before any build step. Retried unsuccessful job(s); attempt 2 concluded SUCCESS, all four platforms, 16/16 CTest suites across platforms, all three native artifacts confirmed: Intel 17922460431, ARM64 17920982039, Windows 17921461741. Exact remote 62 files verified against prior local baseline, 28 core checks passed (including 5,000 differential overlap cases), matrix validated. No build errors left in baseline.
 
-## CI corrective revision
-- Run [51970882395](https://github.com/leonardjohn/CapSnagit/actions/runs/51970882395): macOS ARM64 and Windows x64 passed all four CTest suites and packaging. Linux x64 failed in `global_hotkeys.cpp:89` because the hexadecimal literal ending in `e` and adjacent `+f` formed a single invalid preprocessing token. Replaced the literal expression with a typed named constant and spaced arithmetic; the exact corrective revision must pass the entire native CI matrix before further development. Intel macOS job was queued at time of correction. Added exact detached checkout from fetched history for future queued jobs, retaining the hash-format guard; this prevents a later branch move from silently changing a triggering revision. The older failed run may be superseded by the correction.
-
-## Current candidate
-| Check | Local result |
+## Candidate v0.5.0-preview
+| Check | Result before push |
 |---|---|
-| Portable C++17 core with warnings as errors | PASS 28/28; corrected misleading-indentation warning and reran |
-| Linear overlap differential | PASS 5,000 deterministic randomized oracle cases, plus periodic full-repeat rejection |
-| Matrix traceability | PASS 95 unique rows; Markdown matches CSV |
-| Source packaging and integrity | Complete explicit allowlist, archive/extraction validation and targeted marker scan |
-| Qt geometry, codec, layer, project, catalog, preset and horizontal stitch tests | NOT RUN locally (Qt SDK/CMake unavailable); run exact revision in CI |
-| Native hotkey validation and offscreen registration refusal | New CTest suite; NOT RUN locally |
-| Native compile, CTest, deploy for all target platforms | Check exact candidate commit in GitHub Actions; do not advance milestone if any job fails |
-| Native keyboard registration, real captures, permissions and device acceptance | NOT RUN; user acceptance after implementation |
-| Comprehensive secret history scan, parser fuzzing, network audit, signing | NOT RUN |
+| Baseline exact revision and CI gate | PASS, all four native jobs |
+| Feature matrix 95 rows and render | JS traceability rendering compared byte-for-byte with baseline canonical output and regenerated; CI Python validation required |
+| Local compile/core/tests/package | NOT RUN for this candidate; executor disconnected. Prior 28 core checks passed on baseline; core unchanged. |
+| Current native compilation / CTest / package | Pending exact revision in four-platform CI; must pass before advancement |
+| Source package | CI Linux verifies allowlist against tracked files, archive integrity and SHA-256; pending |
+| Native live capture/hotkeys/recording/gesture acceptance | NOT RUN; user real-device tests later |
+| Comprehensive history scan, parser fuzzing, network audit, signing | NOT RUN |
 
-Matrix: 1 portable core verified, 5 starter unverified, 33 preview partial, 49 planned, 4 local alternatives and 3 excluded. No row accepted for production.
+95 requirements: 1 core verified, 5 starter unverified, 40 preview partial, 42 planned, 4 local alternatives, 3 excluded. No production certification.
 
-## New coverage
-- Preset JSON default behavior, persistent fixed coordinates, delay, output prompt, shortcut mapping, invalid/duplicate name and registration key, invalid region and schema, previous valid file/model preservation.
-- Exact horizontal/vertical frame stitch with raw ARGB32 copy, including alpha; ambiguity, full repeat, dimension mismatch and mismatch rejection. Linear suffix/prefix search compared to brute-force oracle.
-- Offscreen hotkey refusal, invalid/duplicate/empty key lists, idempotent stop, no default activation. Native Windows, macOS and Linux XCB code compiled by respective CI platforms; actual OS hotkeys are not exercised in headless tests.
+## New automated coverage (implemented, CI pending)
+- Bounded freehand path points, invalid/overlimit/endpoints, translation, immutable original, undo; marker/callout/step, ordered atomic step renumber and undo, filled shapes and spotlight, soft blur.
+- Schema 1 compatibility, schema 2 advanced roundtrip and mismatched schema preserves document. Strict field and coordinate validation.
+- Exact band cut-out source pixels/alpha, whole-axis rejection, border/shadow placement.
+- Secure PNG requires visible solid cover and refuses hidden privacy effects. Synthetic lens duplicate test verifies pre-mask and final cover prevent red pixels being replicated in output; reopened PNG lacks source text metadata, no overwrite, private original unchanged.
 
 ## Limitations
-Global shortcuts are opt-in every session, modifier pair fixed (Command+Shift on macOS; Control+Shift elsewhere) and F1–F11 configurable, require visible confirmation, disabled in Wayland/headless. Native conflicts/keyboard mappings and activation require live device checks. Presets require a display picker for fixed coordinates and output review; no saved display hardware identity. Guided scrolling requires manual external scroll during countdown, stationary region and exact overlap of at least 16 rows/columns. Automatic scrolling, two-axis grid assembly, dynamic/overlay seam correction and native Wayland portal are not implemented. Project format retains private originals and is unencrypted; editing/geometry, OCR, recording, advanced tools, catalog, privacy/security and production release gates remain open. No real sensitive content used. No full functional parity claim.
+Gesture tests are not live; paths cap at 512 points. Width controls fixed 2× magnify outline, blur softness or spotlight intensity; marker alpha capped. Callout text/markers can clip on small canvases; direct manipulation, theme presets, stamps, font/layout controls, pan/zoom and additional seam/edge styles pending. Geometry derivatives explicitly bake visible layers; hidden layers may be discarded, undo bounded. Secure output only PNG using visible solid covers; cannot infer unmasked content or duplicates already baked earlier; requires review and security validation. Ordinary blur/pixelation and private .capsnap projects are not secure redaction. Older readers refuse advanced schema 2; no encrypted storage. No full functional parity or hardware certification.

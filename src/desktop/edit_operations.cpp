@@ -5,11 +5,34 @@
 #include <QFont>
 #include <QPen>
 #include <QPolygonF>
+#include <QPolygon>
+#include <QFontMetrics>
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <vector>
 namespace capsnag {
+bool isStrokeTool(EditTool tool){return tool==EditTool::Pen||tool==EditTool::Marker;}
+bool isGeometryTool(EditTool tool){return tool==EditTool::Crop||tool==EditTool::CutRows||tool==EditTool::CutColumns;}
+bool isPrivacyTool(EditTool tool){return tool==EditTool::Redact||tool==EditTool::Pixelate||tool==EditTool::Blur;}
+static QImage cutBand(const QImage& source,QRect region,bool rows){
+    const int removed=rows?region.height():region.width();
+    const int first=rows?region.top():region.left(),last=first+removed;
+    const int width=source.width()-(rows?0:removed),height=source.height()-(rows?removed:0);
+    if(removed<=0||!acceptableDimensions(width,height))return {};
+    const auto input=source.convertToFormat(QImage::Format_ARGB32);
+    QImage output(width,height,QImage::Format_ARGB32);
+    if(input.isNull()||output.isNull())return {};
+    if(rows){
+        for(int y=0;y<height;++y)std::memcpy(output.scanLine(y),input.constScanLine(y<first?y:y+removed),std::size_t(width)*4);
+    }else{
+        for(int y=0;y<height;++y){
+            if(first>0)std::memcpy(output.scanLine(y),input.constScanLine(y),std::size_t(first)*4);
+            if(last<source.width())std::memcpy(output.scanLine(y)+first*4,input.constScanLine(y)+last*4,std::size_t(source.width()-last)*4);
+        }
+    }
+    return output;
+}
 QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
                  const QColor& color, int thickness, const QString& text) {
     if (source.isNull()) return {};
@@ -21,17 +44,28 @@ QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
         if (region.width()<2 || region.height()<2) return {};
         return source.copy(region);
     }
+    if(tool==EditTool::CutRows||tool==EditTool::CutColumns)return cutBand(source,region,tool==EditTool::CutRows);
     QImage result = source.convertToFormat(QImage::Format_ARGB32_Premultiplied);
     if (result.isNull()||!paintAnnotation(result,tool,from,to,color,thickness,text)) return {};
     return result;
 }
 bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
-                     const QColor& color,int thickness,const QString& text){
-    if(result.isNull()||tool==EditTool::Crop||!result.rect().contains(from)||!result.rect().contains(to)||
-       ((from==to)&&tool!=EditTool::Text)||(tool==EditTool::Text&&text.trimmed().isEmpty()))return false;
+                     const QColor& color,int thickness,const QString& text,const std::vector<QPoint>& points){
+    if(result.isNull()||isGeometryTool(tool)||!result.rect().contains(from)||!result.rect().contains(to)||
+       (from==to&&tool!=EditTool::Text&&tool!=EditTool::Step&&!isStrokeTool(tool))||
+       ((tool==EditTool::Text||tool==EditTool::Callout||tool==EditTool::Step)&&text.trimmed().isEmpty()))return false;
+    if(isStrokeTool(tool)&&(points.size()<2||points.size()>maxStrokePoints||
+       !std::all_of(points.begin(),points.end(),[&](QPoint p){return result.rect().contains(p); })))return false;
     const QRect region=QRect(from,to).normalized().intersected(result.rect());
     QImage part;
-    if(tool==EditTool::Pixelate){part=result.copy(region);if(part.isNull())return false;}
+    if(tool==EditTool::Pixelate||tool==EditTool::Blur||tool==EditTool::Magnify){
+        QRect sample=region;
+        if(tool==EditTool::Magnify){
+            const int w=std::max(1,region.width()/2),h=std::max(1,region.height()/2);
+            sample=QRect(region.left()+(region.width()-w)/2,region.top()+(region.height()-h)/2,w,h);
+        }
+        part=result.copy(sample);if(part.isNull())return false;
+    }
     QPainter painter(&result);
     if(!painter.isActive())return false;
     painter.setRenderHint(QPainter::Antialiasing);
@@ -41,6 +75,13 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
     switch (tool) {
     case EditTool::Rectangle: painter.drawRect(region); break;
     case EditTool::Ellipse: painter.drawEllipse(region); break;
+    case EditTool::FilledRectangle:painter.fillRect(region,ink);break;
+    case EditTool::FilledEllipse:painter.setBrush(ink);painter.drawEllipse(region);break;
+    case EditTool::Pen:case EditTool::Marker:{
+        if(tool==EditTool::Marker){ink.setAlpha(std::min(ink.alpha(),105));painter.setPen(QPen(ink,std::min(128,thickness*3),Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));}
+        QPolygon polygon;polygon.reserve(int(points.size()));for(auto p:points)polygon.append(p);
+        painter.drawPolyline(polygon);break;
+    }
     case EditTool::Line: painter.drawLine(from,to); break;
     case EditTool::Arrow: {
         painter.drawLine(from,to);
@@ -59,20 +100,74 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
         QFont font=painter.font(); font.setPixelSize(std::clamp(thickness*5,12,128)); font.setBold(true);
         painter.setFont(font); painter.drawText(from,text.left(2048)); break;
     }
-    case EditTool::Pixelate: {
+    case EditTool::Callout:{
+        QFont font=painter.font();font.setPixelSize(std::clamp(thickness*3,12,72));font.setBold(true);painter.setFont(font);
+        const int maxW=std::max(1,std::min(result.width(),320)),maxH=result.height();
+        const int padding=std::min(8,std::max(0,(maxW-1)/4));
+        const QRect measure(0,0,std::max(1,maxW-2*padding),maxH);
+        const QRect measured=QFontMetrics(font).boundingRect(measure,Qt::TextWordWrap|Qt::AlignLeft,text);
+        const int boxW=std::clamp(measured.width()+2*padding,1,maxW),boxH=std::clamp(measured.height()+2*padding,1,maxH);
+        QRect box(std::clamp(from.x(),0,result.width()-boxW),std::clamp(from.y(),0,result.height()-boxH),boxW,boxH);
+        painter.drawLine(box.center(),to);painter.setBrush(Qt::white);painter.drawRoundedRect(box,5,5);
+        painter.setPen(Qt::black);
+        painter.drawText(box.adjusted(padding,padding,-padding,-padding),Qt::TextWordWrap|Qt::AlignCenter,text);
+        break;
+    }
+    case EditTool::Step:{
+        bool ok=false;const int n=text.toInt(&ok);if(!ok||n<1||n>999){painter.end();return false;}
+        const int radius=std::max(8,thickness*3);
+        ink.setAlpha(255);painter.setBrush(ink);painter.setPen(QPen(Qt::white,1));
+        const QRect circle(from.x()-radius,from.y()-radius,2*radius,2*radius);painter.drawEllipse(circle);
+        QFont font=painter.font();font.setPixelSize(std::max(8,radius*(n<100?1:2)/ (n<100?1:3)));font.setBold(true);painter.setFont(font);
+        const int brightness=(ink.red()*299+ink.green()*587+ink.blue()*114)/1000;
+        painter.setPen(brightness>=150?Qt::black:Qt::white);painter.drawText(circle,Qt::AlignCenter,text);
+        break;
+    }
+    case EditTool::Spotlight:{
+        const QColor dim(0,0,0,std::min(230,thickness*8));
+        painter.fillRect(QRect(0,0,result.width(),region.top()),dim);
+        painter.fillRect(QRect(0,region.bottom()+1,result.width(),result.height()-region.bottom()-1),dim);
+        painter.fillRect(QRect(0,region.top(),region.left(),region.height()),dim);
+        painter.fillRect(QRect(region.right()+1,region.top(),result.width()-region.right()-1,region.height()),dim);
+        break;
+    }
+    case EditTool::Magnify:
+        painter.setRenderHint(QPainter::SmoothPixmapTransform,true);painter.drawImage(region,part);
+        painter.setBrush(Qt::NoBrush);painter.drawRect(region);break;
+    case EditTool::Blur:case EditTool::Pixelate: {
         const int size=std::max(4, thickness*3);
         const auto small=part.scaled(std::max(1,region.width()/size),std::max(1,region.height()/size),Qt::IgnoreAspectRatio,Qt::SmoothTransformation);
         if(small.isNull()){painter.end();return false;}
-        painter.setRenderHint(QPainter::SmoothPixmapTransform,false);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform,tool==EditTool::Blur);
         painter.drawImage(region,small);
         break;
     }
     case EditTool::Redact:
         painter.fillRect(region, Qt::black); break;
-    case EditTool::Crop: break;
+    case EditTool::Crop:case EditTool::CutRows:case EditTool::CutColumns:break;
     }
     painter.end();
     return true;
+}
+QImage addImageFrame(const QImage& source,int border,int shadow,const QColor& color,QString& error){
+    error.clear();
+    if(source.isNull()||border<0||border>128||shadow<0||shadow>64||(border==0&&shadow==0)||!color.isValid()||
+       !acceptableDimensions(source.width(),source.height())){
+        error=QStringLiteral("Invalid border or shadow size.");return {};
+    }
+    const int pad=border+shadow,w=source.width()+2*pad,h=source.height()+2*pad;
+    if(!acceptableDimensions(w,h)){error=QStringLiteral("Framed image exceeds the pixel limit.");return {};}
+    QImage out(w,h,QImage::Format_ARGB32);if(out.isNull()){error=QStringLiteral("Not enough image memory.");return {};}
+    out.fill(Qt::transparent);
+    const QRect frame(shadow,shadow,source.width()+2*border,source.height()+2*border);
+    QPainter painter(&out);if(!painter.isActive()){error=QStringLiteral("Could not render frame.");return {};}
+    // Feathered shadow, bounded to the new canvas; then paint a solid outer frame.
+    for(int i=shadow;i>=1;--i)painter.fillRect(frame.adjusted(-i,-i,i,i),QColor(0,0,0,4));
+    if(border>0)painter.fillRect(frame,color);
+    painter.end();
+    const auto pixels=source.convertToFormat(QImage::Format_ARGB32);if(pixels.isNull()){error=QStringLiteral("Not enough image memory.");return {};}
+    for(int y=0;y<source.height();++y)std::memcpy(out.scanLine(y+pad)+pad*4,pixels.constScanLine(y),std::size_t(source.width())*4);
+    return out;
 }
 static std::vector<std::uint64_t> lineHashes(const QImage& image,StitchAxis axis) {
     constexpr std::uint64_t basis=14695981039346656037ULL,prime=1099511628211ULL;

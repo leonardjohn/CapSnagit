@@ -4,6 +4,7 @@
 #include <QRect>
 #include <QWidget>
 #include <functional>
+#include <vector>
 class QPaintEvent;
 class QMouseEvent;
 namespace capsnag {
@@ -12,7 +13,9 @@ public:
     explicit Canvas(QWidget* parent=nullptr);
     void setImage(const QImage& image);
     void setSelectionRectangle(const QRect& region);
+    void setStrokeMode(bool active);
     std::function<void(QPoint,QPoint)> onSelection;
+    std::function<void(std::vector<QPoint>)> onStroke;
 protected:
     void paintEvent(QPaintEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
@@ -24,6 +27,9 @@ private:
     QImage image_;
     bool dragging_=false;
     QPoint from_, to_;
+    bool strokeMode_=false;
+    std::vector<QPoint> strokePoints_;
+    void appendStrokePoint(QPoint point);
     QRect selection_;
 };
 }
