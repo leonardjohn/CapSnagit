@@ -1,5 +1,5 @@
 # CapSnagit
-**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.12.0-preview
+**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.13.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
@@ -9,7 +9,7 @@ Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Indep
 - Separate reviewed solid-cover redacted PNG workflow; masks source before sampling effects and reapplies covers last. User visual review and security acceptance required.
 - Guided repeated-region and file-based vertical/horizontal stitch with exact unambiguous overlap; optional local OCR word geometry/confidence via separately installed trusted Tesseract language data; experimental local recording studio using Qt Multimedia custom video and audio inputs.
 - Named local capture presets with fixed pixel regions, delay, output prompts and opt-in global shortcuts on macOS, Windows and X11.
-- Explicit-save local SQLite capture library with tags, favorites, search, reversible trash and reopen. Optional reviewed OCR index, opt-in storage/search and clearing; schema 1 migration.
+- Explicit-save local SQLite schema-3 catalog for flattened image snapshots, private editable projects and approved local MP4 copies. Tags, favorites, manual source/collection, sorting, image thumbnails, reversible trash, selected purge, staged recovery and storage accounting. Optional reviewed OCR index; schema 1/2 migration. Recording playback requires explicit OS viewer; backup/restore pending.
 - Native Qt build and real-device validation remain acceptance gates; Wayland screen/window capture and recording intentionally disabled pending portal integration; camera-only workflows remain available if permitted.
 - Multiple disjoint frozen-frame regions, delayed transient UI capture, and an editable local guide with ordered flattened steps, two layouts, manual/timed capture sessions, private .capguide files and PDF export.
 - Local video editor: trim or remove a time range, join clips, create looping GIFs, still extraction and preview, fixed audio denoising and ordered stills with optional existing narration audio, using a trusted separately installed FFmpeg/FFprobe pair.

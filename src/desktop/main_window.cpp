@@ -17,6 +17,8 @@
 #include <QScrollArea>
 #include <QCheckBox>
 #include <QDateTime>
+#include <QDesktopServices>
+#include <QUrl>
 #include <QSysInfo>
 #include <algorithm>
 #ifdef CAPSNAGIT_RECORDING
@@ -127,6 +129,8 @@ MainWindow::MainWindow() {
     file->addAction(tr("Batch images locally…"),this,[this]{if(!document_.workspace().busy()&&!ocrBusy_)showBatchImageDialog(this);});
     file->addSeparator();
     saveLibrary_=file->addAction(tr("Save flattened snapshot to library…"),this,&MainWindow::saveToLibrary);
+    saveProjectLibrary_=file->addAction(tr("Save private editable copy to library…"),this,&MainWindow::saveProjectToLibrary);
+    importRecordingLibrary_=file->addAction(tr("Copy local MP4 into library…"),this,&MainWindow::importRecordingToLibrary);
     openLibrary_=file->addAction(tr("Browse local library…"),this,&MainWindow::openLibrary);
 #ifdef CAPSNAGIT_RECORDING
     auto* record=menuBar()->addMenu(tr("Recording"));
@@ -210,7 +214,7 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.12.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.13.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -247,7 +251,7 @@ void MainWindow::updateWorkspace(const QString& message) {
     managePresets_->setEnabled(idle);guideAction_->setEnabled(idle&&!ocrBusy_);
     hotkeysAction_->setEnabled(canCapture);
     saveProject_->setEnabled(has);openProject_->setEnabled(idle);layers_->setEnabled(has&&!document_.annotations().empty());
-    saveLibrary_->setEnabled(has);openLibrary_->setEnabled(idle);
+    saveLibrary_->setEnabled(has);saveProjectLibrary_->setEnabled(has);importRecordingLibrary_->setEnabled(idle&&!ocrBusy_);openLibrary_->setEnabled(idle);
     copy_->setEnabled(has); export_->setEnabled(has); secureExport_->setEnabled(has);tool_->setEnabled(has); stroke_->setEnabled(has);
     frame_->setEnabled(has);renumber_->setEnabled(has&&std::any_of(document_.annotations().begin(),document_.annotations().end(),[](const Annotation& a){return a.tool==EditTool::Step;}));
     undo_->setEnabled(has&&document_.canUndo()); redo_->setEnabled(has&&document_.canRedo());
@@ -322,13 +326,39 @@ void MainWindow::saveLibrarySnapshot(const QString& reviewedOcrText){
     if(!library.open(reason)||!library.add(document_.image(),title,tags,id,reason,reviewedOcrText)){error(reason);return;}
     statusBar()->showMessage(reviewedOcrText.isEmpty()?tr("Flattened snapshot saved to local library"):tr("Snapshot and reviewed OCR text saved locally"),8000);
 }
+void MainWindow::saveProjectToLibrary(){
+    if(document_.workspace().busy()||ocrBusy_||document_.image().isNull())return;
+    if(QMessageBox::question(this,tr("Save private editable copy?"),tr("The saved project contains original pixels and hidden layers, including covered information. The library is local plaintext. This is a separate copy, not secure redaction."),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
+    bool ok=false;auto title=QInputDialog::getText(this,tr("Private project title"),tr("Title"),QLineEdit::Normal,tr("Editable capture"),&ok);if(!ok)return;
+    auto tags=QInputDialog::getText(this,tr("Tags"),tr("Optional tags"),QLineEdit::Normal,{},&ok);if(!ok)return;
+    CaptureLibrary library(defaultLibraryRoot());QString reason,id;
+    if(!library.open(reason)||!library.addProject(document_,title,tags,id,reason)){error(reason);return;}
+    statusBar()->showMessage(tr("Private editable copy stored in local library"),8000);
+}
+void MainWindow::importRecordingToLibrary(){
+    if(document_.workspace().busy()||ocrBusy_)return;
+    const auto source=QFileDialog::getOpenFileName(this,tr("Select local MP4 recording"),{},tr("MP4 (*.mp4)"));if(source.isEmpty())return;
+    if(QMessageBox::question(this,tr("Copy local recording?"),tr("Keep a separate private copy in the local library. Original file remains unchanged; the MP4 header is checked but playback and tracks are not certified. Review any private content first."),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
+    bool ok=false;const auto title=QInputDialog::getText(this,tr("Recording title"),tr("Title"),QLineEdit::Normal,QFileInfo(source).completeBaseName().left(160),&ok);if(!ok)return;
+    const auto tags=QInputDialog::getText(this,tr("Tags"),tr("Optional tags"),QLineEdit::Normal,{},&ok);if(!ok)return;
+    CaptureLibrary library(defaultLibraryRoot());QString reason,id;if(!library.open(reason)){error(reason);return;}
+    QProgressDialog progress(tr("Copying approved local recording"),tr("Cancel"),0,100,this);progress.setWindowModality(Qt::WindowModal);progress.setMinimumDuration(0);progress.setAutoClose(false);progress.show();
+    const bool saved=library.addRecording(source,title,tags,id,reason,[&](qint64 copied,qint64 total){progress.setValue(total>0?int(copied*100/total):0);return !progress.wasCanceled();});
+    progress.close();if(!saved){error(reason);return;}statusBar()->showMessage(tr("Recording copy saved in local library"),8000);
+}
 void MainWindow::openLibrary(){
     if(document_.workspace().busy())return;
     QString reason;auto path=browseLibrary(this,defaultLibraryRoot(),reason);
     if(path.isEmpty()){if(!reason.isEmpty())error(reason);return;}
+    const auto suffix=QFileInfo(path).suffix();
+    if(suffix=="mp4"){
+        if(QMessageBox::question(this,tr("Open local recording?"),tr("Hand this local MP4 copy to the operating system's associated player? CapSnagit cannot control that player's external behavior."),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)==QMessageBox::Yes&&!QDesktopServices::openUrl(QUrl::fromLocalFile(path)))error(tr("No viewer could open the recording."));
+        return;
+    }
     if(!approveReplaceDocument())return;
-    if(!document_.load(path,reason)){error(reason);return;}
-    scrollAnchorValid_=false;unsaved_=false;projectWorkspace_=false;updateWorkspace(tr("Opened flattened library snapshot"));
+    const bool project=suffix=="capsnap";
+    if(!(project?document_.openProject(path,reason):document_.load(path,reason))){error(reason);return;}
+    scrollAnchorValid_=false;unsaved_=false;projectWorkspace_=project;updateWorkspace(project?tr("Opened private editable library copy"):tr("Opened flattened library snapshot"));
 }
 void MainWindow::rebuildPresetMenu(){
     presetMenu_->clear();

@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 import zipfile
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.12.0-preview"
+VERSION = "0.13.0-preview"
 FILES = [
     ".agents/skills/capsnagit-development/SKILL.md",
     ".github/workflows/ci.yml", ".gitignore", "AGENTS.md", "BUILD-INFO.txt", "CHANGELOG.md",
@@ -24,6 +24,7 @@ FILES = [
     "src/desktop/canvas.cpp", "src/desktop/canvas.hpp", "src/desktop/edit_operations.cpp", "src/desktop/edit_operations.hpp", "src/desktop/recording_dialog.cpp", "src/desktop/recording_dialog.hpp",
     "src/desktop/capture_support.hpp", "src/desktop/capture_support.cpp",
     "src/desktop/capture_dialogs.hpp", "src/desktop/capture_dialogs.cpp",
+    "tests/library_storage_tests.cpp",
     "src/desktop/capture_library.hpp", "src/desktop/capture_library.cpp",
     "src/desktop/library_dialog.hpp", "src/desktop/library_dialog.cpp",
     "src/desktop/annotation.hpp", "src/desktop/annotation.cpp",

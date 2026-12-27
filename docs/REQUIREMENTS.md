@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.12.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.13.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; private project/repository; local processing.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -99,3 +99,5 @@ The v0.10.0-preview editor adds display-only zoom, scroll panning, direct approx
 The v0.11.0-preview local image operations require a reviewed region and seed color. Bounded connected RGBA masking supports transparency, selected object removal and movement with flat repair; simplification proposes bounded approximate rectangle geometry and retains editable layers. No semantic recognition, recovered hidden content, secure redaction or cloud-dependent intelligence is implied.
 
 The v0.12.0-preview batch dialog provides a reviewed explicit list, new numbered output names, available standard still-image encoders, rotate, bounded no-upscale resize, grayscale and opaque border. Errors and existing outputs are refused individually; cancellation stops between files and preserves completed output. No recursive automation or destructive default.
+
+The v0.13.0-preview catalog adds kind-derived private editable project and approved MP4 copies, schema-1/2 to schema-3 migration, manual source and collection labels, sorting and selected-image thumbnail, owned media quota and count, explicit trash purge with staging, recovery and orphan/missing reporting. No automatic deletion, source-path metadata, encryption, secure erasure or codec certification. Backup and restore remain a separate gate.

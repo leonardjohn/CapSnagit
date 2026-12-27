@@ -38,7 +38,7 @@
 6. On Wayland capture button disabled with explanation; local import/copy/export remains usable.
 7. Close app; no image project automatically persisted by CapSnagit (explicit flattened library saves persist). Any system clipboard content remains subject to OS behavior.
 
-Additional live tests are listed in RELEASE-ACCEPTANCE.md (cases 10–56).
+Additional live tests are listed in RELEASE-ACCEPTANCE.md (cases 10–60).
 
 A test is PASS only when observed. Record OS, architecture, SDK/tool versions, command, fixture, result and exact revision. Report SKIP/NOT RUN separately. CI matrix builds are not live acceptance. Never capture private customer or credential data in test evidence.
 
@@ -47,3 +47,5 @@ Editor controls suite: verify view mapping and clamping, hidden/topmost hit, str
 Local image operation tests: exact and tolerant four-connected masks, region/alpha/diagonal and bounds enforcement, source preservation, zero-RGBA removal, overlapping move and flat repair, invalid inputs, deterministic component size/order/caps, candidate layer geometry and atomic undo. Live subjective selection/quality and UI review not yet accepted.
 
 Batch image tests: exact rotation and bounds, alpha/white composite, metadata stripping, grayscale and border, actual PNG encode/decode, planned output collisions (including case fold), duplicate/missing/corrupt/symlink source, destination/path rejection and staging cleanup. Native codecs and high-volume manual acceptance separately.
+
+Library storage suite: schema 1/2 migration, image/project/MP4 typed entries, exact private-project and byte-copy fixtures (synthetic MP4 header only), per-copy cancellation, source/collection search, sort, selected thumbnail, one-instance lock, storage count, selected purge/rescue, orphan and unrecognized refusal, traversal and persistence. Live large recording copy, actual playback, quota boundary, abrupt failure and OS ACL/backup acceptance pending.

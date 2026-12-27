@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0-preview — typed local capture library
+- Schema-3 catalog with transactional v1/v2 migration, separate private editable project and approved streamed MP4 copies, manual source and collection, sort and selected image thumbnail.
+- Catalog instance lock, 10 GiB/10k owned media caps, explicit staged purge and recovery, missing/orphan/pending/unrecognized reporting; no automatic deletion.
+- Synthetic typed storage, copy cancellation, migration and recovery suite. MP4 header-only fixture is not playback; backup/restore, full device and filesystem acceptance pending.
+
 ## 0.12.0-preview — batch still-image conversion
 - Explicit bounded local file list and reviewed numbered output plan, rotate, resize without upscaling, grayscale, opaque border and supported encoder conversion.
 - Fresh pixel metadata, white alpha composite for JPEG/BMP, same-volume staging and output validation; reject missing/corrupt/duplicate/alias or colliding paths and avoid original replacement. Per-item results and stop between files.

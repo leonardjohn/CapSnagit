@@ -106,13 +106,13 @@ No capability is certified for production in this preview.
 
 | ID | Capability | Phase | Status | Platform | Ref | Acceptance |
 |---|---|---|---|---|---|---|
-| LIB-01 | Persistent local capture and recording catalog | P6 | PREVIEW_PARTIAL | All | S1 | Explicit flattened PNG snapshot save and local SQLite persistence; optional reviewed OCR text only after separate consent. Recording catalog and thumbnails pending. |
-| LIB-02 | Search title/date/app/source/metadata | P6 | PREVIEW_PARTIAL | All | S1 | Case-insensitive local title, tags, UTC date search and explicitly enabled saved OCR text search; source app metadata pending. |
+| LIB-01 | Persistent local capture and recording catalog | P6 | PREVIEW_PARTIAL | All | S1 | Explicit flattened PNG snapshot, private editable .capsnap copy and approved local MP4 copy in typed schema-3 local SQLite catalog. Selected image thumbnail; video header check only and explicit OS viewer; recording/project thumbnail and playback probe pending. |
+| LIB-02 | Search title/date/app/source/metadata | P6 | PREVIEW_PARTIAL | All | S1 | Case-insensitive title, tags, UTC date, manually entered source label, collection and optional saved OCR text. No automatic app/source discovery or path retention. |
 | LIB-03 | OCR full-text search | P6 | PREVIEW_PARTIAL | All | S1,S3,T13 | Opt-in save reviewed OCR text with snapshot; disabled by default in search, case-insensitive explicit inclusion, clear selected/all indexes including trash, schema-1 catalog migration. SQLite backups may retain data; clear is not secure erasure. |
-| LIB-04 | Sort, filter and group | P6 | PREVIEW_PARTIAL | All | S1 | Newest-first list with favorites and trash filters; grouping and additional sorting criteria pending. |
-| LIB-05 | Tags, favorites and collections | P6 | PREVIEW_PARTIAL | All | S1 | Edit tags/title and toggle favorite; persist after restart. Named collections pending. |
-| LIB-06 | Trash, purge, storage limits and backup | P6 | PREVIEW_PARTIAL | All | LOCAL | Reversible trash and restore, bounded image size and search result count. Purge, total storage quota, backup and crash reconciliation pending. |
-| LIB-07 | Cross-platform editable interchange | P6 | PREVIEW_PARTIAL | All | S1 | Editable .capsnap schemas 1–3 project roundtrip with original and ordered layer metadata including bounded pen paths. Cross-host exchange and project catalog acceptance pending. |
+| LIB-04 | Sort, filter and group | P6 | PREVIEW_PARTIAL | All | S1 | Newest/oldest/title/pixel-count sort, favorites/trash filters, collection/source search, selected snapshot thumbnail. Advanced grouping/display modes pending. |
+| LIB-05 | Tags, favorites and collections | P6 | PREVIEW_PARTIAL | All | S1 | Edit title/tags/favorite and optional manual source and named collection label. Persistence, search and explicit changes; nested/multiple collections pending. |
+| LIB-06 | Trash, purge, storage limits and backup | P6 | PREVIEW_PARTIAL | All | LOCAL | Reversible trash and selected explicit purge via staged media then transaction, explicit recovery of matching staged files, 10 GiB owned-media and 10k count caps, orphan/missing/pending/unrecognized reporting, one-instance lock. Backup/export-restore and full crash/network filesystem audit pending. |
+| LIB-07 | Cross-platform editable interchange | P6 | PREVIEW_PARTIAL | All | S1 | Editable .capsnap schemas 1–3 preserved with private separate catalog copy and reopen. No source path reference; cross-host visual interchange and backup/restore acceptance pending. |
 
 ### Export
 

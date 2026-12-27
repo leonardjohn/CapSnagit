@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.12.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.13.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -108,7 +108,7 @@ library/
   scratch/
   trash/
 ```
-Preview implements explicitly saved flattened PNG files in media/ and SQLite schema 2 (transactional migration from 1), title/tags/timestamp/dimensions/favorite/trash and optional reviewed OCR text. OCR search off by default; clear indexes on request, not secure erasure. No automatic persistence, project catalog, thumbnail index, purge, backup or quota; explicit standalone editable project files are supported. PNG uses image-document safe export; database insertion follows media creation and removes the media on insert error. A crash between media write and database insertion may leave orphan media; reconciliation remains planned. Search returns newest 1000 matches. No network sync or automatic cloud integration. Future catalog schema: captures(id, created_utc, kind, mime, width, height, media_path, project_path, source_app, title); tags(id, name); capture_tags(capture_id, tag_id); optional full-text OCR table; migrations track schema version. No raw credentials in metadata.
+Preview implements explicitly saved PNG, editable .capsnap and approved MP4 copies in media/ and SQLite schema 3 (transactional migration from 1/2). Typed entries, title/tags/timestamp/dimensions/favorite/trash, manual source and collection, sorting and optional reviewed OCR text; selected snapshot thumbnail only. OCR search off by default; clear indexes on request, not secure erasure. One-instance catalog lock, 10 GiB owned-media and 10k count limits, report orphan/missing/pending/unrecognized files. Explicit selected trash purge stages same-volume file, deletes DB row in transaction, then removes staged file; matching interrupted staged files recover on request, unmatched retained. A crash between media write and DB insertion may leave orphan media. Backup/restore pending. Search returns up to 1000 matches. No network sync or automatic cloud integration. Future catalog schema: captures(id, created_utc, kind, mime, width, height, media_path, project_path, source_app, title); tags(id, name); capture_tags(capture_id, tag_id); optional full-text OCR table; migrations track schema version. No raw credentials in metadata.
 
 Implemented independently designed .capsnap schema 1 / schema 2 (advanced tools and bounded stroke paths): fixed magic and length fields, strict JSON metadata plus original and optional derived PNG payloads. No archive extraction paths or external references; bounded metadata, layer count, encoded size and decoded pixel dimensions. Unknown schema rejected without replacing the current workspace. QSaveFile atomic commit; no project catalog/migrations or persistent undo/redo yet. See PROJECT-FORMAT.md.
 
@@ -147,3 +147,6 @@ Explicit user-chosen source region and seed operate on the current displayed pix
 
 ### Local batch files (v0.12)
 Explicit list of 1–64 still images and an existing selected output directory; bounded decode, transforms in sequence, fresh image pixels, format encoding (JPEG/BMP alpha composites white). Canonical output directory, safe numbered names, case-folded existing names and duplicate/alias rejection, private same-volume staging, size/format checks and non-replacement publication. Per-item failure reported; stop between files (not during codec execution), already completed outputs retained. No recursive traversal, content upload, automatic overwrite or hostile-filesystem race guarantee.
+
+### Typed local library (v0.13)
+Catalog paths are UUID plus kind-derived PNG/CAPSNAP/MP4 suffix, not original file paths. Private editable copies intentionally include original and hidden layers; MP4 copy is local streamed and checks initial file-type header only (not playback); external-viewer handoff is explicit. Storage accounting includes owned orphan and staged files, rejects unrecognized entries on new saves, never automatically deletes. Normal purge is not secure erasure. Lock serializes CapSnagit catalog instances, not external writers. POSIX mode protection, Windows inherited ACLs; no encryption, race certification, backup or restore yet.

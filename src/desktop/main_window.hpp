@@ -31,6 +31,8 @@ private:
     bool approveFlatten();
     bool approveHiddenCoverExport();
     void saveToLibrary();
+    void saveProjectToLibrary();
+    void importRecordingToLibrary();
     void saveLibrarySnapshot(const QString& reviewedOcrText);
     void openLibrary();
     enum class CaptureMode { Display, Region, FixedRegion, MultipleRegions, AllDisplays, RepeatRegion, AppendDown, AppendRight };
@@ -98,6 +100,8 @@ private:
     QAction* openProject_=nullptr;
     QAction* layers_=nullptr;
     QAction* saveLibrary_=nullptr;
+    QAction* saveProjectLibrary_=nullptr;
+    QAction* importRecordingLibrary_=nullptr;
     QAction* openLibrary_=nullptr;
     QAction* regionAction_=nullptr;
     QAction* multiRegionAction_=nullptr;

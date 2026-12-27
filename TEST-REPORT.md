@@ -1,4 +1,4 @@
-# CapSnagit v0.12.0-preview — development validation
+# CapSnagit v0.13.0-preview — development validation
 Private repository; this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -47,10 +47,19 @@ Exact commit c6297b27397b62b53161a97531667c651652e67fcdfe3edf8a7008e9d39df778, t
 - Live mask/region selection, candidate visual accuracy, responsiveness and resource use NOT RUN. No semantic segmentation, reconstructed background or automatic redaction. Raster edits explicitly bake visible layers; original/undo preserved within document limits.
 - Source package and exact remote tree verification required; three native target packages plus Linux compile/test gate required.
 
-## v0.12.0-preview candidate
+## Verified v0.12.0-preview baseline
+Exact commit e825d5be987d2c2549ffa0567bc69c3c900b8aaa8fea1e75634cb754a5f4bd15, tree 1469c6a013931d3a9d6ffef1cd9af78562b65d5df64eff04185824f22efe97cb, [run 52081010478](https://github.com/leonardjohn/CapSnagit/actions/runs/52081010478). Four jobs SUCCESS; 55 suites passed, five explicit skips (2 Linux Qt H.264 unavailable, 3 native external CLI tools unavailable). Batch suite passed all platforms; actual Linux media adapter passed. Artifacts Intel 17964676790, ARM 17964337065, Windows 17964956565, source 17964501797 (101 files; SHA-256 62f955fe13b15bef079a8938cedd2ace38e67e055c9b1bb1233eb18e5c338c8c matches local). Real hardware, UI and non-PNG batch codec acceptance unverified.
+
+### v0.12 pre-push evidence (historical)
 - Portable core/planner PASS locally; matrix rendering and exact source allowlist validation required.
 - Batch regression suite: exact rotation, alpha/grayscale/border, no upscale, actual PNG encode/decode with fresh metadata, duplicate/corrupt/missing/symlink input, invalid path and output alias/case collision rejection, original bytes and staging cleanup. Native compile/tests PENDING via CI; Qt/CMake unavailable locally.
 - Live UI cancellation, large-volume performance, non-PNG codec acceptance, filesystem race/interrupt tests NOT RUN. Batch is local and explicit, per-file not atomic across the batch, cancels between files and does not claim secure erasure or hostile filesystem protection.
 - Exact remote tree, source ZIP hash and three native packages required before next milestone.
+
+## v0.13.0-preview candidate
+- Portable core/planner PASS locally; matrix and source package verification required.
+- New catalog suite: one-instance lock, v2 migration (v1 already tested), original/project roundtrip, explicit streamed recording byte copy and cancellation, header-only fixture, collection/source search, sort and thumbnail, quota accounting, selected purge and staged recovery, orphan/unrecognized reporting and traversal rejection. Native build/test PENDING via CI; Qt/CMake unavailable locally.
+- Live actual MP4 playback, large-volume copy and cap boundary, disk-full/abrupt termination, ACL auditing and UI acceptance NOT RUN. No backup/restore, secure deletion, encryption or hostile-filesystem race guarantee. External player behavior is outside CapSnagit.
+- Exact remote tree, source archive and three native packages required before next milestone.
 
 Matrix: 95 requirements, 1 core verified, 5 starter unverified, 76 preview partial, 6 planned, 4 local alternatives, 3 excluded.
