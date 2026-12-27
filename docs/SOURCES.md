@@ -33,3 +33,5 @@ Scope note: product/edition details change. Local substitutes and target feature
 - T17: Qt custom audio buffer input and audio source: https://doc.qt.io/qt-6.8/qaudiobufferinput.html ; https://doc.qt.io/qt-6.8/qaudiosource.html
 - T18: Qt explicit device permission requests and Apple usage declarations: https://doc.qt.io/qt-6.8/permissions.html
 - T19: Qt QSaveFile local atomic file commit: https://doc.qt.io/qt-6/qsavefile.html
+
+- T20: Qt Multimedia v6.8.3 encoder initialization and readiness (upstream source; inspected for compatibility, not incorporated): https://github.com/qt/qtmultimedia/blob/v6.8.3/src/plugins/multimedia/ffmpeg/recordingengine/qffmpegencodinginitializer.cpp ; https://github.com/qt/qtmultimedia/blob/v6.8.3/src/plugins/multimedia/ffmpeg/recordingengine/qffmpegencoderthread_p.h

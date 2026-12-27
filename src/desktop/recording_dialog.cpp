@@ -46,7 +46,6 @@
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QVideoFrame>
-#include <QVideoFrameFormat>
 #include <QVideoFrameInput>
 #include <QVideoSink>
 #include <QWindowCapture>
@@ -338,10 +337,13 @@ private:
         lock->setStaleLockTime(0);
         if(!lock->tryLock(0)){lock.reset();finalize(QObject::tr("Another CapSnagit instance is recording or reviewing pending media."));return;}
         const QSize output=resolution->currentData().toSize();rate=fps->currentData().toInt();
-        QVideoFrameFormat vf(output,QVideoFrameFormat::Format_RGBX8888);vf.setFrameRate(rate);
-        videoInput=std::make_unique<QVideoFrameInput>(vf);recordingSession.setVideoFrameInput(videoInput.get());
+        // Qt 6.8.3's FFmpeg encoder begins with custom-input readiness false.
+        // Valid format hints can bypass first-buffer negotiation and leave both
+        // inputs waiting indefinitely. Let the first real frame/buffer establish
+        // its format; explicit encoder resolution/rate and PCM settings remain.
+        videoInput=std::make_unique<QVideoFrameInput>();recordingSession.setVideoFrameInput(videoInput.get());
         if(!selectedAudio.isNull()){
-            audioInput=std::make_unique<QAudioBufferInput>(pcmFormat);recordingSession.setAudioBufferInput(audioInput.get());
+            audioInput=std::make_unique<QAudioBufferInput>();recordingSession.setAudioBufferInput(audioInput.get());
             audioSource=std::make_unique<QAudioSource>(selectedAudio,pcmFormat);audioSource->setBufferSize(pcmFormat.bytesForDuration(500000));
         }
         recorder.setMediaFormat(format);recorder.setAutoStop(false);
@@ -426,10 +428,9 @@ private:
             status->setText(QObject::tr("ACTIVE — recording requested"));update();
         }
         if(!state.acceptsFrames())return;
-        // Qt's custom-input FFmpeg encoder can defer RecordingState until it
-        // receives initial video/audio buffers. Awaiting that state before sending
-        // them deadlocks startup. The app authorization state and send return
-        // values, not the asynchronous recorder notification, gate submissions.
+        // Submit authorized input after record() while the encoder negotiates
+        // the first-buffer formats. Use send return values for backpressure;
+        // a recorder state notification alone does not establish input readiness.
         if(!recordingObserved&&prepareAge.elapsed()>10000){fail(QObject::tr("Recorder did not initialize within ten seconds."));return;}
         pumpAudio();if(!state.acceptsFrames())return;
         const auto now=activeUs();const qint64 period=1000000/rate;
