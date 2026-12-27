@@ -1,4 +1,4 @@
-# CapSnagit v0.20.0-preview — development validation
+# CapSnagit v0.21.0-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -129,3 +129,14 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 - Portable core 36 checks, media planner, 95-ID traceability and isolated staged/history signature detector fixture PASS locally. Local mirror reachable history scanned before push (384 unique blobs / 4,378,098 bytes, zero matches for six signatures); index scan also required. Full remote HEAD ancestry Linux CI pending. No entropy or all-ref audit claim.
 - Native security suite for new-file publication/collision, explicit replacement and failed writes, normal staging cleanup, POSIX modes and links, PNG pixels/metadata/trailing bytes and private original preservation pending native CI. Windows ACL acceptance and runtime/dependency network audit not run. No guarantee of power-loss durability, all-filesystem support, hostile-directory race resistance or secure erasure.
 - Native Qt/CMake unavailable in local workspace; new CTest target and all four artifact gates required before next feature.
+
+## v0.20.0-preview exact gate — PASS
+- Commit: `6ffed7620a1e5cda9ea703264f6aa63a2787336d575317559d0cea2e552c3e45`; tree: `161ef40526590644207f1ca0feedacae4b02fbf8582faf8d5a522f4dab2b0ada`.
+- Actions run [52139116730](https://github.com/leonardjohn/CapSnagit/actions/runs/52139116730), all four jobs green. Windows x64 23 pass/1 skip; Linux 21 pass/2 skips; macOS arm64 and x86_64 each 22 pass/1 skip; total 88 pass/5 skips, zero failures. Native security suite passed everywhere.
+- Linux Qt H.264 audio/video and video-only encoding explicitly skipped; Windows and both macOS external CLI integration skipped; Linux CLI integration passed.
+- Linux exact HEAD ancestry and index signature scan 566 unique blobs / 5,822,139 bytes / 0 findings; synthetic detections passed. Local candidate staged/history scan 409 blobs / 4,741,042 bytes / 0 findings. Bounded six-signature checks only, not an independent audit.
+- Artifacts: Windows 17987986978, Linux source 17988311414, macOS arm64 17987899573, macOS x86_64 17987767658; exact head SHA verified, all unexpired at gate. Local/CI source ZIP SHA-256 `d3418e446d51be05f2e7e41c9582a948e4277f70d2dc1e6dc8b59ba47db534d6` (127 files). Native hardware acceptance pending.
+
+## v0.21.0-preview candidate
+- New synthetic grid CTest target: exact alpha-bearing 2×2, 3×3, 4×4 reconstructions; under-minimum overlap, wrong count/dimensions, ambiguous and repeated content, localized horizontal and vertical seam mismatch, unchanged inputs and previous workspace, fresh raster, and estimated aggregate storage/overflow safeguards. Native CI required before advancing.
+- Reuse explicit local image decoder and display-only preview; actual file selection, zoom, review and replacement UI on hardware still require user acceptance. No automated scroll or dynamic seam reconstruction. Local environment lacks Qt/CMake.

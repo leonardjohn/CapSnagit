@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0-preview — exact two-axis screenshot grid
+
+- Explicit grid-cell file selection for 2–4 rows and columns, exact row-first and then vertical stitching with a 16-pixel minimum overlap on each complete seam, no guesses, duplicates or resampling. Ambiguous, mismatched or insufficient overlap aborts with row/column feedback.
+- Bounded aggregate estimated raster cost, fit/100% read-only review, approval before replacing the previous workspace, and synthetic 2×2 through 4×4 pixel/alpha, mismatch, count and memory fixtures.
+- Automatic scrolling, dynamic content, seam correction, and live acceptance remain pending.
+
 ## 0.20.0-preview — local new-file integrity and redaction audit fixtures
 
 - Shared staged publication for new image/secure PNG, editable project and guide/PDF output, with atomic no-replace operation and explicit approved replacement path; POSIX permissions and fail-closed filesystem checks.

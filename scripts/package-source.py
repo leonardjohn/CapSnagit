@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 import zipfile
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.20.0-preview"
+VERSION = "0.21.0-preview"
 FILES = [
     ".agents/skills/capsnagit-development/SKILL.md",
     ".github/workflows/ci.yml", ".gitignore", "AGENTS.md", "BUILD-INFO.txt", "CHANGELOG.md",
@@ -39,7 +39,7 @@ FILES = [
     "src/desktop/capture_presets.hpp", "src/desktop/capture_presets.cpp",
     "src/desktop/preset_dialog.hpp", "src/desktop/preset_dialog.cpp",
     "src/desktop/global_hotkeys.hpp", "src/desktop/global_hotkeys.cpp", "tests/hotkey_tests.cpp",
-    "src/desktop/local_output.hpp", "src/desktop/local_output.cpp", "tests/security_tests.cpp", "tests/scan_secrets.py", "tests/test_secret_scan.py", "src/desktop/image_storage.hpp", "tests/resource_tests.cpp", "tests/core_tests.cpp", "tests/image_tests.cpp", "tests/validate_project.py",
+    "src/desktop/local_output.hpp", "src/desktop/local_output.cpp", "tests/security_tests.cpp", "tests/tile_grid_tests.cpp", "tests/scan_secrets.py", "tests/test_secret_scan.py", "src/desktop/image_storage.hpp", "tests/resource_tests.cpp", "tests/core_tests.cpp", "tests/image_tests.cpp", "tests/validate_project.py",
 ]
 def main():
     parser = argparse.ArgumentParser()

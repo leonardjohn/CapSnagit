@@ -5,6 +5,7 @@
 #include <QPoint>
 #include <QString>
 #include <vector>
+#include <cstdint>
 namespace capsnag {
 enum class EditTool { Arrow, Rectangle, Ellipse, Line, Highlight, Text, Pixelate, Redact, Crop,
     Pen, Marker, Callout, Step, Spotlight, Magnify, Blur, FilledRectangle, FilledEllipse, CutRows, CutColumns, TextPatch, Stamp, Select };
@@ -21,4 +22,8 @@ QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
 QImage addImageFrame(const QImage& source,int border,int shadow,const QColor& color,QString& error);
 enum class StitchAxis { Vertical, Horizontal };
 QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,StitchAxis axis=StitchAxis::Vertical);
+// 2–4 rows by 2–4 columns. Caller supplies tiles in explicit row-major order.
+// Conservative raster budget covers input storage plus three normalized working copies.
+bool addTileGridInputCost(const QImage& tile,std::uint64_t& cost,QString& error);
+QImage assembleScrollGrid(const std::vector<QImage>& tiles,int rows,int columns,QString& error);
 }

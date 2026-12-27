@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.20.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.21.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -60,7 +60,7 @@ There are no remote services within this architecture. OS clipboard/sync policie
 | Image document (preview) | Immutable original, derived bitmap, 100 ordered objects, bounded session history, local project I/O, PNG export | Core, Qt Gui |
 | Capture service | Requests, source discovery, permissions, session lifetime, named presets and opt-in native shortcut dispatch | Core, Qt, Win32/Carbon/XCB |
 | Editing engine (preview) | Ordered annotations, capped stroke paths, callouts/steps/effects, composite renderer, band cut and frame; view transform, approximate visible-layer selection, anchor movement/alignment, original and embedded custom stamps, local named brush styles; bounded local color-mask and approximate component simplification; full reversible geometry command graph planned | Core + Qt image/graphics |
-| Scroll/steps engine (preview) | Linear unique overlap matching, exact pixel comparison, guided region and file append down/right; explicit manual/timed guide steps; dynamic alignment and auto click trigger planned | Core + Qt Gui |
+| Scroll/steps engine (preview) | Linear unique overlap matching, exact pixel comparison, guided region and file append down/right, explicit manual tile grid; explicit manual/timed guide steps; dynamic alignment and auto click trigger planned | Core + Qt Gui |
 | OCR/intelligence (preview) | Bounded local TSV word boxes/confidence, text review, sensitive suggestions and text patches; segmentation/reconstruction planned | Trusted separately installed Tesseract; advanced engine evaluation |
 | Guide (preview) | Count/pixel-bounded visible capture sessions, flattened local steps, title/instructions/marker, two layouts, CAPGUID1 and PDF; no input hooks | Qt Gui/Widgets, QPdfWriter |
 | Media engine (preview) | Qt custom video/audio recorder; typed trim/remove/join/GIF/still/noise/slideshow planner, guarded local process, output validation, explicit viewer | Qt Multimedia; optional separately installed FFmpeg/FFprobe CLI, audited before production redistribution |
@@ -177,3 +177,6 @@ The shared portable predicate checks dimensions, pixel count, bit depth, minimum
 
 ### Local output integrity and security regression (v0.20)
 New flattened image, project and guide outputs share a staged publication service. The writer operates only on an open QSaveFile inside a new private same-directory staging directory. After full commit, POSIX hard-link creation or Windows non-replacing same-volume move publishes the destination; any late collision fails, no fallback to truncating copy. Explicit approved replacement remains separate and checks the destination again before QSaveFile commit. POSIX owner-only file and staging permissions; Windows inherits host ACLs. Filesystems that cannot support the new-file operation report failure. These safeguards are not a sandbox, durable power-loss transaction, secure erasure or hostile-parent-directory race guarantee. Existing media/catalog workflows retain separate guards. Secure PNG tests inspect pixels, hidden transparent values, metadata chunks and EOF; independent audit remains required. See SECURITY-REVIEW.md.
+
+## Two-axis file assembly (v0.21 preview)
+The user chooses 2–4 rows and 2–4 columns and assigns a distinct local file explicitly to each cell. The existing raster decoder limits each input; the grid also rejects cumulative estimated input storage plus three ARGB32 working copies above 256 MiB. Row strips join left-to-right, then complete rows join top-to-bottom, using the existing unique line-hash overlap search and byte-for-byte comparison (minimum 16 pixels). Unequal dimensions along a seam, nonunique or full overlap, mismatch, invalid raster or allocation failure refuse the entire result. The estimate is not a process RSS limit; single-file decoder and existing workspace allocations are separate. The fresh result is reviewed at fit or 100% and committed as a new unsaved workspace only after replacement approval. No scroll injection, coordinate guessing, resampling or network use; dynamic pages and live seam corrections remain unsupported.

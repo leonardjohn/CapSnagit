@@ -48,6 +48,8 @@
 #include <QFileInfo>
 #include <QFont>
 #include <QHBoxLayout>
+#include <QGridLayout>
+#include <QFontMetrics>
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QStringList>
@@ -237,6 +239,7 @@ MainWindow::MainWindow() {
     });
     append_=edit->addAction(tr("Append overlapping file down…"),this,[this]{appendFrame(StitchAxis::Vertical);});
     appendRight_=edit->addAction(tr("Append overlapping file right…"),this,[this]{appendFrame(StitchAxis::Horizontal);});
+    tileGrid_=edit->addAction(tr("Assemble tiled screenshots…"),this,&MainWindow::assembleGrid);
     edit->addAction(tr("Local image operations…"),this,[this]{
         if(document_.workspace().busy()||ocrBusy_||document_.image().isNull())return;
         LocalImageResult result;
@@ -246,7 +249,7 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.20.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.21.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -288,7 +291,7 @@ void MainWindow::updateWorkspace(const QString& message) {
     frame_->setEnabled(has);renumber_->setEnabled(has&&std::any_of(document_.annotations().begin(),document_.annotations().end(),[](const Annotation& a){return a.tool==EditTool::Step;}));
     undo_->setEnabled(has&&document_.canUndo()); redo_->setEnabled(has&&document_.canRedo());
     for(auto* action:{rotate_,resize_,restore_,append_,appendRight_})action->setEnabled(has);
-    ocr_->setEnabled(has&&!ocrBusy_);
+    ocr_->setEnabled(has&&!ocrBusy_);tileGrid_->setEnabled(idle&&!ocrBusy_);
     details_->setText(state.hasImage()?tr("%1 × %2 pixels · %3 layers · %4").arg(state.width()).arg(state.height()).arg(document_.annotations().size()).arg(unsaved_?tr("Unsaved changes"):tr("Saved / opened")):tr("No image loaded"));
     if(availability_==CaptureAvailability::PortalRequired)details_->setText(details_->text()+tr(" · Wayland display capture unavailable"));
     preview_->setEnabled(has);preview_->setImage(document_.image());selectedLayer_=-1;zoom_->setEnabled(has);snap_->setEnabled(has);statusBar()->showMessage(message,8000);
@@ -731,6 +734,81 @@ void MainWindow::appendFrame(StitchAxis axis){
     const auto merged=appendScrollFrame(document_.image(),frame.image(),reason,axis);
     if(merged.isNull()){error(reason);return;}
     editResult(merged,tr("Exact overlapping frame appended"));
+}
+void MainWindow::assembleGrid(){
+    if(document_.workspace().busy()||ocrBusy_)return;
+    bool approved=false;
+    const int rows=QInputDialog::getInt(this,tr("Screenshot grid"),tr("Rows (top to bottom)"),2,2,4,1,&approved);
+    if(!approved)return;
+    const int columns=QInputDialog::getInt(this,tr("Screenshot grid"),tr("Columns (left to right)"),2,2,4,1,&approved);
+    if(!approved)return;
+    std::vector<QString> paths(std::size_t(rows*columns));
+    {
+        QDialog picker(this);picker.setWindowTitle(tr("Choose ordered screenshot tiles"));
+        auto* layout=new QVBoxLayout(&picker);
+        auto* info=new QLabel(tr("Choose one local screenshot per cell, in its actual position. Adjacent tiles must overlap by at least 16 identical pixels across the full seam. Use static content at the same scale; no automatic scrolling or guessing."));
+        info->setWordWrap(true);layout->addWidget(info);
+        auto* grid=new QGridLayout;layout->addLayout(grid);
+        auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
+        buttons->button(QDialogButtonBox::Ok)->setText(tr("Assemble"));buttons->button(QDialogButtonBox::Ok)->setEnabled(false);
+        for(int r=0;r<rows;++r)for(int c=0;c<columns;++c){
+            const auto slot=std::size_t(r*columns+c);
+            const auto label=tr("Row %1 · Column %2").arg(r+1).arg(c+1);
+            auto* choose=new QPushButton(label+tr("\nChoose image…"));
+            choose->setAccessibleName(label);grid->addWidget(choose,r,c);
+            connect(choose,&QPushButton::clicked,&picker,[&,choose,slot,label]{
+                const auto path=QFileDialog::getOpenFileName(&picker,label,{},tr("Images (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)"));
+                if(path.isEmpty())return;
+                const auto canonical=QFileInfo(path).canonicalFilePath();
+                if(canonical.isEmpty()||!QFileInfo(canonical).isFile()){
+                    QMessageBox::warning(&picker,tr("Screenshot grid"),tr("Choose a readable local file."));return;
+                }
+                for(std::size_t i=0;i<paths.size();++i)if(i!=slot&&paths[i]==canonical){
+                    QMessageBox::warning(&picker,tr("Screenshot grid"),tr("This file is already assigned to another cell."));return;
+                }
+                paths[slot]=canonical;choose->setText(label+QStringLiteral("\n")+QFontMetrics(choose->font()).elidedText(QFileInfo(path).fileName(),Qt::ElideMiddle,170));
+                choose->setToolTip(path);choose->setAccessibleName(label+QStringLiteral(": ")+QFileInfo(path).fileName());
+                buttons->button(QDialogButtonBox::Ok)->setEnabled(std::all_of(paths.begin(),paths.end(),[](const QString& p){return !p.isEmpty();}));
+            });
+        }
+        layout->addWidget(buttons);
+        connect(buttons,&QDialogButtonBox::accepted,&picker,&QDialog::accept);
+        connect(buttons,&QDialogButtonBox::rejected,&picker,&QDialog::reject);
+        if(picker.exec()!=QDialog::Accepted)return;
+    }
+    QString reason;
+    QImage merged;
+    {
+        std::uint64_t cost=0;std::vector<QImage> tiles;tiles.reserve(paths.size());
+        for(std::size_t i=0;i<paths.size();++i){
+            ImageDocument tile;
+            if(!tile.load(paths[i],reason)||!addTileGridInputCost(tile.image(),cost,reason)){
+                error(tr("Row %1 · Column %2: %3").arg(i/std::size_t(columns)+1).arg(i%std::size_t(columns)+1).arg(reason));return;
+            }
+            tiles.push_back(tile.image());
+        }
+        merged=assembleScrollGrid(tiles,rows,columns,reason);
+    }
+    if(merged.isNull()){error(reason);return;}
+    {
+        QDialog review(this);review.setWindowTitle(tr("Review assembled screenshots"));review.resize(900,600);
+        auto* layout=new QVBoxLayout(&review);
+        auto* info=new QLabel(tr("%1 × %2 pixels. Review the joins before opening as a new image; the current workspace is unchanged until you approve.").arg(merged.width()).arg(merged.height()));
+        info->setWordWrap(true);layout->addWidget(info);
+        auto* zoom=new QComboBox(&review);zoom->setAccessibleName(tr("Review zoom"));
+        zoom->addItem(tr("Fit"),0);zoom->addItem(tr("100%"),100);layout->addWidget(zoom);
+        auto* canvas=new Canvas;canvas->setImage(merged);
+        auto* scroll=new QScrollArea(&review);scroll->setWidgetResizable(true);scroll->setWidget(canvas);layout->addWidget(scroll,1);
+        connect(zoom,&QComboBox::currentIndexChanged,&review,[zoom,canvas](int){canvas->setZoomPercent(zoom->currentData().toInt());});
+        auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
+        buttons->button(QDialogButtonBox::Ok)->setText(tr("Open as new image"));layout->addWidget(buttons);
+        connect(buttons,&QDialogButtonBox::accepted,&review,&QDialog::accept);
+        connect(buttons,&QDialogButtonBox::rejected,&review,&QDialog::reject);
+        if(review.exec()!=QDialog::Accepted)return;
+    }
+    if(!approveReplaceDocument())return;
+    if(!document_.setImage(std::move(merged),reason)){error(reason);return;}
+    scrollAnchorValid_=false;projectWorkspace_=false;unsaved_=true;updateWorkspace(tr("Tiled screenshots assembled locally"));
 }
 void MainWindow::extractText(){
     if(document_.workspace().busy()||document_.image().isNull()||ocrBusy_)return;

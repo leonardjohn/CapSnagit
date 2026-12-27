@@ -67,6 +67,7 @@ private:
     void rotate();
     void resizeImage();
     void appendFrame(StitchAxis axis);
+    void assembleGrid();
     void extractText();
     void editResult(QImage image,const QString& message);
     void updateWorkspace(const QString& message);
@@ -97,6 +98,7 @@ private:
     QAction* restore_ = nullptr;
     QAction* append_ = nullptr;
     QAction* appendRight_=nullptr;
+    QAction* tileGrid_=nullptr;
     QAction* ocr_ = nullptr;
     QAction* saveProject_=nullptr;
     QAction* openProject_=nullptr;

@@ -1,4 +1,4 @@
-# CapSnagit v0.20.0-preview — local acceptance guide
+# CapSnagit v0.21.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -42,7 +42,7 @@ Use synthetic data only. Record OS/version/architecture, git commit, exact artif
 
 18. Create fixed-region preset with exact pixels, delay and export prompt, restart, invoke preset on selected display and verify dimensions; cancel invalid selection and output prompt. Create duplicate name/key and verify refusal. Check read-only or malformed settings behavior.
 19. Native hotkeys: assign and enable F-key presets per session; verify Command+Shift on both Macs, Ctrl+Shift on Windows and X11. Confirm dialog appears from another app; cancel preserves workspace; test native conflict, disabled key, held key, editing presets, shutdown cleanup, Wayland refusal. Do not use private content.
-20. Capture known static image region and append live down/right with overlap; verify complete exact geometry, confirm no change after ambiguous/failing append, disconnect or scale change, cancellation, wrong axis and repeat/full frame. Confirm no capture beyond explicit commands. Automatic scrolling, two-axis grid and dynamic seams are not yet implemented.
+20. Capture known static image region and append live down/right with overlap; verify complete exact geometry, confirm no change after ambiguous/failing append, disconnect or scale change, cancellation, wrong axis and repeat/full frame. Confirm no capture beyond explicit commands. Automatic scrolling and dynamic seams are not yet implemented.
 
 ## Advanced editor and redaction cases
 
@@ -142,3 +142,6 @@ Full native capture adapters for window/region and Wayland, advanced editable tr
 ### Local integrity and redaction review (v0.20)
 79. On each real local filesystem, save a new image, project and guide/PDF. Test approved replacement, unapproved and late collision, read-only/inaccessible parent, symlink where supported, interrupted output, scarce disk space and POSIX permissions or Windows inherited ACLs. New outputs require same-volume atomic no-replace support. Verify prior bytes survive failed operations; inspect leftover staging after crash without treating deletion as secure erasure.
 80. With synthetic sensitive pixels, verify reviewed secure PNG export avoids exposed cover pixels and private source metadata, refuses hidden privacy layers, and retains private original only in the editable project. Use independent pixel/metadata tools and audit unselected/baked duplicate regions. Instrument actual launch/capture/edit/OCR/record/export for network behavior and audit third-party SDK/CLI dependencies; see SECURITY-REVIEW.md. CI suites are not a security certification.
+
+## Two-axis screenshot grid
+79. Prepare a nonsensitive static image with distinct coordinates and deliberately overlapping screenshot tiles (at least 16 identical pixels across each full seam). Use Edit > Assemble tiled screenshots…, choose 2×2, 3×3 or 4×4 and assign each cell. Verify dimensions and every seam at 100%, compare exported pixels with the source, then verify the new unsaved workspace is independent. Try canceling both selection and preview, or declining replacement of an unsaved project. Duplicate paths, reordered/mismatched frames, unequal strip widths/heights, full repeats, ambiguous patterns and over-budget inputs must fail without replacing the project. Validate modal focus and ordinary file selection on every native OS. Capture automation and changing/sticky content are still out of scope for this milestone.

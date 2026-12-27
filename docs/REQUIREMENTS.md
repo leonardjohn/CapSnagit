@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.20.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.21.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; public source repository (owner changed visibility on 2026-12-27 for standard CI); local-only processing and private application data.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -28,7 +28,7 @@ Exact acceptance requirements and phase/status for each item are in [FEATURE-PAR
 - Full display, selected region, window, fixed dimensions, delay, menus and scrolling, with documented limitations when the OS denies access.
 - Selection must respect negative display coordinates, scale factors, mixed DPI, rotation, screen hot-plug and multiple desktop workspaces.
 - Capture state must be cancelable; denial and failure must preserve current work. Preview must exclude app chrome when feasible. Cursor visibility and click capture are explicit preferences.
-- Scrolling: vertical, horizontal, manual and assisted workflows; deduplicate overlaps, detect scroll completion, display an editable preview and warn on uncertain joins. Never claim success when stitching fails. Dynamic content, sticky headers and lazy-loaded regions must be covered by fixtures.
+- Scrolling: vertical, horizontal, manual and assisted workflows; manual two-axis local screenshot grids require explicit tile positions and equal complete seam geometry, unique pixel-exact overlap of at least 16 pixels, bounded raster cost and review before replacing the workspace; deduplicate overlaps, detect scroll completion, display an editable preview and warn on uncertain joins. Never claim success when stitching fails. Dynamic content, sticky headers and lazy-loaded regions must be covered by fixtures.
 - Step capture: user starts/stops session; capture only relevant visual state and click positions, not typed characters. Review/reorder steps and export a guide. Preview provides explicit delayed manual or periodic frames, reviewer-placed marker, portable local guide and PDF; automatic click-triggered capture remains pending.
 
 ### Image editing

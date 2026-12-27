@@ -1,5 +1,6 @@
 #include "desktop/edit_operations.hpp"
 #include "desktop/editor_tools.hpp"
+#include "desktop/image_storage.hpp"
 #include "core/stitch.hpp"
 #include "core/workspace.hpp"
 #include <QPainter>
@@ -12,6 +13,7 @@
 #include <cmath>
 #include <cstring>
 #include <vector>
+#include <utility>
 namespace capsnag {
 bool isStrokeTool(EditTool tool){return tool==EditTool::Pen||tool==EditTool::Marker;}
 bool isGeometryTool(EditTool tool){return tool==EditTool::Crop||tool==EditTool::CutRows||tool==EditTool::CutColumns;}
@@ -223,8 +225,7 @@ static std::vector<std::uint64_t> lineHashes(const QImage& image,StitchAxis axis
 QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,StitchAxis axis) {
     error.clear();
     const bool vertical=axis==StitchAxis::Vertical;
-    if(base.isNull()||frame.isNull()||(vertical?base.width()!=frame.width():base.height()!=frame.height())||
-       !acceptableDimensions(base.width(),base.height())||!acceptableDimensions(frame.width(),frame.height())){
+    if(!validRasterStorage(base)||!validRasterStorage(frame)||(vertical?base.width()!=frame.width():base.height()!=frame.height())){
         error=vertical?QStringLiteral("Vertical frames require equal widths."):QStringLiteral("Horizontal frames require equal heights.");return {};
     }
     const auto a=base.convertToFormat(QImage::Format_ARGB32),b=frame.convertToFormat(QImage::Format_ARGB32);
@@ -253,5 +254,49 @@ QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,S
             std::memcpy(merged.scanLine(y)+a.width()*4,b.constScanLine(y)+overlap*4,std::size_t(b.width()-int(overlap))*4);}
     }
     return merged;
+}
+
+bool addTileGridInputCost(const QImage& tile,std::uint64_t& cost,QString& error){
+    error.clear();
+    if(!validRasterStorage(tile)){
+        error=QStringLiteral("Invalid tile dimensions or raster storage.");return false;
+    }
+    const auto normalized=std::uint64_t(tile.width())*std::uint64_t(tile.height())*4;
+    const auto needed=std::uint64_t(tile.sizeInBytes())+3*normalized;
+    if(cost>maxRasterBytes||needed>maxRasterBytes-cost){
+        error=QStringLiteral("Tile grid exceeds the 256 MiB estimated working-raster budget. Use fewer or smaller tiles.");return false;
+    }
+    cost+=needed;
+    return true;
+}
+QImage assembleScrollGrid(const std::vector<QImage>& tiles,int rows,int columns,QString& error){
+    error.clear();
+    if(rows<2||rows>4||columns<2||columns>4||tiles.size()!=std::size_t(rows*columns)){
+        error=QStringLiteral("A tile grid needs exactly 2–4 rows and 2–4 columns.");return {};
+    }
+    std::uint64_t cost=0;
+    for(std::size_t i=0;i<tiles.size();++i)if(!addTileGridInputCost(tiles[i],cost,error)){
+        error=QStringLiteral("Tile %1: %2").arg(i+1).arg(error);return {};
+    }
+    // Stitch the rows first, then join complete strips vertically. Every seam
+    // must be unique and pixel-exact; no gaps, guessed offsets or resampling.
+    QImage result;
+    for(int r=0;r<rows;++r){
+        QImage strip=tiles[std::size_t(r*columns)];
+        for(int c=1;c<columns;++c){
+            auto next=appendScrollFrame(strip,tiles[std::size_t(r*columns+c)],error,StitchAxis::Horizontal);
+            if(next.isNull()){
+                error=QStringLiteral("Row %1, column %2: %3").arg(r+1).arg(c+1).arg(error);return {};
+            }
+            strip=std::move(next);
+        }
+        if(r==0){result=std::move(strip);continue;}
+        auto next=appendScrollFrame(result,strip,error,StitchAxis::Vertical);
+        if(next.isNull()){
+            error=QStringLiteral("Between rows %1 and %2: %3").arg(r).arg(r+1).arg(error);return {};
+        }
+        result=std::move(next);
+    }
+    return result;
 }
 }
