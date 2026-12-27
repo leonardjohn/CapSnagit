@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 import zipfile
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.8.0-preview"
+VERSION = "0.9.0-preview"
 FILES = [
     ".agents/skills/capsnagit-development/SKILL.md",
     ".github/workflows/ci.yml", ".gitignore", "AGENTS.md", "BUILD-INFO.txt", "CHANGELOG.md",
@@ -13,6 +13,8 @@ FILES = [
     "docs/ARCHITECTURE.md", "docs/FEATURE-PARITY-MATRIX.csv", "docs/FEATURE-PARITY-MATRIX.md",
     "docs/REQUIREMENTS.md", "docs/PROJECT-FORMAT.md", "docs/architecture.svg", "docs/RELEASE-ACCEPTANCE.md", "docs/SOURCES.md", "docs/TEST-PLAN.md",
     "scripts/test-core.sh", "scripts/package-source.py",
+    "src/core/media_plan.hpp", "src/core/media_plan.cpp", "tests/media_plan_tests.cpp", "tests/media_cli_integration.py",
+    "src/desktop/media_edit.hpp", "src/desktop/media_edit.cpp", "src/desktop/media_edit_dialog.hpp", "src/desktop/media_edit_dialog.cpp", "tests/media_edit_tests.cpp",
     "src/core/workspace.cpp", "src/core/workspace.hpp", "src/core/stitch.cpp", "src/core/stitch.hpp",
     "src/desktop/image_document.cpp", "src/desktop/image_document.hpp",
     "src/desktop/main.cpp", "src/desktop/main_window.cpp", "src/desktop/main_window.hpp",

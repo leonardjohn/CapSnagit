@@ -1,4 +1,4 @@
-# CapSnagit v0.8.0-preview — local acceptance guide
+# CapSnagit v0.9.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Private GitHub Actions artifacts expire; the repository owner can access them from Actions. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -76,3 +76,11 @@ Use synthetic data only. Record OS/version/architecture, git commit, exact artif
 
 ## Outstanding release gates
 Full native capture adapters for window/region and Wayland, direct object selection and advanced editable transforms, remaining stamps, themes, advanced alignment/zoom, reliable automatic scrolling and automatic click-triggered steps, more advanced detection and background-aware OCR edits, native loopback/mixing, camera background segmentation, click animation, video editing and real-device A/V sync, library thumbnails, backup, purge and project catalog, advanced guide templates, automation and signed production packages. See full feature matrix. No claim of full parity until every required item has passed or the user has approved an explicit exception.
+
+## Local video editing (trusted separate FFmpeg/FFprobe installation)
+39. Confirm exact trusted local executable paths; test missing tools and cancellation, select a synthetic H.264/AAC MP4, inspect duration/size/audio and review a decoded frame. Reject URLs, non-files, symlink inputs, unsupported formats, multiple video/audio streams and attached album art. Verify no original changes.
+40. Keep beginning/end/middle range, remove a middle section, review preview at both boundaries. Compare duration, visual sequence and A/V sync across different frame rates, nonzero stream offsets and actual recordings. Cancel an operation and try an existing destination; no replacement.
+41. Join ordered synthetic clips at different dimensions including one without audio; verify normalized letterbox, rate, playback, inserted silence and explicit mute. Inspect no subtitle/data tracks or source container metadata copied.
+42. Export animated GIF (≤30 s), verify loop, frame pacing and bounds. Extract still PNG at known time and compare pixels with playback. Verify no video/audio source replacement.
+43. Filter synthetic voice-like/noise fixture and compare before/after audibly; fixed FFT-based filter only, no quality guarantee. Build slideshow from ordered stills, select existing local audio narration, verify length, silence padding/truncation, dimensions and timing. No live narration recording in this dialog.
+44. Cancel/force tool failure, invalid destination, full disk and interrupted processing; verify no partial output published and no unattended capture, no network from app or trusted dependencies. Inspect temporary files after crash; no secure erasure guarantee. Explicitly decline and approve OS-viewer handoff; no automatic open.

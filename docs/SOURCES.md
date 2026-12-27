@@ -35,3 +35,8 @@ Scope note: product/edition details change. Local substitutes and target feature
 - T19: Qt QSaveFile local atomic file commit: https://doc.qt.io/qt-6/qsavefile.html
 
 - T20: Qt Multimedia v6.8.3 encoder initialization and readiness (upstream source; inspected for compatibility, not incorporated): https://github.com/qt/qtmultimedia/blob/v6.8.3/src/plugins/multimedia/ffmpeg/recordingengine/qffmpegencodinginitializer.cpp ; https://github.com/qt/qtmultimedia/blob/v6.8.3/src/plugins/multimedia/ffmpeg/recordingengine/qffmpegencoderthread_p.h
+
+## Local video editing (consulted December 27, 2026)
+- T21: FFmpeg command line, stream mapping, metadata, seeking and encoding options: https://ffmpeg.org/ffmpeg.html ; FFprobe structured metadata: https://ffmpeg.org/ffprobe.html
+- T22: FFmpeg filters for trim, concatenate, silence, palette generation/application and denoising: https://ffmpeg.org/ffmpeg-filters.html ; protocol restrictions: https://ffmpeg.org/ffmpeg-protocols.html
+- T23: FFmpeg upstream licensing and distribution considerations (configuration-dependent): https://ffmpeg.org/legal.html . CLI is separately installed by the user, not incorporated or redistributed by the CapSnagit media editor. Release dependency/license review still required.

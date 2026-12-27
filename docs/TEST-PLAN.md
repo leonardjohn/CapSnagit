@@ -17,6 +17,7 @@
 | Local OCR and catalog index (automated) | P3/P6 | Strict TSV parsing, valid UTF-8 and bounded word geometry, candidate-sensitive patterns on synthetic fixtures, batch cover/patch undo, schema 2 persistence, optional reviewed-text search and clearing, v1 catalog migration; real engine and accuracy not tested by fixtures |
 | Multiple-area composition and guides (automated) | P1/P3/P5 | Exact selected pixels and transparent zero gaps; overlap/out-of-bounds/count rejection; start/stop/count guard; fresh flattened opaque pixels, marker/reorder, bounded CAPGUID1 roundtrip, malformed/unknown/truncated file preservation, multi-page PDF framing/no overwrite; actual capture/timing/viewer acceptance pending |
 | Recording (automated) | P4 | State transitions, crop/compositor/PiP/shape/pointer/arrow, PCM peak and mute, bounded queue, pending-file path/copy/no-overwrite; synthetic QVideoFrameInput and QAudioBufferInput MP4 encode and box checks where H.264/AAC encoder supported |
+| Local media editing (automated) | P4 | Typed argv/range/path/size validation; strict probe parser; actual synthetic FFmpeg trim/remove/join/GIF/still/noise/slideshow, duration/track/codec/pixel checks, no-overwrite, cancellation and source invariance. Linux CI requires CLI tools; other runners skip only if tools/required encoders unavailable. |
 | Recording (live) | P4 | 30-min A/V sync, frame drops, permission, disk full, stop, pause, webcam, actual MP4 playback, recovery and GIF validation |
 | Intelligent editing | P5 | Local-only operation, deterministic fixture corpus, opt-in semantics, editable results |
 | Library | P6 | Search, migration, crash recovery, export, backup/restore, traversal tests |
@@ -37,6 +38,6 @@
 6. On Wayland capture button disabled with explanation; local import/copy/export remains usable.
 7. Close app; no image project automatically persisted by CapSnagit (explicit flattened library saves persist). Any system clipboard content remains subject to OS behavior.
 
-Additional live tests are listed in RELEASE-ACCEPTANCE.md (cases 10–38).
+Additional live tests are listed in RELEASE-ACCEPTANCE.md (cases 10–44).
 
 A test is PASS only when observed. Record OS, architecture, SDK/tool versions, command, fixture, result and exact revision. Report SKIP/NOT RUN separately. CI matrix builds are not live acceptance. Never capture private customer or credential data in test evidence.

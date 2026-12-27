@@ -10,6 +10,7 @@
 #include "desktop/ocr.hpp"
 #include "desktop/ocr_dialog.hpp"
 #include "desktop/guide_dialog.hpp"
+#include "desktop/media_edit_dialog.hpp"
 #include <QSignalBlocker>
 #include <algorithm>
 #ifdef CAPSNAGIT_RECORDING
@@ -117,6 +118,8 @@ MainWindow::MainWindow() {
         else{updateWorkspace(reason.isEmpty()?tr("Camera cancelled"):tr("Camera capture failed"));if(!reason.isEmpty())error(reason);}
     });
 #endif
+    auto* media=menuBar()->addMenu(tr("Media"));
+    media->addAction(tr("Local video editor…"),this,[this]{if(!document_.workspace().busy()&&!ocrBusy_)showMediaEditor(this);});
     auto* captureMenu=menuBar()->addMenu(tr("Capture"));
     displayAction_=captureMenu->addAction(tr("Selected display…"),this,&MainWindow::captureDisplay);
     regionAction_=captureMenu->addAction(tr("Region on selected display…"),this,[this]{captureScreen(CaptureMode::Region);});
@@ -168,7 +171,7 @@ MainWindow::MainWindow() {
     append_=edit->addAction(tr("Append overlapping file down…"),this,[this]{appendFrame(StitchAxis::Vertical);});
     appendRight_=edit->addAction(tr("Append overlapping file right…"),this,[this]{appendFrame(StitchAxis::Horizontal);});
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.8.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.9.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);

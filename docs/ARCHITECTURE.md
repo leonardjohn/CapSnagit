@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.8.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.9.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -11,6 +11,7 @@ Version 0.8.0-preview | Target architecture; desktop image tools and experimenta
 | 005 | Local SQLite catalog + filesystem media | Efficient indexing, quotas and backup; relational metadata not duplicated in capture buffers. |
 | 006 | Explicit capability negotiation | Disable unsupported features and explain why; no silent downgrade that bypasses privacy or misrepresents output. |
 | 007 | Private source, CI and licensing gate | Private distribution is not a third-party license exemption; review Qt, codecs, OCR and other SDK redistribution before release. |
+| 009 | Separate optional local FFmpeg CLI for media editing | Pure typed argv planner + guarded Qt QProcess adapter, user approves executable pair; no shell, file-only input, metadata minimized, no binary redistribution. Tool/source trust and host filesystem limits remain. |
 | 008 | No dependency on Snagit proprietary formats/assets | Independently developed original UI and file schemas; import standard formats only. |
 
 ## 2. System boundaries
@@ -35,6 +36,10 @@ flowchart TD
     VC --> VF[Bounded composed video frames]
     VA --> VF
     VF --> VP[(Private pending MP4)]
+    V --> MP[Typed local media operation planner]
+    MP --> CLI[Approved FFmpeg / FFprobe processes]
+    CLI --> TMP[(Restricted temporary output)]
+    TMP --> E
     A --> O[Offline OCR and image intelligence]
     A --> G[Guide/session composer]
     C --> G
@@ -58,11 +63,11 @@ There are no remote services within this architecture. OS clipboard/sync policie
 | Scroll/steps engine (preview) | Linear unique overlap matching, exact pixel comparison, guided region and file append down/right; explicit manual/timed guide steps; dynamic alignment and auto click trigger planned | Core + Qt Gui |
 | OCR/intelligence (preview) | Bounded local TSV word boxes/confidence, text review, sensitive suggestions and text patches; segmentation/reconstruction planned | Trusted separately installed Tesseract; advanced engine evaluation |
 | Guide (preview) | Count/pixel-bounded visible capture sessions, flattened local steps, title/instructions/marker, two layouts, CAPGUID1 and PDF; no input hooks | Qt Gui/Widgets, QPdfWriter |
-| Media engine | Streams, clock, encoders, mux, proxy, preview | Native capture, Qt Multimedia/FFmpeg candidate following license review |
+| Media engine (preview) | Qt custom video/audio recorder; typed trim/remove/join/GIF/still/noise/slideshow planner, guarded local process, output validation, explicit viewer | Qt Multimedia; optional separately installed FFmpeg/FFprobe CLI, audited before production redistribution |
 | Catalog (preview) | Explicit PNG snapshots, title/tags/date and optional reviewed OCR search, favorites, reversible trash, index clearing and schema 2 migration; thumbnails/backup planned | Qt SQL / SQLite and filesystem |
 | Export (preview) | Compose, encode fresh pixels; reviewed PNG solid-cover pre-mask and final overlay; batch planned | Renderer/media; platform codec capabilities |
 
-Qt Multimedia is required by default for the experimental recording console. Tesseract is optional, separately installed and invoked only by user action. Other planned dependencies are not bundled. Choose one validated offline OCR baseline across all three OSs; optional acceleration must match output contracts and confidence semantics.
+Qt Multimedia is required by default for the experimental recording console. Tesseract is optional, separately installed and invoked only by user action. FFmpeg CLI tools for the separate media editor are optional, explicitly selected and not bundled; CLI integration tests use trusted local installations. Other planned dependencies are not bundled. Choose one validated offline OCR baseline across all three OSs; optional acceleration must match output contracts and confidence semantics.
 
 ## 4. Capture backends
 | Platform | Native target | Preview behavior |

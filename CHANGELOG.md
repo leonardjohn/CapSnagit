@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0-preview — local media editor
+- Typed portable media planner and original local editing dialog: trim/remove range, ordered clips, palette GIF, timestamped PNG preview/extract, fixed FFT audio denoising and stills-to-video with an optional existing narration audio file.
+- Separately installed, explicitly confirmed FFmpeg/FFprobe paths; no shell, file-only allowlisted demux, explicit stream mapping, bounded job and private temporary output, no replacement and validated export.
+- Synthetic planner and CLI integration tests (actual seven operations); guarded Qt adapter and native CI tests added. Real playback, device timing, tool availability and speech quality acceptance pending.
+
 ## 0.8.0-preview — local recording studio
 - Explicit selected display/window/region/camera, camera still with permission and review, MP4/H.264 720p/1080p and 15/24/30 fps.
 - Optional selected local PCM audio input/AAC, peak/mute, half-second backpressure queue; OS-exposed loopback only, no native loopback/mixing.

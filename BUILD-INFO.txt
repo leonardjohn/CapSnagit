@@ -1,9 +1,9 @@
 Project: CapSnagit
-Version: 0.8.0-preview
+Version: 0.9.0-preview
 Scope: incomplete development candidate, no production parity certification
 Repository: leonardjohn/CapSnagit (private)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture disabled
 Toolchain: C++17; CMake 3.21+; Qt 6.8.3 reference with Multimedia (6.5+ editor-only); Python 3.9+
-Local test: v0.7.0-preview four-platform CI (24 suites) and 72-file source archive verified; local portable baseline passed; candidate native CI required; real capture/recording/A-V sync and PDF viewer acceptance unverified
+Local test: v0.8.0-preview exact four-platform CI 52054752245, 34 passed / 2 unsupported-codec skips, three target packages + verified 79-file source; v0.9 portable planner and local FFmpeg 7.1.6 seven-operation fixtures passed; native gate pending; real device/playback/sync acceptance unverified
 Third-party binary inclusion: SDK deployment only in CI; license review before external distribution

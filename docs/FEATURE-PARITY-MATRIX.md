@@ -11,8 +11,8 @@ No capability is certified for production in this preview.
 |---|---:|---|
 | CORE_VERIFIED | 1 | Portable core checks passed; not full live acceptance. |
 | STARTER_UNVERIFIED | 5 | Starter implementation exists; full Qt/device verification pending. |
-| PREVIEW_PARTIAL | 61 | Partial implementation exists; feature acceptance and native verification pending. |
-| PLANNED | 21 | Target functionality, not implemented. |
+| PREVIEW_PARTIAL | 68 | Partial implementation exists; feature acceptance and native verification pending. |
+| PLANNED | 14 | Target functionality, not implemented. |
 | LOCAL_SUBSTITUTE | 4 | Offline equivalent or standard-format adaptation, not literal proprietary/cloud parity. |
 | EXCLUDED | 3 | Intentionally excluded given local-only or independent-product scope. |
 
@@ -93,12 +93,12 @@ No capability is certified for production in this preview.
 | VID-09 | Switch between webcam and screen | P4 | PREVIEW_PARTIAL | All where sources available | S1 | Switch between preauthorized screen+camera, camera-only and screen-only composition; configured camera remains visibly active until pause/stop; audio source unchanged. |
 | VID-10 | Cursor highlight and click animations | P4 | PREVIEW_PARTIAL | All where input consent permits | S1 | Explicit pointer highlight for display/region frames, physical-coordinate mapping; no global click/keyboard hooks; click animation pending. |
 | VID-11 | Live draw on screen while recording | P4 | PREVIEW_PARTIAL | OS/backend-dependent | S1 | Draw arrow on frozen local preview while recording; subsequent composed frames include overlay, clear explicitly; no system-level on-screen input interception. |
-| VID-12 | Video from images with narration | P4 | PLANNED | All | S1 | Select stills, duration, microphone narration; encode ordered video. |
-| VID-13 | Trim/remove sections | P4 | PLANNED | All | S1,S2 | Trim beginning/end or selected middle; verify duration/audio sync. |
-| VID-14 | Combine clips | P4 | PLANNED | All | S1 | Concatenate test clips with chosen output settings; no original loss. |
-| VID-15 | Animated GIF export | P4 | PLANNED | All | S1 | Select segment, frame rate and dimensions; verify GIF playback. |
-| VID-16 | Capture still frame from video | P4 | PLANNED | All | S1 | Select timestamp and export image matching decoded frame. |
-| VID-17 | Offline background noise reduction | P4 | PLANNED | All | S1 | Compare fixed speech/noise fixture before/after; retain original audio and review. |
+| VID-12 | Video from images with narration | P4 | PREVIEW_PARTIAL | All with separately installed compatible FFmpeg tools | S1,S2,T21,T22 | Ordered stills normalized into private PNGs, fixed 0.5–60 s per slide, optional separately recorded audio-only narration padded/truncated, H.264/AAC MP4. In-dialog live microphone narration and playback review pending. |
+| VID-13 | Trim/remove sections | P4 | PREVIEW_PARTIAL | All with separately installed compatible FFmpeg tools | S1,S2,T21,T22 | Explicit numeric range keep or remove, preview decoded frame, normalize and re-encode to new MP4, preserve originals and check duration/tracks. Verify complex media offsets and A/V sync manually. |
+| VID-14 | Combine clips | P4 | PREVIEW_PARTIAL | All with separately installed compatible FFmpeg tools | S1,S2,T21,T22 | Reorder 2–12 local clips, normalize resolution/frame rate and stereo audio, insert silence for missing audio or mute all; re-encode and verify output duration/tracks, source unchanged. |
+| VID-15 | Animated GIF export | P4 | PREVIEW_PARTIAL | All with separately installed compatible FFmpeg tools | S1,S2,T21,T22 | Select up to 30 s, 320/480/640 maximum dimension and 8/12/15 fps, palette-generated looping GIF with bounded output and frame preview. Playback acceptance pending. |
+| VID-16 | Capture still frame from video | P4 | PREVIEW_PARTIAL | All with separately installed compatible FFmpeg tools | S1,S2,T21,T22 | Select timestamp inside clip, decode a single PNG frame, verify dimensions/readability; temporary preview or explicit new local output. |
+| VID-17 | Offline background noise reduction | P4 | PREVIEW_PARTIAL | All with separately installed compatible FFmpeg tools | S1,S2,T21,T22 | Apply FFmpeg local afftdn fixed noise reduction to selected audio clip and preserve original; output tracks/length checked. Speech quality and sync acceptance pending. |
 | VID-18 | Resolution, audio and frame-rate settings | P4 | PREVIEW_PARTIAL | All; capability dependent | S1,S2,T16 | Select 720p/1080p, 15/24/30 fps, quality and audio input; refuse unsupported H.264/AAC, bounded backpressure; actual playback settings verification pending. |
 | VID-19 | Recording crash recovery and disk safety | P4 | PREVIEW_PARTIAL | All | LOCAL,T19 | Explicit private pending MP4, instance lock, storage/size/time guards, save copy or discard, inspect incomplete media after restart; no container repair or crash guarantee. |
 
@@ -122,11 +122,11 @@ No capability is certified for production in this preview.
 | EXP-02 | Explicit clipboard export | P0 | STARTER_UNVERIFIED | All with Qt | S1,S2 | Click Copy image then paste local test fixture; no automatic clipboard write. |
 | EXP-03 | JPEG, BMP, TIFF, WebP, GIF still and HEIF | P2 | PREVIEW_PARTIAL | All; codec-dependent | S1,S2 | Check encoder capabilities; export each supported format and validate content. |
 | EXP-04 | PDF document and guide output | P3 | PREVIEW_PARTIAL | All | S1,S2,T15 | Export one page per guide step as PDF, two layouts, explicit replace consent, reviewed redacted current image option; inspect actual PDF and verify no sensitive content. |
-| EXP-05 | MP4 export | P4 | PREVIEW_PARTIAL | All with validated codecs | S1,S2 | Encode clip and verify media metadata, playback, audio and duration. |
+| EXP-05 | MP4 export | P4 | PREVIEW_PARTIAL | All with separately installed compatible FFmpeg tools | S1,S2,T21,T22 | Record local MP4 or re-encode selected clips/stills through trusted local FFmpeg; verify H.264/AAC (if audio), dimensions, duration and readable output. Native capture/playback and sync remain unverified. |
 | EXP-06 | Native editable project format | P2 | PREVIEW_PARTIAL | All | S1 | Independent .capsnap fixed framing, bounded JSON and PNG; schema 1 legacy, schema 2 advanced tools including text-patch and paths; refuse unknown types/invalid fields, explicit replace, atomic save. |
 | EXP-07 | Legacy/proprietary image/project formats | P7 | LOCAL_SUBSTITUTE | All | S2 | Support standard equivalents; no SNAG/SNAGX/TREC reconstruction; assess safe licensed interoperability separately. |
 | EXP-08 | Office / cloud drive workflow | P6 | LOCAL_SUBSTITUTE | All | S1 | Export to user-selected local folder or copy/paste; external sync by OS/user only. |
-| EXP-09 | Sharing to local apps via OS | P6 | PLANNED | All via available OS mechanisms | S1 | Open exported standard file in selected app with explicit action; no upload by CapSnagit. |
+| EXP-09 | Sharing to local apps via OS | P6 | PREVIEW_PARTIAL | All via OS associated applications | S1,LOCAL | Explicit post-export action opens a locally created MP4/GIF/PNG using the OS associated viewer. No app-side upload; associated applications may behave independently. General sharing integration pending. |
 
 ### Collaboration
 

@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.8.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.9.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; private project/repository; local processing.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -55,7 +55,9 @@ Exact acceptance requirements and phase/status for each item are in [FEATURE-PAR
 ### Settings
 Keyboard shortcuts, capture presets, language, UI scaling, accessibility, audio preferences, save location, export default, privacy and cache cleanup. Defaults cannot cause capture or media sharing without user action.
 
-The v0.8.0-preview recording studio supplies explicit selected display/window/region/camera, optional one mono/stereo audio input, peak/mute, camera inset and composition switching, full-camera blur, pointer highlight and preview arrow. Fixed resolution/frame rate, local pending files and a guarded recovery-copy workflow are available. System loopback only through an explicitly OS-exposed input; mixing, native loopback, segmentation, global click animations, stills-to-video and clip editing remain pending. Device and synchronization acceptance is not implied by source tests.
+The v0.8.0-preview recording studio supplies explicit selected display/window/region/camera, optional one mono/stereo audio input, peak/mute, camera inset and composition switching, full-camera blur, pointer highlight and preview arrow. Fixed resolution/frame rate, local pending files and a guarded recovery-copy workflow are available. System loopback only through an explicitly OS-exposed input; mixing, native loopback, segmentation, global click animations, live microphone narration and real-device sync remain pending. Device and synchronization acceptance is not implied by source tests.
+
+The v0.9.0-preview media editor adds local trim/remove, clip concatenation, animated GIF, still frame, fixed noise reduction and stills-to-MP4 with pre-recorded narration. Use a separately installed, explicitly approved FFmpeg/FFprobe executable pair; no shell, no tool download, file-only media arguments, bounded inputs/output, cancellation, private temporary workspace and output verification before publication. Existing media is never intentionally replaced. Actual playback, timing, audio filters and tool compatibility are acceptance cases.
 
 ## 4. Nonfunctional requirements and proposed measurable targets
 These are engineering goals, not measured results. Establish reference system specs and anonymized benchmark fixtures in Phase 1.
