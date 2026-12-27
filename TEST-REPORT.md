@@ -1,4 +1,4 @@
-# CapSnagit v0.9.0-preview — development validation
+# CapSnagit v0.10.0-preview — development validation
 Private repository; this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -10,7 +10,10 @@ Private repository; this is a preview, not production/hardware certification.
 ## Verified v0.8.0-preview recording baseline
 - Initial run 52053674789 and first corrective run 52054204604 timed out at zero accepted recorder buffers on the three release platforms; Qt 6.8.3 first-buffer negotiation correction at e13db6f58c497cdeb53103ed809f69e024f113eee042b65c1cc1be3d81492e29 (tree 4a3242a2bbf12c9463e37f85af896905d844896f3b7c8f9b805f4ba3658f2ce7). Exact [run 52054752245](https://github.com/leonardjohn/CapSnagit/actions/runs/52054752245): all four SUCCESS, 34 passed / 2 skipped (Linux H.264 unavailable). Each native release platform passed 9/9 including video-only and A/V synthetic encodes. Source artifact 17954185861, Intel 17953952042, ARM 17953617487, Windows 17953887591. Source ZIP SHA-256 2b824313b17b5228a87268ee47578f42d7aaacc502f57744e2417fc9b56f1b33 matches local, all 79 source files verified by tree. Hardware capture and A/V sync unverified.
 
-## v0.9.0-preview candidate
+## Verified v0.9.0-preview baseline
+Exact commit 02ed0d09c6ac632d11e6d4e9e788f6ae9c0be3ab10903fffda95fd1b5f8e31a5, tree 175620e65641b5ec40e25e88f02686f9f498cda878041ada12cfb09b63dd471f, [run 52076369789](https://github.com/leonardjohn/CapSnagit/actions/runs/52076369789). Four jobs SUCCESS; 43 suites passed, 5 separately skipped (Linux two Qt H.264 codec tests; three native media CLI tests missing tools). Linux actual seven-operation Qt adapter integration passed. Artifacts Intel 17963355323, ARM 17962409218, Windows 17962488131, source 17961559951 (88 files); source SHA-256 ae1d5d06bf48e1f24c43a81284e7abbec4881b2b1ab3630172d2c6acfcfe4060 matches local. Live playback/device acceptance remains unverified.
+
+### v0.9 pre-push evidence (historical)
 | Check | Evidence before push |
 |---|---|
 | Exact verified v0.8 tree/CI | PASS |
@@ -26,4 +29,10 @@ The native adapter tests cover bounded JSON metadata parse, invalid stream condi
 ## Boundaries and limitations
 The media editor requires a separately installed, trusted FFmpeg/FFprobe pair. It forces allowlisted file inputs, disables MOV external data references, uses typed commands without shell/filter path interpolation, monitors output size and deadline, maps only selected streams, and restricts same-volume staging directory on POSIX; not a full sandbox or network proof. Device/remote filesystems, hostile executables or mounted/synced folders are outside the trust boundary. Normal cancellation cleans temporary output; crash or OS failure may leave it. Content-level redaction not implied. Approximate timestamp normalization and fixed noise filter require listening/playback; no live narration recorder in slideshow dialog. Recording hardware, system loopback/mixing, Wayland capture, other partially implemented/planned items and distribution signing remain incomplete.
 
-Matrix: 95 requirements, 1 core verified, 5 starter unverified, 68 preview partial, 14 planned, 4 local alternatives, 3 excluded.
+## v0.10.0-preview candidate
+- Portable core and typed media planner PASS locally; 95 matrix IDs checked.
+- New editor suite: zoom mapping/fit/clamping, visible selection, anchor/stroke translation and snapping, vector and normalized raster stamp rendering, alpha and metadata stripping, schema 3 project roundtrip/rejection, local style settings persistence and malformed input. Native compilation/tests PENDING via CI; Qt/CMake unavailable locally.
+- Live viewport scrolling, DPI, gesture selection, stamp/overlay editing and settings UI acceptance NOT RUN. Selection uses approximate bounds, alignment uses control points rather than exact glyph bounds. Custom raster stamps normalized, not vector conversion; no custom asset catalog or full theme system. Overlay is explicit current information, not original capture metadata.
+- Source package and exact remote tree to be verified; three native target packages plus Linux compile/test gate required.
+
+Matrix: 95 requirements, 1 core verified, 5 starter unverified, 72 preview partial, 10 planned, 4 local alternatives, 3 excluded.

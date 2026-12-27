@@ -80,7 +80,7 @@ void ImageDocument::remember(std::vector<State>& stack,const State& state) {
         for(const auto& item:stack){
             if(images.insert(item.base.cacheKey()).second)total+=item.base.sizeInBytes();
             total+=qint64(item.layers.size())*sizeof(Annotation);
-            for(const auto& layer:item.layers)total+=2*qint64(layer.text.size())+qint64(layer.points.size())*sizeof(QPoint);
+            for(const auto& layer:item.layers)total+=2*qint64(layer.text.size())+qint64(layer.points.size())*sizeof(QPoint)+layer.asset.size();
         }
         return total;
     };

@@ -159,7 +159,7 @@ int main(int argc, char** argv) {
     reject(bytes.chopped(5),"truncated project rejected");
     reject(bytes+QByteArray("extra"),"trailing data rejected");
     auto badLength=bytes;badLength[8]=char(255);reject(badLength,"excessive manifest length rejected");
-    auto badSchema=bytes;check(badSchema.contains(R"("schema":1)"),"schema fixture found");badSchema.replace(R"("schema":1)",R"("schema":3)");reject(badSchema,"unsupported schema rejected");
+    auto badSchema=bytes;check(badSchema.contains(R"("schema":1)"),"schema fixture found");badSchema.replace(R"("schema":1)",R"("schema":4)");reject(badSchema,"unsupported schema rejected");
     auto badTool=bytes;check(badTool.contains("highlight"),"tool fixture found");badTool.replace("highlight","invalidxx");reject(badTool,"unknown annotation type rejected");
     check(layered.saveProject(projectPath,true,error),"authorized project replacement");
 

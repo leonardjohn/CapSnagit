@@ -1,0 +1,173 @@
+#include "desktop/editor_tools.hpp"
+#include "core/workspace.hpp"
+#include <QBuffer>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QFont>
+#include <QFontMetrics>
+#include <QImageReader>
+#include <QImageWriter>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QPainter>
+#include <QRegularExpression>
+#include <QSaveFile>
+#include <QSet>
+#include <QStandardPaths>
+#include <algorithm>
+#include <cmath>
+namespace capsnag {
+QStringList originalStampIds(){return {"check","cross","warning","star","pointer"};}
+QImage decodeStamp(const QByteArray& bytes){
+    if(bytes.isEmpty()||bytes.size()>maxStampPngBytes)return {};
+    QBuffer buffer;buffer.setData(bytes);if(!buffer.open(QIODevice::ReadOnly))return {};
+    QImageReader reader(&buffer,"png");reader.setAutoDetectImageFormat(false);
+    const auto size=reader.size();if(size.width()<1||size.height()<1||size.width()>maxStampSide||size.height()>maxStampSide)return {};
+    const auto decoded=reader.read();return decoded.size()==size?decoded:QImage{};
+}
+bool validStamp(const QString& id,const QByteArray& png){
+    return id==QStringLiteral("custom")?!decodeStamp(png).isNull():png.isEmpty()&&originalStampIds().contains(id);
+}
+bool importStamp(const QString& path,QByteArray& png,QString& error){
+    error.clear();const QFileInfo info(path);
+    if(!info.isFile()||info.isSymLink()||!info.isReadable()||info.size()<=0||info.size()>16LL*1024*1024){
+        error=QStringLiteral("Choose a readable local still image (maximum 16 MiB).");return false;
+    }
+    QImageReader reader(path);reader.setAutoTransform(true);QImageReader::setAllocationLimit(256);
+    const auto size=reader.size();const auto format=reader.format().toLower();
+    if(size.width()<1||size.height()<1||size.width()>4096||size.height()>4096||
+       (format!="png"&&format!="jpeg"&&format!="jpg"&&format!="bmp"&&format!="webp")){
+        error=QStringLiteral("Choose a bounded PNG, JPEG, BMP or WebP still image.");return false;
+    }
+    const auto image=reader.read();
+    if(image.isNull()||image.width()>4096||image.height()>4096){error=QStringLiteral("Could not decode stamp image.");return false;}
+    const auto scaled=(image.width()>maxStampSide||image.height()>maxStampSide)?image.scaled(maxStampSide,maxStampSide,Qt::KeepAspectRatio,Qt::SmoothTransformation):image;
+    QImage clean(scaled.size(),QImage::Format_ARGB32);if(clean.isNull()){error=QStringLiteral("Could not allocate stamp.");return false;}
+    clean.fill(Qt::transparent);{QPainter p(&clean);p.setCompositionMode(QPainter::CompositionMode_Source);p.drawImage(0,0,scaled);}
+    QByteArray encoded;QBuffer out(&encoded);out.open(QIODevice::WriteOnly);QImageWriter writer(&out,"png");
+    if(!writer.write(clean)||encoded.size()>maxStampPngBytes||!validStamp("custom",encoded)){
+        error=QStringLiteral("Custom stamp exceeds the 48 KiB limit or failed to encode.");return false;
+    }
+    png=std::move(encoded);return true;
+}
+QRect imageDisplayRect(QSize view,QSize image,int zoom){
+    if(!acceptableDimensions(image.width(),image.height())||view.width()<=24||view.height()<=24)return {};
+    QSize size=image;
+    if(zoom==0){size.scale(view-QSize(24,24),Qt::KeepAspectRatio);size=size.expandedTo(QSize(1,1));}
+    else{
+        if(zoom!=25&&zoom!=50&&zoom!=100&&zoom!=150&&zoom!=200)return {};
+        size=QSize(std::max(1,int((qint64(image.width())*zoom+50)/100)),std::max(1,int((qint64(image.height())*zoom+50)/100)));
+    }
+    return QRect(QPoint(std::max(12,(view.width()-size.width())/2),std::max(12,(view.height()-size.height())/2)),size);
+}
+QPoint imageCoordinate(QRect display,QSize image,QPoint point){
+    if(display.isEmpty()||!acceptableDimensions(image.width(),image.height()))return {};
+    return {int(std::clamp((qint64(point.x())-display.x())*image.width()/display.width(),qint64(0),qint64(image.width()-1))),
+            int(std::clamp((qint64(point.y())-display.y())*image.height()/display.height(),qint64(0),qint64(image.height()-1)))};
+}
+QRect annotationAnchors(const Annotation& layer){
+    QRect r(layer.from,layer.to);r=r.normalized();
+    for(const auto p:layer.points)r=r.united(QRect(p,QSize(1,1)));
+    return r;
+}
+QRect annotationHitBounds(const Annotation& layer,QSize canvas){
+    auto r=annotationAnchors(layer);int pad=std::max(4,layer.thickness/2);
+    if(layer.tool==EditTool::Step)pad=std::max(8,layer.thickness*3);
+    else if(layer.tool==EditTool::Text){
+        QFont font;font.setPixelSize(std::clamp(layer.thickness*5,12,128));font.setBold(true);
+        r=QFontMetrics(font).boundingRect(layer.text).translated(layer.from);pad=4;
+    }else if(layer.tool==EditTool::Callout){
+        // Conservative control-point estimate, not a hit mask of every rendered glyph.
+        QFont font;font.setPixelSize(std::clamp(layer.thickness*3,12,72));font.setBold(true);
+        auto box=QFontMetrics(font).boundingRect(QRect(0,0,std::min(canvas.width(),320),canvas.height()),Qt::TextWordWrap,layer.text);
+        box.moveTopLeft(layer.from);r=r.united(box);pad=8;
+    }
+    return r.adjusted(-pad,-pad,pad,pad).intersected(QRect(QPoint(0,0),canvas));
+}
+int hitAnnotation(const std::vector<Annotation>& layers,QSize canvas,QPoint point){
+    if(!QRect(QPoint(0,0),canvas).contains(point))return -1;
+    for(std::size_t i=layers.size();i>0;--i){
+        const auto& layer=layers[i-1];
+        if(layer.visible&&annotationHitBounds(layer,canvas).contains(point))return int(i-1);
+    }return -1;
+}
+bool translateAnnotation(Annotation& layer,QSize canvas,QPoint delta,int grid,QString& error){
+    if(!validAnnotation(layer,canvas,error))return false;
+    auto box=annotationAnchors(layer);const int left=-box.left(),right=canvas.width()-1-box.right(),top=-box.top(),bottom=canvas.height()-1-box.bottom();
+    qint64 dx=delta.x(),dy=delta.y();
+    if(grid==8||grid==16){
+        dx=std::llround(double(qint64(box.left())+dx)/grid)*grid-box.left();
+        dy=std::llround(double(qint64(box.top())+dy)/grid)*grid-box.top();
+    }else if(grid!=0){error=QStringLiteral("Unsupported snap grid.");return false;}
+    QPoint move{int(std::clamp(dx,qint64(left),qint64(right))),int(std::clamp(dy,qint64(top),qint64(bottom)))};
+    auto updated=layer;updated.from+=move;updated.to+=move;for(auto& p:updated.points)p+=move;
+    if(!validAnnotation(updated,canvas,error))return false;layer=std::move(updated);return true;
+}
+bool alignAnnotation(Annotation& layer,QSize canvas,LayerAlign align,QString& error){
+    if(!validAnnotation(layer,canvas,error))return false;
+    const auto b=annotationAnchors(layer);QPoint delta;
+    switch(align){
+    case LayerAlign::Left:delta.setX(-b.left());break;
+    case LayerAlign::HorizontalCenter:delta.setX((canvas.width()-b.width())/2-b.left());break;
+    case LayerAlign::Right:delta.setX(canvas.width()-1-b.right());break;
+    case LayerAlign::Top:delta.setY(-b.top());break;
+    case LayerAlign::VerticalCenter:delta.setY((canvas.height()-b.height())/2-b.top());break;
+    case LayerAlign::Bottom:delta.setY(canvas.height()-1-b.bottom());break;
+    }
+    return translateAnnotation(layer,canvas,delta,0,error);
+}
+bool styleable(EditTool t){return t==EditTool::Arrow||t==EditTool::Line||t==EditTool::Rectangle||t==EditTool::Ellipse||
+    t==EditTool::FilledRectangle||t==EditTool::FilledEllipse||t==EditTool::Pen||t==EditTool::Marker||t==EditTool::Highlight||
+    t==EditTool::Text||t==EditTool::Callout||t==EditTool::Step||t==EditTool::Stamp;}
+QString defaultStylePath(){const auto root=QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);return root.isEmpty()?QString{}:QDir(root).filePath("editor-styles.json");}
+bool validStyles(const std::vector<EditorStyle>& styles,QString& error){
+    error.clear();QSet<QString> names;
+    if(styles.size()>24){error=QStringLiteral("At most 24 quick styles.");return false;}
+    for(const auto& style:styles){
+        const auto n=style.name.trimmed();
+        if(n.isEmpty()||n!=style.name||n.size()>64||n.contains(QChar(u'\0'))||n.contains('\n')||n.contains('\r')||
+           names.contains(n.toCaseFolded())||!style.color.isValid()||style.width<1||style.width>128){
+            error=QStringLiteral("Invalid or duplicate quick style.");return false;
+        }names.insert(n.toCaseFolded());
+    }return true;
+}
+bool loadStyles(const QString& path,std::vector<EditorStyle>& styles,QString& error){
+    error.clear();QFileInfo info(path);
+    if(path.isEmpty()||info.isSymLink()||(info.exists()&&(!info.isFile()||info.size()>65536))){
+        error=QStringLiteral("Invalid local quick-style file.");return false;
+    }
+    if(!info.exists()){styles.clear();return true;}
+    QFile f(path);if(!f.open(QIODevice::ReadOnly)){error=QStringLiteral("Could not read styles.");return false;}
+    auto data=f.read(65537);QJsonParseError pe;auto root=QJsonDocument::fromJson(data,&pe);
+    if(data.size()>65536||!f.atEnd()||pe.error!=QJsonParseError::NoError||!root.isObject()||root.object().size()!=2||
+       root.object().value("schema").toDouble(-1)!=1||!root.object().value("styles").isArray()){
+        error=QStringLiteral("Invalid quick-style schema.");return false;
+    }
+    const auto rows=root.object().value("styles").toArray();if(rows.size()>24){error=QStringLiteral("Too many quick styles.");return false;}
+    std::vector<EditorStyle> candidate;static const QRegularExpression syntax("^#[0-9a-fA-F]{8}$");
+    for(const auto& row:rows){
+        auto o=row.toObject();auto w=o.value("width").toDouble(-1);auto color=o.value("color").toString();
+        if(o.size()!=3||!o.value("name").isString()||!syntax.match(color).hasMatch()||w<1||w>128||w!=int(w)){
+            error=QStringLiteral("Invalid quick-style entry.");return false;
+        }candidate.push_back({o.value("name").toString(),QColor(color),int(w)});
+    }
+    if(!validStyles(candidate,error))return false;styles=std::move(candidate);return true;
+}
+bool saveStyles(const QString& path,const std::vector<EditorStyle>& styles,QString& error){
+    if(!validStyles(styles,error))return false;QFileInfo info(path);
+    if(path.isEmpty()||info.isSymLink()||(info.exists()&&!info.isFile())||!QDir().mkpath(info.absolutePath())){
+        error=QStringLiteral("Invalid quick-style destination.");return false;
+    }
+    QJsonArray rows;for(const auto& style:styles)rows.append(QJsonObject{{"name",style.name},{"width",style.width},{"color",style.color.name(QColor::HexArgb)}});
+    const auto bytes=QJsonDocument(QJsonObject{{"schema",1},{"styles",rows}}).toJson(QJsonDocument::Compact);
+    QSaveFile f(path);f.setDirectWriteFallback(false);
+    if(!f.open(QIODevice::WriteOnly)){error=QStringLiteral("Could not write quick styles.");return false;}
+#ifndef Q_OS_WIN
+    if(!f.setPermissions(QFileDevice::ReadOwner|QFileDevice::WriteOwner)){f.cancelWriting();error=QStringLiteral("Could not protect quick-style settings.");return false;}
+#endif
+    if(f.write(bytes)!=bytes.size()||!f.commit()){error=QStringLiteral("Could not commit quick styles.");return false;}
+    return true;
+}
+}

@@ -31,8 +31,10 @@ bool editLayer(QWidget* parent,Annotation& layer,QSize size){
     auto* width=spin(QObject::tr("Stroke / effect size"),128,layer.thickness,1);
     auto color=layer.color;auto* colorButton=new QPushButton(color.name(QColor::HexArgb));
     layout->addRow(QObject::tr("Color"),colorButton);
-    colorButton->setEnabled(!isPrivacyTool(layer.tool)&&layer.tool!=EditTool::Spotlight);
-    width->setEnabled(layer.tool!=EditTool::Highlight&&layer.tool!=EditTool::Redact&&layer.tool!=EditTool::FilledRectangle);
+    const bool customStamp=layer.tool==EditTool::Stamp&&layer.text=="custom";
+    if(layer.tool==EditTool::Stamp)layout->addRow(QObject::tr("Symbol"),new QLabel(layer.text));
+    colorButton->setEnabled(!customStamp&&!isPrivacyTool(layer.tool)&&layer.tool!=EditTool::Spotlight);
+    width->setEnabled(!customStamp&&layer.tool!=EditTool::Highlight&&layer.tool!=EditTool::Redact&&layer.tool!=EditTool::FilledRectangle);
     QObject::connect(colorButton,&QPushButton::clicked,&dialog,[&]{
         const auto choice=QColorDialog::getColor(color,&dialog,QObject::tr("Annotation color"),layer.tool==EditTool::TextPatch?QColorDialog::ColorDialogOptions{}:QColorDialog::ColorDialogOptions(QColorDialog::ShowAlphaChannel));
         if(choice.isValid()){color=choice;colorButton->setText(choice.name(QColor::HexArgb));}

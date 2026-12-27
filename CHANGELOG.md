@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0-preview — editor controls and reusable content
+- Independent canvas zoom and scroll pan; visible topmost-layer selection, bounded anchor/stroke translation, optional grid snapping, six canvas alignments and duplication with single history commands.
+- Five original vector stamps, normalized local custom stamp import and schema 3 asset support, preserving legacy readers in the new application.
+- Named reusable brush styles and explicit editable current-information overlay; no automatic capture metadata.
+- Synthetic editor tests for mapping, movement, alpha, project schema and settings bounds. Live interactions and native acceptance remain pending.
+
 ## 0.9.0-preview — local media editor
 - Typed portable media planner and original local editing dialog: trim/remove range, ordered clips, palette GIF, timestamped PNG preview/extract, fixed FFT audio denoising and stills-to-video with an optional existing narration audio file.
 - Separately installed, explicitly confirmed FFmpeg/FFprobe paths; no shell, file-only allowlisted demux, explicit stream mapping, bounded job and private temporary output, no replacement and validated export.

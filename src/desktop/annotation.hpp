@@ -12,6 +12,7 @@ struct Annotation {
     QString text;
     bool visible=true;
     std::vector<QPoint> points; // Stroke tools only; physical coordinates.
+    QByteArray asset; // Custom stamp only, bounded PNG; never a file path.
 };
 constexpr int maxAnnotations=100;
 constexpr int maxAnnotationText=2048;

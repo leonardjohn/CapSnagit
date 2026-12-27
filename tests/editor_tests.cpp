@@ -1,0 +1,73 @@
+#include "desktop/editor_tools.hpp"
+#include "desktop/image_document.hpp"
+#include <QGuiApplication>
+#include <QTemporaryDir>
+#include <QFile>
+#include <QImage>
+#include <iostream>
+#include <cstdlib>
+using namespace capsnag;
+static void check(bool pass,const char* name){
+    if(!pass){std::cerr<<"FAIL: "<<name<<'\n';std::exit(1);}
+    std::cout<<"PASS: "<<name<<'\n';
+}
+int main(int argc,char** argv){
+    QGuiApplication app(argc,argv);
+    QTemporaryDir dir;check(dir.isValid(),"temporary folder");
+    for(int zoom:{25,50,100,150,200}){
+        auto rect=imageDisplayRect(QSize(800,600),QSize(200,100),zoom);
+        check(rect.size()==QSize(2*zoom,zoom),"zoom size");
+        check(imageCoordinate(rect,QSize(200,100),rect.topLeft())==QPoint(0,0),"map start");
+        check(imageCoordinate(rect,QSize(200,100),rect.topLeft()+QPoint(rect.width()/2,rect.height()/2))==QPoint(100,(rect.height()/2)*100/rect.height()),"map center");
+        check(imageCoordinate(rect,QSize(200,100),rect.bottomRight()+QPoint(1,1))==QPoint(199,99),"clamp end");
+    }
+    const auto fit=imageDisplayRect(QSize(824,624),QSize(200,100),0);
+    check(fit==QRect(12,112,800,400),"fit and letterbox");
+    check(imageDisplayRect(QSize(100,100),QSize(10,10),99).isEmpty(),"invalid zoom");
+    check(imageDisplayRect(QSize(100,100),QSize(32768,1),0).height()==1,"thin image stays visible");
+    QString error;
+    Annotation a{EditTool::Rectangle,{10,10},{20,20},Qt::red,2,{},true};
+    Annotation b{EditTool::Rectangle,{15,15},{25,25},Qt::blue,2,{},true};
+    check(hitAnnotation({a,b},QSize(100,100),{18,18})==1,"topmost visible hit");
+    b.visible=false;check(hitAnnotation({a,b},QSize(100,100),{18,18})==0,"hidden layer skipped");
+    check(hitAnnotation({a,b},QSize(100,100),{99,99})==-1,"miss");
+    Annotation stroke{EditTool::Pen,{10,10},{20,20},Qt::red,4,{},true,{{10,10},{30,5},{20,20}}};
+    check(translateAnnotation(stroke,QSize(100,100),{100,-100},0,error),"bounded move");
+    check(stroke.points[1]==QPoint(99,0)&&stroke.from==QPoint(79,5)&&stroke.to==QPoint(89,15),"all stroke points translated equally");
+    check(translateAnnotation(a,QSize(100,100),{7,5},8,error)&&a.from==QPoint(16,16),"snap anchor");
+    check(alignAnnotation(a,QSize(100,100),LayerAlign::Right,error)&&a.to.x()==99,"align right");
+    check(alignAnnotation(a,QSize(100,100),LayerAlign::VerticalCenter,error)&&a.from.y()==44,"align center");
+    const auto prior=a.from;check(!translateAnnotation(a,QSize(100,100),{1,1},7,error)&&a.from==prior,"invalid grid preserves layer");
+    QImage synthetic(192,192,QImage::Format_ARGB32);synthetic.fill(Qt::transparent);
+    for(int y=48;y<144;++y)for(int x=48;x<144;++x)synthetic.setPixelColor(x,y,QColor("#258c80"));
+    synthetic.setText("fixture","private test metadata");
+    const auto input=dir.filePath("stamp.png");check(synthetic.save(input),"write synthetic stamp");
+    QByteArray bytes;check(importStamp(input,bytes,error)&&bytes.size()<=maxStampPngBytes,"bounded stamp import");
+    const auto stamp=decodeStamp(bytes);check(stamp.size()==QSize(96,96)&&stamp.pixelColor(0,0).alpha()==0&&stamp.pixelColor(48,48)==QColor("#258c80"),"stamp dimensions and alpha");
+    check(stamp.textKeys().isEmpty(),"stamp strips metadata");
+    check(!validStamp("custom",QByteArray("invalid"))&&!validStamp("unknown",{})&&!validStamp("check",bytes),"invalid stamps rejected");
+    QImage base(100,100,QImage::Format_ARGB32);base.fill(Qt::white);
+    ImageDocument doc;check(doc.setImage(base,error),"document image");
+    Annotation custom{EditTool::Stamp,{2,2},{97,97},Qt::red,4,"custom",true,{},bytes};
+    check(doc.addAnnotation(custom,error)&&doc.image().pixelColor(50,50)==QColor("#258c80")&&doc.image().pixelColor(2,2)==QColor(Qt::white),"custom stamp rendering");
+    Annotation icon{EditTool::Stamp,{10,10},{30,30},Qt::red,4,"check",true};
+    check(doc.addAnnotation(icon,error),"vector stamp added");
+    for(const auto& id:originalStampIds()){auto layer=icon;layer.text=id;auto rendered=renderAnnotations(base,{layer},error);check(!rendered.isNull()&&rendered!=base,"original symbol rendered");}
+    check(doc.undo()&&doc.annotations().size()==1&&doc.redo()&&doc.annotations().size()==2,"stamp undo redo");
+    const auto project=dir.filePath("stamps.capsnap");check(doc.saveProject(project,false,error),"schema 3 saved");
+    ImageDocument reopened;check(reopened.openProject(project,error)&&reopened.annotations().size()==2&&reopened.annotations()[0].asset==bytes&&reopened.image()==doc.image(),"schema 3 exact roundtrip");
+    QFile f(project);check(f.open(QIODevice::ReadOnly),"read project");const auto file=f.readAll();f.close();
+    check(file.contains(R"("schema":3)")&&file.contains(R"("stampPng":)"),"schema 3 manifest");
+    auto reject=[&](QByteArray malformed,const QString& name){QFile bad(dir.filePath(name));check(bad.open(QIODevice::WriteOnly)&&bad.write(malformed)==malformed.size(),"write bad project fixture");bad.close();check(!reopened.openProject(bad.fileName(),error)&&reopened.annotations()[0].asset==bytes,"bad project preserves current document");};
+    auto bad=file;const auto encoded=bytes.toBase64();const auto pos=bad.indexOf(encoded);check(pos>=0,"find stamp base64");bad[pos]='!';reject(bad,"bad-asset.capsnap");
+    bad=file;bad.replace(R"("schema":3)",R"("schema":2)");reject(bad,"bad-schema.capsnap");
+    a.asset=bytes;check(!validAnnotation(a,base.size(),error),"non-stamp cannot carry asset");
+    auto stylesPath=dir.filePath("styles.json");std::vector<EditorStyle> styles={{"Review",QColor("#aa445566"),12},{"Note",Qt::blue,2}},loaded;
+    check(saveStyles(stylesPath,styles,error)&&loadStyles(stylesPath,loaded,error)&&loaded.size()==2&&loaded[0].color==styles[0].color&&loaded[0].width==12,"quick style persistence and alpha");
+    auto duplicate=styles;duplicate.push_back({"review",Qt::black,2});check(!saveStyles(stylesPath,duplicate,error),"case-insensitive duplicate refused");
+    check(loadStyles(stylesPath,loaded,error)&&loaded.size()==2,"failed save preserves styles");
+    QFile styleFile(stylesPath);check(styleFile.open(QIODevice::WriteOnly|QIODevice::Truncate),"write malformed styles");styleFile.write(R"({"schema":2,"styles":[]})");styleFile.close();
+    check(!loadStyles(stylesPath,loaded,error)&&loaded.size()==2,"unknown style schema preserves model");
+    check(styleable(EditTool::Stamp)&&!styleable(EditTool::Redact)&&!styleable(EditTool::Pixelate),"privacy effects not brush styled");
+    return 0;
+}

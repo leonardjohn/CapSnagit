@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.9.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.10.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -59,7 +59,7 @@ There are no remote services within this architecture. OS clipboard/sync policie
 | Desktop UI (starter) | User commands, preview, status, file dialogs | Core, Qt Widgets |
 | Image document (preview) | Immutable original, derived bitmap, 100 ordered objects, bounded session history, local project I/O, PNG export | Core, Qt Gui |
 | Capture service | Requests, source discovery, permissions, session lifetime, named presets and opt-in native shortcut dispatch | Core, Qt, Win32/Carbon/XCB |
-| Editing engine (preview) | Ordered annotations, capped stroke paths, callouts/steps/effects, composite renderer, band cut and frame; direct transforms and full reversible geometry command graph planned | Core + Qt image/graphics |
+| Editing engine (preview) | Ordered annotations, capped stroke paths, callouts/steps/effects, composite renderer, band cut and frame; view transform, approximate visible-layer selection, anchor movement/alignment, original and embedded custom stamps, local named brush styles; full reversible geometry command graph planned | Core + Qt image/graphics |
 | Scroll/steps engine (preview) | Linear unique overlap matching, exact pixel comparison, guided region and file append down/right; explicit manual/timed guide steps; dynamic alignment and auto click trigger planned | Core + Qt Gui |
 | OCR/intelligence (preview) | Bounded local TSV word boxes/confidence, text review, sensitive suggestions and text patches; segmentation/reconstruction planned | Trusted separately installed Tesseract; advanced engine evaluation |
 | Guide (preview) | Count/pixel-bounded visible capture sessions, flattened local steps, title/instructions/marker, two layouts, CAPGUID1 and PDF; no input hooks | Qt Gui/Widgets, QPdfWriter |
@@ -138,3 +138,6 @@ Native macOS bundle (.app then DMG, separate Intel and ARM or universal after te
 - Video/A/V synchronization, codec licenses and GPU acceleration need native test labs.
 - Data deletion/redaction guarantees need security validation. Separate reviewed redacted PNG pre-masks solid covers before sampling effects, refuses hidden privacy layers, and reapplies covers last. This is not certified; missed areas and earlier baked duplicates require visual review. Ordinary outputs and projects are not secure-redaction substitutes.
 - Brand name was selected by user; public distribution requires naming/trademark review.
+
+### Editor viewport and reusable content (v0.10)
+Canvas view zoom and scroll position are presentation-only. Shared bounded display mapping translates pointer coordinates to physical working-bitmap pixels; layer selection uses approximate anchor/geometry bounds, not exact rendered shape masks. Commands clamp all stroke points and anchors, snap to 8 or 16 pixels and align to canvas anchors. Privacy-effect movement requires explicit acknowledgment. Original vector stamps use IDs; user-imported still images normalize to metadata-free PNG (96px, 48 KiB each, 512 KiB total), embedded not linked in schema 3. Quick styles store only name/color/width in bounded local JSON with atomic replacement. Information overlay is user opt-in and uses current time/OS/dimensions or manually provided source label, not inferred capture metadata.

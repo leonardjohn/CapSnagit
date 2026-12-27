@@ -12,6 +12,10 @@
 #include "desktop/guide_dialog.hpp"
 #include "desktop/media_edit_dialog.hpp"
 #include <QSignalBlocker>
+#include <QScrollArea>
+#include <QCheckBox>
+#include <QDateTime>
+#include <QSysInfo>
 #include <algorithm>
 #ifdef CAPSNAGIT_RECORDING
 #include "desktop/recording_dialog.hpp"
@@ -81,15 +85,35 @@ MainWindow::MainWindow() {
           {EditTool::Pen,"Pen"},{EditTool::Marker,"Marker"},{EditTool::Highlight,"Highlight"},{EditTool::Text,"Text"},
           {EditTool::Callout,"Text callout"},{EditTool::Step,"Numbered step"},{EditTool::Spotlight,"Spotlight"},
           {EditTool::Magnify,"Magnify 2×"},{EditTool::Blur,"Soft blur"},{EditTool::Pixelate,"Pixelate"},
-          {EditTool::Redact,"Solid cover"},{EditTool::Crop,"Crop"},{EditTool::CutRows,"Cut out rows"},{EditTool::CutColumns,"Cut out columns"}})
+          {EditTool::Redact,"Solid cover"},{EditTool::Stamp,"Stamp"},{EditTool::TextPatch,"Information overlay"},{EditTool::Select,"Select / move"},{EditTool::Crop,"Crop"},{EditTool::CutRows,"Cut out rows"},{EditTool::CutColumns,"Cut out columns"}})
         tool_->addItem(tr(entry.second),int(entry.first));
-    stroke_=new QSpinBox; stroke_->setRange(1,24); stroke_->setValue(4); stroke_->setAccessibleName(tr("Stroke width"));
+    stroke_=new QSpinBox; stroke_->setRange(1,128); stroke_->setValue(4); stroke_->setAccessibleName(tr("Stroke width"));
     auto* color=new QPushButton(tr("Color…"));
     delay_=new QSpinBox; delay_->setRange(0,30); delay_->setSuffix(tr(" s")); delay_->setAccessibleName(tr("Capture delay"));
     tools->addWidget(new QLabel(tr("Tool"))); tools->addWidget(tool_); tools->addWidget(new QLabel(tr("Width"))); tools->addWidget(stroke_); tools->addWidget(color);
     tools->addStretch(); tools->addWidget(new QLabel(tr("Capture delay"))); tools->addWidget(delay_);
     column->addLayout(tools);
-    preview_=new Canvas; column->addWidget(preview_,1);
+    auto* controls=new QHBoxLayout;
+    zoom_=new QComboBox;zoom_->setAccessibleName(tr("Canvas zoom"));zoom_->addItem(tr("Fit"),0);
+    for(int z:{25,50,100,150,200})zoom_->addItem(tr("%1%").arg(z),z);
+    snap_=new QComboBox;snap_->setAccessibleName(tr("Snap moved layer anchors"));snap_->addItem(tr("No snap"),0);snap_->addItem(tr("8 px"),8);snap_->addItem(tr("16 px"),16);
+    stylesBox_=new QComboBox;stylesBox_->setAccessibleName(tr("Quick annotation styles"));stylesBox_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);stylesBox_->setMinimumContentsLength(12);
+    auto* saveStyle=new QPushButton(tr("Save style…"));auto* removeStyle=new QPushButton(tr("Delete style"));auto* useStyle=new QPushButton(tr("Style selected layer"));
+    controls->addWidget(new QLabel(tr("Zoom")));controls->addWidget(zoom_);controls->addWidget(new QLabel(tr("Snap")));controls->addWidget(snap_);
+    controls->addStretch();controls->addWidget(stylesBox_);controls->addWidget(saveStyle);controls->addWidget(removeStyle);controls->addWidget(useStyle);
+    column->addLayout(controls);
+    preview_=new Canvas;auto* scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setWidget(preview_);
+    scroll->setAccessibleName(tr("Image viewport; scroll to pan when zoomed"));column->addWidget(scroll,1);
+    QString styleError;stylesWritable_=loadStyles(defaultStylePath(),styles_,styleError);
+    refreshStyles();saveStyle->setEnabled(stylesWritable_);removeStyle->setEnabled(stylesWritable_);
+    connect(zoom_,&QComboBox::currentIndexChanged,this,[this](int){preview_->setZoomPercent(zoom_->currentData().toInt());});
+    connect(stylesBox_,&QComboBox::currentIndexChanged,this,[this](int i){
+        if(i>0&&i<=int(styles_.size())){color_=styles_[std::size_t(i-1)].color;stroke_->setValue(styles_[std::size_t(i-1)].width);}
+    });
+    connect(saveStyle,&QPushButton::clicked,this,&MainWindow::storeStyle);
+    connect(removeStyle,&QPushButton::clicked,this,&MainWindow::deleteStyle);
+    connect(useStyle,&QPushButton::clicked,this,&MainWindow::applyStyle);
+
     details_=new QLabel; column->addWidget(details_);
     setCentralWidget(root);
     auto* file=menuBar()->addMenu(tr("File"));
@@ -159,6 +183,10 @@ MainWindow::MainWindow() {
     undo_=edit->addAction(tr("Undo"),this,[this]{if(document_.undo()){scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Undo"));}},QKeySequence::Undo);
     redo_=edit->addAction(tr("Redo"),this,[this]{if(document_.redo()){scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Redo"));}},QKeySequence::Redo);
     layers_=edit->addAction(tr("Manage annotation layers…"),this,&MainWindow::manageLayers);
+    auto* align=edit->addMenu(tr("Align selected layer anchors"));
+    for(const auto entry:{std::pair<LayerAlign,const char*>{LayerAlign::Left,"Left"}, {LayerAlign::HorizontalCenter,"Horizontal center"}, {LayerAlign::Right,"Right"}, {LayerAlign::Top,"Top"}, {LayerAlign::VerticalCenter,"Vertical center"}, {LayerAlign::Bottom,"Bottom"}})
+        align->addAction(tr(entry.second),this,[this,entry]{alignSelected(entry.first);});
+    edit->addAction(tr("Duplicate selected layer"),this,&MainWindow::duplicateSelected);
     edit->addAction(tr("Copy image"),this,&MainWindow::copyImage,QKeySequence::Copy);
     rotate_=edit->addAction(tr("Rotate 90°"),this,&MainWindow::rotate);
     frame_=edit->addAction(tr("Add border and shadow…"),this,&MainWindow::addFrame);
@@ -171,7 +199,7 @@ MainWindow::MainWindow() {
     append_=edit->addAction(tr("Append overlapping file down…"),this,[this]{appendFrame(StitchAxis::Vertical);});
     appendRight_=edit->addAction(tr("Append overlapping file right…"),this,[this]{appendFrame(StitchAxis::Horizontal);});
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.9.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.10.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -182,12 +210,16 @@ MainWindow::MainWindow() {
     connect(tool_,&QComboBox::currentIndexChanged,this,[this](int){
         const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
         preview_->setStrokeMode(isStrokeTool(tool));
+        if(tool!=EditTool::Select)selectLayer(-1);
         if(tool==EditTool::Callout)statusBar()->showMessage(tr("Drag from text box position to target; enter callout text."),8000);
+        else if(tool==EditTool::Select)statusBar()->showMessage(tr("Click a visible layer or drag its anchors. Scroll to pan when zoomed."),8000);
+        else if(tool==EditTool::Stamp)statusBar()->showMessage(tr("Drag a rectangle for an original symbol or a local custom image."),8000);
+        else if(tool==EditTool::TextPatch)statusBar()->showMessage(tr("Drag a rectangle for a reviewed information overlay."),8000);
         else if(tool==EditTool::Step)statusBar()->showMessage(tr("Click to place a numbered step."),8000);
         else if(tool==EditTool::CutRows||tool==EditTool::CutColumns)statusBar()->showMessage(tr("Drag across the rows or columns to remove; the rest will be joined."),8000);
         else if(isStrokeTool(tool))statusBar()->showMessage(tr("Draw a freehand stroke inside the canvas."),8000);
     });
-    updateWorkspace(presetError.isEmpty()?tr("Ready"):tr("Could not load capture presets; defaults shown: %1").arg(presetError));
+    updateWorkspace(!styleError.isEmpty()?tr("Quick styles unavailable; existing settings preserved: %1").arg(styleError):presetError.isEmpty()?tr("Ready"):tr("Could not load capture presets; defaults shown: %1").arg(presetError));
     if(availability_!=CaptureAvailability::Experimental) capture_->setToolTip(tr("Capture unavailable here. Wayland portal support is planned; use local image import."));
 }
 void MainWindow::updateWorkspace(const QString& message) {
@@ -212,7 +244,7 @@ void MainWindow::updateWorkspace(const QString& message) {
     ocr_->setEnabled(has&&!ocrBusy_);
     details_->setText(state.hasImage()?tr("%1 × %2 pixels · %3 layers · %4").arg(state.width()).arg(state.height()).arg(document_.annotations().size()).arg(unsaved_?tr("Unsaved changes"):tr("Saved / opened")):tr("No image loaded"));
     if(availability_==CaptureAvailability::PortalRequired)details_->setText(details_->text()+tr(" · Wayland display capture unavailable"));
-    preview_->setImage(document_.image()); statusBar()->showMessage(message,8000);
+    preview_->setImage(document_.image());selectedLayer_=-1;zoom_->setEnabled(has);snap_->setEnabled(has);statusBar()->showMessage(message,8000);
 }
 void MainWindow::closeEvent(QCloseEvent* event){
     if(document_.workspace().busy()||ocrBusy_||!approveReplaceDocument()){event->ignore();return;}hotkeys_.stop();event->accept();
@@ -441,7 +473,19 @@ void MainWindow::captureWindow(int presetDelay,PresetOutput output){
 void MainWindow::applySelection(QPoint from,QPoint to) {
     if(document_.workspace().busy()||document_.image().isNull())return;
     const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
-    QString text;
+    if(tool==EditTool::Select){moveSelection(from,to);return;}
+    QString text;QByteArray asset;
+    if(tool==EditTool::Stamp){
+        if(from==to)return;
+        auto ids=originalStampIds();ids<<tr("Custom local image…");
+        bool ok=false;const auto choice=QInputDialog::getItem(this,tr("Stamp"),tr("Original symbol or local image"),ids,0,false,&ok);
+        if(!ok)return;
+        if(choice==ids.last()){
+            const auto path=QFileDialog::getOpenFileName(this,tr("Choose custom stamp"),{},tr("Still images (*.png *.jpg *.jpeg *.bmp *.webp)"));
+            if(path.isEmpty())return;QString reason;if(!importStamp(path,asset,reason)){error(reason);return;}text=QStringLiteral("custom");
+        }else text=choice;
+    }
+    if(tool==EditTool::TextPatch){if(from==to)return;text=informationOverlay();if(text.isEmpty())return;}
     if(tool==EditTool::Text||tool==EditTool::Callout){
         bool ok=false;text=QInputDialog::getText(this,tool==EditTool::Callout?tr("Text callout"):tr("Text annotation"),tr("Text"),QLineEdit::Normal,{},&ok);if(!ok||text.trimmed().isEmpty())return;
     }
@@ -456,10 +500,86 @@ void MainWindow::applySelection(QPoint from,QPoint to) {
         return;
     }
     Annotation annotation{tool,from,to,color_,stroke_->value(),text,true};
+    annotation.asset=std::move(asset);if(tool==EditTool::TextPatch)annotation.color.setAlpha(255);
     if(tool==EditTool::Text)annotation.to=from;
     QString reason;
     if(!document_.addAnnotation(std::move(annotation),reason)){error(reason);return;}
     scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tool==EditTool::Redact?tr("Editable solid cover; private project retains source pixels"):tr("Editable annotation added"));
+}
+void MainWindow::selectLayer(int index){
+    selectedLayer_=index>=0&&index<int(document_.annotations().size())?index:-1;
+    preview_->setSelectionRectangle(selectedLayer_>=0?annotationHitBounds(document_.annotations()[std::size_t(selectedLayer_)],document_.image().size()):QRect{});
+}
+bool MainWindow::commitSelected(Annotation layer,const QString& message){
+    if(selectedLayer_<0||selectedLayer_>=int(document_.annotations().size())||document_.workspace().busy())return false;
+    const int index=selectedLayer_;const auto& prior=document_.annotations()[std::size_t(index)];
+    if((isPrivacyTool(prior.tool)||prior.tool==EditTool::TextPatch)&&(layer.from!=prior.from||layer.to!=prior.to)&&
+       QMessageBox::question(this,tr("Move privacy effect?"),tr("Moving this layer may uncover sensitive pixels. Review the result before sharing."),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return false;
+    QString reason;if(!document_.updateAnnotation(index,std::move(layer),reason)){error(reason);return false;}
+    unsaved_=true;scrollAnchorValid_=false;updateWorkspace(message);selectLayer(index);return true;
+}
+void MainWindow::moveSelection(QPoint from,QPoint to){
+    selectLayer(hitAnnotation(document_.annotations(),document_.image().size(),from));
+    if(selectedLayer_<0){statusBar()->showMessage(tr("No visible layer selected."),4000);return;}
+    if(from==to){statusBar()->showMessage(tr("Layer %1 selected").arg(selectedLayer_+1),4000);return;}
+    auto layer=document_.annotations()[std::size_t(selectedLayer_)];const auto prior=layer.from;
+    QString reason;if(!translateAnnotation(layer,document_.image().size(),to-from,snap_->currentData().toInt(),reason)){error(reason);return;}
+    if(layer.from!=prior)commitSelected(std::move(layer),tr("Layer moved — undo restores previous position"));
+}
+void MainWindow::alignSelected(LayerAlign align){
+    if(document_.workspace().busy()||selectedLayer_<0||selectedLayer_>=int(document_.annotations().size())){statusBar()->showMessage(tr("Use Select / move to choose a visible layer first."),4000);return;}
+    auto layer=document_.annotations()[std::size_t(selectedLayer_)];const auto prior=layer.from;
+    QString reason;if(!alignAnnotation(layer,document_.image().size(),align,reason)){error(reason);return;}
+    if(layer.from!=prior)commitSelected(std::move(layer),tr("Layer anchors aligned"));
+}
+void MainWindow::duplicateSelected(){
+    if(document_.workspace().busy()||selectedLayer_<0||selectedLayer_>=int(document_.annotations().size())){statusBar()->showMessage(tr("Use Select / move to choose a visible layer first."),4000);return;}
+    auto layer=document_.annotations()[std::size_t(selectedLayer_)];QString reason;
+    if(!translateAnnotation(layer,document_.image().size(),{8,8},0,reason)||!document_.addAnnotation(std::move(layer),reason)){error(reason);return;}
+    unsaved_=true;scrollAnchorValid_=false;updateWorkspace(tr("Layer duplicated"));selectLayer(int(document_.annotations().size())-1);
+}
+void MainWindow::refreshStyles(){
+    const QSignalBlocker blocker(stylesBox_);stylesBox_->clear();stylesBox_->addItem(tr("Quick styles"));
+    for(const auto& style:styles_)stylesBox_->addItem(style.name);
+}
+void MainWindow::storeStyle(){
+    if(!stylesWritable_||document_.workspace().busy())return;
+    bool ok=false;const auto name=QInputDialog::getText(this,tr("Save quick style"),tr("Name (current color and width only)"),QLineEdit::Normal,{},&ok).trimmed();
+    if(!ok||name.isEmpty())return;
+    auto candidate=styles_;auto it=std::find_if(candidate.begin(),candidate.end(),[&](const EditorStyle& s){return s.name.compare(name,Qt::CaseInsensitive)==0;});
+    EditorStyle value{name,color_,stroke_->value()};
+    if(it==candidate.end())candidate.push_back(value);
+    else{if(QMessageBox::question(this,tr("Replace quick style?"),tr("Replace the saved color and width for this name?"),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;*it=value;}
+    QString reason;if(!saveStyles(defaultStylePath(),candidate,reason)){error(reason);return;}
+    styles_=std::move(candidate);refreshStyles();stylesBox_->setCurrentText(name);statusBar()->showMessage(tr("Quick style saved locally"),4000);
+}
+void MainWindow::deleteStyle(){
+    const int i=stylesBox_->currentIndex()-1;if(!stylesWritable_||document_.workspace().busy()||i<0||i>=int(styles_.size()))return;
+    if(QMessageBox::question(this,tr("Delete quick style?"),tr("Remove this saved color and width? Existing annotations are unchanged."),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
+    auto candidate=styles_;candidate.erase(candidate.begin()+i);QString reason;if(!saveStyles(defaultStylePath(),candidate,reason)){error(reason);return;}
+    styles_=std::move(candidate);refreshStyles();
+}
+void MainWindow::applyStyle(){
+    const int i=stylesBox_->currentIndex()-1;
+    if(document_.workspace().busy()||selectedLayer_<0||selectedLayer_>=int(document_.annotations().size())||i<0||i>=int(styles_.size())){statusBar()->showMessage(tr("Select a layer and a saved quick style first."),4000);return;}
+    auto layer=document_.annotations()[std::size_t(selectedLayer_)];
+    if(!styleable(layer.tool)||(layer.tool==EditTool::Stamp&&layer.text=="custom")){statusBar()->showMessage(tr("This layer does not support brush styling."),4000);return;}
+    const auto& style=styles_[std::size_t(i)];if(layer.color==style.color&&layer.thickness==style.width)return;
+    layer.color=style.color;layer.thickness=style.width;commitSelected(std::move(layer),tr("Quick style applied to selected layer"));
+}
+QString MainWindow::informationOverlay(){
+    QDialog dialog(this);dialog.setWindowTitle(tr("Choose information to display"));auto* layout=new QVBoxLayout(&dialog);
+    auto* utc=new QCheckBox(tr("Current UTC time (not original capture time)"));auto* os=new QCheckBox(tr("Current operating system"));auto* size=new QCheckBox(tr("Current image dimensions"));
+    layout->addWidget(utc);layout->addWidget(os);layout->addWidget(size);layout->addWidget(new QLabel(tr("Optional application or source label (entered manually)")));
+    auto* label=new QLineEdit;label->setMaxLength(256);layout->addWidget(label);
+    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);layout->addWidget(buttons);
+    connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
+    if(dialog.exec()!=QDialog::Accepted)return {};
+    QStringList lines;if(utc->isChecked())lines<<QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+    if(os->isChecked())lines<<QSysInfo::prettyProductName();
+    if(size->isChecked())lines<<tr("%1 × %2 px").arg(document_.image().width()).arg(document_.image().height());
+    if(!label->text().trimmed().isEmpty())lines<<label->text().trimmed();
+    return lines.join(QStringLiteral(" · "));
 }
 void MainWindow::applyStroke(std::vector<QPoint> points){
     if(document_.workspace().busy()||document_.image().isNull())return;

@@ -1,6 +1,6 @@
-# CapSnagit editable project format — schemas 1 and 2
+# CapSnagit editable project format — schemas 1–3
 
-Schema 1 introduced in v0.3.0-preview, schema 2 in v0.5.0-preview (same binary framing). Independently designed, private local document format, filename extension **.capsnap**. It is not SNAG/SNAGX and does not import proprietary formats. No ZIP dependency, extraction paths, external references, executable macros, user tracking or network access. Not a sanitized sharing format.
+Schema 1 introduced in v0.3.0-preview, schema 2 in v0.5.0-preview, schema 3 in v0.10.0-preview (same binary framing). Independently designed, private local document format, filename extension **.capsnap**. It is not SNAG/SNAGX and does not import proprietary formats. No ZIP dependency, extraction paths, external references, executable macros, user tracking or network access. Not a sanitized sharing format.
 
 ## Binary framing
 
@@ -20,7 +20,7 @@ File length must exactly equal the sum; trailing chunks and unsupported schemas 
 
 ## Manifest
 
-Exactly two top-level keys: integer `schema` (1 or 2), and array `layers` (at most 100 objects). Layers are drawn bottom to top, in working-bitmap physical pixel coordinates. Example:
+Exactly two top-level keys: integer `schema` (1, 2 or 3), and array `layers` (at most 100 objects). Layers are drawn bottom to top, in working-bitmap physical pixel coordinates. Example:
 ```json
 {"schema":1,"layers":[{"tool":"arrow","x1":12,"y1":15,"x2":100,"y2":80,"width":4,"color":"#fff05443","text":"","visible":true}]}
 ```
@@ -32,7 +32,9 @@ Schema 1 layers have exactly nine fields, with valid types and bounded values:
 - Text: nonempty for text tool, at most 2048 UTF-16 units; empty for other tools. Rendering uses system font availability; cross-host text rasterization may vary.
 - Visible: JSON boolean. Invisible layers are retained but omitted from rendered image.
 
-Schema 2 extends the allowed tools with pen, marker, callout, step, spotlight, magnify, blur, filled-rectangle, filled-ellipse and text-patch (v0.6.0). Every schema 2 layer has ten fields: the existing nine and `points` (an array of objects, each exactly integer `x`, `y`). Pen/marker require 2–512 in-bounds points with at least two distinct points, endpoints matching x1/y1, x2/y2; other tools require empty array. Identical endpoints permitted for looped pen paths and numbered steps. Callouts require nonblank text and distinct position/target; step marker text is a canonical decimal string 1–999, identical endpoints. Text-patch requires a nonempty rectangle and opaque background color, with bounded replacement text or empty removal; text is clipped and contrast color selected automatically. Not secure redaction. Older schema 2 readers reject unknown text-patch. Other field rules and 1 MiB manifest limit remain. Writer uses schema 1 for legacy-only layers, otherwise 2. Older readers reject schema 2. Unknown/mismatched schemas and invalid paths fail closed.
+Schema 2 extends the allowed tools with pen, marker, callout, step, spotlight, magnify, blur, filled-rectangle, filled-ellipse and text-patch (v0.6.0). Every schema 2 layer has ten fields: the existing nine and `points` (an array of objects, each exactly integer `x`, `y`). Pen/marker require 2–512 in-bounds points with at least two distinct points, endpoints matching x1/y1, x2/y2; other tools require empty array. Identical endpoints permitted for looped pen paths and numbered steps. Callouts require nonblank text and distinct position/target; step marker text is a canonical decimal string 1–999, identical endpoints. Text-patch requires a nonempty rectangle and opaque background color, with bounded replacement text or empty removal; text is clipped and contrast color selected automatically. Not secure redaction. Older schema 2 readers reject unknown text-patch. Other field rules and 1 MiB manifest limit remain. Writer uses schema 1 for legacy-only layers, schema 2 for nonlegacy layers without stamps, and schema 3 when a stamp is present. Older readers reject new schemas. Unknown/mismatched schemas and invalid paths fail closed.
+
+Schema 3 adds **stamp** and exactly one field `stampPng` on every layer (canonical standard base64 or empty string). The stamp has distinct anchors, no stroke points, and text identifier check/cross/warning/star/pointer (original vector, empty payload) or custom (required bounded PNG). Other tools require empty stampPng. PNG must decode to 1–96 pixels per axis, at most 48 KiB encoded; all payloads together at most 512 KiB. Import normalizes image pixels to a new PNG, not the original path, file bytes or metadata. Resizing or moving the anchors preserves the embedded image. Old readers reject schema 3 and no external references are loaded.
 
 Original/base PNG payloads represent decoded image pixels, not original file encoding or exact external metadata. PNG encoder/decoder behavior for unusual color profiles and bit depths still needs device testing.
 

@@ -1,4 +1,5 @@
 #include "desktop/edit_operations.hpp"
+#include "desktop/editor_tools.hpp"
 #include "core/stitch.hpp"
 #include "core/workspace.hpp"
 #include <QPainter>
@@ -50,8 +51,8 @@ QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
     return result;
 }
 bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
-                     const QColor& color,int thickness,const QString& text,const std::vector<QPoint>& points){
-    if(result.isNull()||isGeometryTool(tool)||!result.rect().contains(from)||!result.rect().contains(to)||
+                     const QColor& color,int thickness,const QString& text,const std::vector<QPoint>& points,const QByteArray& asset){
+    if(result.isNull()||isGeometryTool(tool)||tool==EditTool::Select||!result.rect().contains(from)||!result.rect().contains(to)||
        (from==to&&tool!=EditTool::Text&&tool!=EditTool::Step&&!isStrokeTool(tool))||
        ((tool==EditTool::Text||tool==EditTool::Callout||tool==EditTool::Step)&&text.trimmed().isEmpty()))return false;
     if(isStrokeTool(tool)&&(points.size()<2||points.size()>maxStrokePoints||
@@ -153,9 +154,30 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
         painter.drawImage(region,small);
         break;
     }
+    case EditTool::Stamp:{
+        if(!validStamp(text,asset)){painter.end();return false;}
+        const QRectF rect(region);const auto xy=[&](double x,double y){return QPointF(rect.left()+x*(rect.width()-1),rect.top()+y*(rect.height()-1));};
+        if(text=="custom"){
+            const auto image=decodeStamp(asset);QSize size=image.size();size.scale(region.size(),Qt::KeepAspectRatio);
+            painter.setRenderHint(QPainter::SmoothPixmapTransform,true);
+            size=size.expandedTo(QSize(1,1));
+            painter.save();painter.setClipRect(region);
+            painter.drawImage(QRect(QPoint(region.x()+(region.width()-size.width())/2,region.y()+(region.height()-size.height())/2),size),image);painter.restore();
+        }else{
+            painter.save();painter.setClipRect(region);
+            painter.setPen(QPen(ink,std::clamp(double(thickness),1.0,std::max(1.0,std::min(rect.width(),rect.height())/4)),Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+            if(text=="check"){QPolygonF p;p<<xy(.16,.53)<<xy(.40,.78)<<xy(.86,.21);painter.drawPolyline(p);}
+            else if(text=="cross"){painter.drawLine(xy(.20,.20),xy(.80,.80));painter.drawLine(xy(.80,.20),xy(.20,.80));}
+            else if(text=="warning"){QPolygonF p;p<<xy(.50,.10)<<xy(.91,.88)<<xy(.09,.88);painter.drawPolygon(p);painter.drawLine(xy(.5,.36),xy(.5,.61));painter.drawPoint(xy(.5,.73));}
+            else if(text=="star"){QPolygonF p;for(int n=0;n<10;++n){const double a=n*3.141592653589793/5-3.141592653589793/2,rad=n%2?.20:.43;p<<xy(.5+std::cos(a)*rad,.5+std::sin(a)*rad);}painter.setBrush(ink);painter.drawPolygon(p);}
+            else if(text=="pointer"){QPolygonF p;p<<xy(.18,.08)<<xy(.84,.56)<<xy(.52,.61)<<xy(.61,.91)<<xy(.42,.94)<<xy(.33,.66)<<xy(.14,.81);painter.setBrush(ink);painter.drawPolygon(p);}
+            painter.restore();
+        }
+        break;
+    }
     case EditTool::Redact:
         painter.fillRect(region, Qt::black); break;
-    case EditTool::Crop:case EditTool::CutRows:case EditTool::CutColumns:break;
+    case EditTool::Crop:case EditTool::CutRows:case EditTool::CutColumns:case EditTool::Select:break;
     }
     painter.end();
     return true;

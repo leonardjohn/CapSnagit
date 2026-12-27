@@ -2,6 +2,7 @@
 #include "desktop/image_document.hpp"
 #include "desktop/capture_presets.hpp"
 #include "desktop/global_hotkeys.hpp"
+#include "desktop/editor_tools.hpp"
 #include <QColor>
 #include <QMainWindow>
 #include <QPointer>
@@ -48,6 +49,17 @@ private:
     void renumberSteps();
     void copyImage();
     void applySelection(QPoint from,QPoint to);
+    void selectLayer(int index);
+    void moveSelection(QPoint from,QPoint to);
+    void alignSelected(LayerAlign align);
+    void duplicateSelected();
+    bool commitSelected(Annotation layer,const QString& message);
+    void refreshStyles();
+    void storeStyle();
+    void deleteStyle();
+    void applyStyle();
+    QString informationOverlay();
+
     void rotate();
     void resizeImage();
     void appendFrame(StitchAxis axis);
@@ -64,6 +76,12 @@ private:
     QPushButton* export_ = nullptr;
     QComboBox* tool_ = nullptr;
     QSpinBox* stroke_ = nullptr;
+    QComboBox* zoom_=nullptr;
+    QComboBox* snap_=nullptr;
+    QComboBox* stylesBox_=nullptr;
+    std::vector<EditorStyle> styles_;
+    bool stylesWritable_=true;
+    int selectedLayer_=-1;
     QSpinBox* delay_ = nullptr;
     QAction* undo_ = nullptr;
     QAction* redo_ = nullptr;

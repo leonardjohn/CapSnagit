@@ -1,4 +1,5 @@
 #include "desktop/annotation.hpp"
+#include "desktop/editor_tools.hpp"
 #include "core/workspace.hpp"
 #include <QRect>
 #include <QPainter>
@@ -24,6 +25,8 @@ QString annotationName(EditTool tool){
     case EditTool::FilledRectangle:return QStringLiteral("filled-rectangle");
     case EditTool::FilledEllipse:return QStringLiteral("filled-ellipse");
     case EditTool::TextPatch:return QStringLiteral("text-patch");
+    case EditTool::Stamp:return QStringLiteral("stamp");
+    case EditTool::Select:return {};
     case EditTool::Crop:case EditTool::CutRows:case EditTool::CutColumns:return {};
     }
     return {};
@@ -31,7 +34,7 @@ QString annotationName(EditTool tool){
 bool parseAnnotationName(const QString& name,EditTool& tool){
     for(auto candidate:{EditTool::Arrow,EditTool::Rectangle,EditTool::Ellipse,EditTool::Line,EditTool::Highlight,EditTool::Text,EditTool::Pixelate,EditTool::Redact,
         EditTool::Pen,EditTool::Marker,EditTool::Callout,EditTool::Step,EditTool::Spotlight,
-        EditTool::Magnify,EditTool::Blur,EditTool::FilledRectangle,EditTool::FilledEllipse,EditTool::TextPatch}){
+        EditTool::Magnify,EditTool::Blur,EditTool::FilledRectangle,EditTool::FilledEllipse,EditTool::TextPatch,EditTool::Stamp}){
         if(name==annotationName(candidate)){tool=candidate;return true;}
     }
     return false;
@@ -48,6 +51,7 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
     if(annotationName(layer.tool).isEmpty()||!bounds.contains(layer.from)||!bounds.contains(layer.to)||
        !layer.color.isValid()||layer.thickness<1||layer.thickness>128||layer.text.size()>maxAnnotationText)
         return bad();
+    if(layer.tool!=EditTool::Stamp&&!layer.asset.isEmpty())return bad();
     if(isStrokeTool(layer.tool)){
         if(!layer.text.isEmpty()||layer.points.size()<2||layer.points.size()>maxStrokePoints||
            layer.points.front()!=layer.from||layer.points.back()!=layer.to||
@@ -61,6 +65,8 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
         if(!ok||n<1||n>999||QString::number(n)!=layer.text||layer.from!=layer.to)return bad();
     }else if(layer.tool==EditTool::Text||layer.tool==EditTool::Callout){
         if(layer.text.trimmed().isEmpty()||(layer.tool==EditTool::Callout&&layer.from==layer.to))return bad();
+    }else if(layer.tool==EditTool::Stamp){
+        if(layer.from==layer.to||!validStamp(layer.text,layer.asset))return bad();
     }else if(layer.tool==EditTool::TextPatch){
         if(layer.from==layer.to||layer.color.alpha()!=255)return bad();
     }else if(layer.from==layer.to||!layer.text.isEmpty())return bad();
@@ -71,12 +77,14 @@ QImage renderAnnotations(const QImage& base,const std::vector<Annotation>& layer
     if(base.isNull()||!acceptableDimensions(base.width(),base.height())||layers.size()>maxAnnotations){
         error=QStringLiteral("Invalid base image or too many layers (maximum 100).");return {};
     }
-    for(const auto& layer:layers)if(!validAnnotation(layer,base.size(),error))return {};
+    qsizetype assetBytes=0;
+    for(const auto& layer:layers){if(!validAnnotation(layer,base.size(),error))return {};assetBytes+=layer.asset.size();}
+    if(assetBytes>maxStampTotalBytes){error=QStringLiteral("Custom stamps exceed the combined project asset limit.");return {};}
     if(std::none_of(layers.begin(),layers.end(),[](const Annotation& layer){return layer.visible;}))return base;
     auto result=base.convertToFormat(QImage::Format_ARGB32_Premultiplied);
     if(result.isNull()){error=QStringLiteral("Could not allocate annotation canvas.");return {};}
     for(const auto& layer:layers){
-        if(layer.visible&&!paintAnnotation(result,layer.tool,layer.from,layer.to,layer.color,layer.thickness,layer.text,layer.points)){
+        if(layer.visible&&!paintAnnotation(result,layer.tool,layer.from,layer.to,layer.color,layer.thickness,layer.text,layer.points,layer.asset)){
             error=QStringLiteral("Could not render annotation.");return {};
         }
     }

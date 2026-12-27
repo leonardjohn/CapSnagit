@@ -1,5 +1,6 @@
 #include "desktop/canvas.hpp"
 #include "desktop/edit_operations.hpp"
+#include "desktop/editor_tools.hpp"
 #include <QPolygonF>
 #include <utility>
 #include <QMouseEvent>
@@ -13,7 +14,7 @@ Canvas::Canvas(QWidget* parent):QWidget(parent) {
     setAccessibleName(tr("Image editing canvas"));
     setCursor(Qt::CrossCursor);
 }
-void Canvas::setImage(const QImage& image) { image_=image; dragging_=false; strokePoints_.clear(); selection_=QRect{}; update(); }
+void Canvas::setImage(const QImage& image) { image_=image; dragging_=false; strokePoints_.clear(); selection_=QRect{}; updateMinimum();update(); }
 void Canvas::setStrokeMode(bool active){strokeMode_=active;dragging_=false;strokePoints_.clear();update();}
 void Canvas::appendStrokePoint(QPoint point){
     if(strokePoints_.size()>maxStrokePoints)return;
@@ -21,19 +22,19 @@ void Canvas::appendStrokePoint(QPoint point){
     if(strokePoints_.empty()||strokePoints_.back()!=p)strokePoints_.push_back(p);
 }
 void Canvas::setSelectionRectangle(const QRect& region){selection_=region;update();}
-QRect Canvas::displayRect() const {
-    if (image_.isNull()) return {};
-    const QRect room=rect().adjusted(12,12,-12,-12);
-    if (room.width()<=0 || room.height()<=0) return {};
-    QSize size=image_.size(); size.scale(room.size(),Qt::KeepAspectRatio);
-    return QRect(QPoint(room.center().x()-size.width()/2,room.center().y()-size.height()/2),size);
+void Canvas::updateMinimum(){
+    auto minimum=QSize(220,180);
+    if(zoomPercent_&& !image_.isNull()){
+        const auto scaled=imageDisplayRect(QSize(100,100),image_.size(),zoomPercent_).size();
+        minimum=minimum.expandedTo(scaled+QSize(24,24));
+    }
+    setMinimumSize(minimum);
 }
-QPoint Canvas::imagePoint(QPoint p) const {
-    const auto d=displayRect();
-    if (d.isEmpty() || image_.isNull()) return {};
-    return QPoint(std::clamp(int((qint64(p.x()-d.x())*image_.width())/d.width()),0,image_.width()-1),
-                  std::clamp(int((qint64(p.y()-d.y())*image_.height())/d.height()),0,image_.height()-1));
+void Canvas::setZoomPercent(int percent){
+    zoomPercent_=percent;dragging_=false;strokePoints_.clear();updateMinimum();update();
 }
+QRect Canvas::displayRect() const {return imageDisplayRect(size(),image_.size(),zoomPercent_);}
+QPoint Canvas::imagePoint(QPoint p) const {return imageCoordinate(displayRect(),image_.size(),p);}
 void Canvas::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.fillRect(rect(),palette().color(QPalette::Base));

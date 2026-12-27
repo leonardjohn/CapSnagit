@@ -1,5 +1,5 @@
 # CapSnagit
-**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.9.0-preview
+**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.10.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
@@ -13,6 +13,7 @@ Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Indep
 - Native Qt build and real-device validation remain acceptance gates; Wayland screen/window capture and recording intentionally disabled pending portal integration; camera-only workflows remain available if permitted.
 - Multiple disjoint frozen-frame regions, delayed transient UI capture, and an editable local guide with ordered flattened steps, two layouts, manual/timed capture sessions, private .capguide files and PDF export.
 - Local video editor: trim or remove a time range, join clips, create looping GIFs, still extraction and preview, fixed audio denoising and ordered stills with optional existing narration audio, using a trusted separately installed FFmpeg/FFprobe pair.
+- Zoom fit/25–200%, scroll-to-pan, direct visible-layer selection/move, alignment and snap, editable original and custom stamps, named local brush styles and explicit current-information text overlay. Custom stamp projects use schema 3; old schemas remain readable.
 - Requirements, architecture decisions, test plan, feature parity CSV and readable generated Markdown.
 - CMake build, test scripts, GitHub Actions CI template and repo-specific development guide.
 

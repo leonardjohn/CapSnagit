@@ -11,8 +11,8 @@ No capability is certified for production in this preview.
 |---|---:|---|
 | CORE_VERIFIED | 1 | Portable core checks passed; not full live acceptance. |
 | STARTER_UNVERIFIED | 5 | Starter implementation exists; full Qt/device verification pending. |
-| PREVIEW_PARTIAL | 68 | Partial implementation exists; feature acceptance and native verification pending. |
-| PLANNED | 14 | Target functionality, not implemented. |
+| PREVIEW_PARTIAL | 72 | Partial implementation exists; feature acceptance and native verification pending. |
+| PLANNED | 10 | Target functionality, not implemented. |
 | LOCAL_SUBSTITUTE | 4 | Offline equivalent or standard-format adaptation, not literal proprietary/cloud parity. |
 | EXCLUDED | 3 | Intentionally excluded given local-only or independent-product scope. |
 
@@ -51,7 +51,7 @@ No capability is certified for production in this preview.
 |---|---|---|---|---|---|---|
 | ED-01 | Open and fit local image preview | P0 | STARTER_UNVERIFIED | All with Qt | S1 | Decode supported local image, fit preview on resize, preserve previous image on corrupt input. |
 | ED-02 | Editable document with original and layers | P2 | PREVIEW_PARTIAL | All | S1,S3 | Immutable decoded original and derived bitmap plus ordered editable tool objects; save, reopen, reorder and check pixels. Full reversible geometry graph pending. |
-| ED-03 | Undo/redo and selection transforms | P2 | PREVIEW_PARTIAL | All | S1 | Bounded session undo/redo covers layer edit, order, visibility, deletion, stroke translation, step renumber and raster bake. Direct canvas selection transforms and persistent history pending. |
+| ED-03 | Undo/redo and selection transforms | P2 | PREVIEW_PARTIAL | All | S1 | Bounded session undo/redo covers annotation edits, direct select/move of visible layers, anchor alignment, duplication, reorder, visibility, deletion and raster bake. Persistent history and full transform graph pending. |
 | ED-04 | Crop, resize and rotate | P2 | PREVIEW_PARTIAL | All | S1 | Crop, proportional resize and rotate derive raster base with explicit layer-bake warning; undo restores prior state within budget. |
 | ED-05 | Cut out middle sections and join edges | P2 | PREVIEW_PARTIAL | All | S1 | Remove a selected full-width row band or full-height column band and join exact remaining pixels including alpha; whole dimension refused; undo within budget. Alternative seam styles pending. |
 | ED-06 | Borders, edge treatments and shadows | P2 | PREVIEW_PARTIAL | All | S1 | Configurable border color/width and feathered shadow margin in a derived image; bounded dimensions, exact original pixel placement; reversible history. Additional edge styles pending. |
@@ -62,14 +62,14 @@ No capability is certified for production in this preview.
 | ED-11 | Text annotations | P2 | PREVIEW_PARTIAL | All | S1 | Editable text content, anchor, color and size; project roundtrip, font/alignment controls and cross-host render validation pending. |
 | ED-12 | Callouts | P2 | PREVIEW_PARTIAL | All | S1 | Editable callout text, placement and target leader; adjust text/color/anchor numerically and preserve original. Long text can clip on small canvas; direct manipulation pending. |
 | ED-13 | Numbered step markers | P2 | PREVIEW_PARTIAL | All | S1 | Editable numbered marker with validated 1–999 number, default sequential numbering and explicit reindex by layer order as one undo step. Guide integration pending. |
-| ED-14 | Original stamps and custom reusable symbols | P2 | PLANNED | All | S1 | Insert bundled independently authored shape or import user asset; edit scale and persist. |
+| ED-14 | Original stamps and custom reusable symbols | P2 | PREVIEW_PARTIAL | All | S1 | Five independently authored editable vector stamps and bounded normalized local custom raster assets. Resize via layer anchors, duplicate within project, save/reopen schema 3; no proprietary stamps or global custom-asset catalog. |
 | ED-15 | Spotlight / dim surroundings | P2 | PREVIEW_PARTIAL | All | S1 | Editable spotlight dims outside bounded rectangular focus; selectable intensity via width control, retains original. Blur surroundings and direct manipulation pending. |
 | ED-16 | Magnify region | P2 | PREVIEW_PARTIAL | All | S1 | Editable 2x rectangular lens samples the center of its region with smoothing and outline without changing dimensions. Adjustable magnification and separate lens/anchor pending. |
 | ED-17 | Manual blur/pixelation | P2 | PREVIEW_PARTIAL | All | S1 | Editable pixelation and smooth low-resolution soft blur, bounded selected region; reversible layer, hidden privacy-effect warning. Neither is secure redaction. |
 | ED-18 | Solid secure redaction export | P3 | PREVIEW_PARTIAL | All | S1 | Reviewed PNG requires visible solid covers and no hidden privacy effects. Mask base before sampling and again last; fresh pixel-only encode. OCR suggestions can be converted to covers after review. Review missed content and security acceptance remain mandatory. |
-| ED-19 | Quick styles and themes | P2 | PLANNED | All | S1 | Save editable style preset and apply to different objects. |
-| ED-20 | Capture information overlay | P2 | PLANNED | All | S1 | Explicitly select app/date/platform fields; never expose sensitive metadata automatically. |
-| ED-21 | Zoom, pan, snapping and object alignment | P2 | PLANNED | All | S1 | Select and align objects accurately at 25%, 100%, and 200% zoom. |
+| ED-19 | Quick styles and themes | P2 | PREVIEW_PARTIAL | All | S1 | Up to 24 named local brush color/width styles with case-insensitive names, explicit replace/delete, atomic settings, apply to selected supported layers. Broader themes and effect-specific styles pending. |
+| ED-20 | Capture information overlay | P2 | PREVIEW_PARTIAL | All | S1 | Explicit choose current UTC (not original capture time), current OS, pixel dimensions and optional manually entered source/app label. Editable opaque text patch; no automatic metadata collection. Review clipping and content. |
+| ED-21 | Zoom, pan, snapping and object alignment | P2 | PREVIEW_PARTIAL | All | S1 | Fit/25/50/100/150/200 percent viewport and scroll pan, image-coordinate mapping, approximate topmost-visible selection, bounded anchor/stroke move, 8/16px snap, six canvas anchor alignments, one undo. Precise shape hit, multi-select and live gesture acceptance pending. |
 | ED-22 | Local OCR text extraction | P3 | PREVIEW_PARTIAL | All | S1,S3,T13,T14 | Explicit local Tesseract TSV with selected installed languages, bounded output/deadline/cancel, word boxes and confidence, editable recognized text review and explicit copy. Real engine and language accuracy acceptance pending. |
 | ED-23 | OCR text replacement/removal | P5 | PREVIEW_PARTIAL | All | S1,S3,T13 | Select OCR word and review simple editable opaque background/text patch with user-selected color, clipping to region, preserve original and undo. Complex backdrop reconstruction/font matching pending. |
 | ED-24 | Move/remove detected interface objects | P5 | PLANNED | All | S1,S3 | Detect a fixture UI element, move/remove with background repair preview. |
