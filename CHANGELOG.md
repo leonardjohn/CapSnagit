@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.1-preview — Windows SDK corrective build
+
+- Fix COM / UI Automation header order and explicitly include COM declarations before Qt headers. No capability changes. Re-run full native acceptance gate after Windows SDK failure in run 52091774954.
+
 ## 0.16.0-preview — visible accessible object capture
 
 - Explicit Windows hover/countdown, isolated one-element UI Automation bounds query and bounded visible-rectangle GDI snapshot, with review/crop before replacing workspace.

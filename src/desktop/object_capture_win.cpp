@@ -1,15 +1,17 @@
-#include "desktop/object_capture.hpp"
-#include "core/workspace.hpp"
-#ifdef Q_OS_WIN
+#ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
+// Windows COM headers must precede Qt's platform headers: they rely on
+// Windows SDK's interface and MIDL declarations. Avoid the lean-header
+// mode here, which may omit COM types.
 #include <windows.h>
+#include <objbase.h>
+#include <unknwn.h>
 #include <UIAutomation.h>
 #include <wrl/client.h>
+#include "desktop/object_capture.hpp"
+#include "core/workspace.hpp"
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>

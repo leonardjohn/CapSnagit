@@ -1,4 +1,4 @@
-# CapSnagit v0.16.0-preview — development validation
+# CapSnagit v0.16.1-preview — development validation
 Private repository; this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -87,3 +87,6 @@ Exact commit 67d26a7e17cd34dfb990299375467f4d1217ad5e9ad5f58f5017f19682ecd48e, t
 ## v0.16.0-preview candidate
 - Portable core/planner, matrix, source verification required. Object geometry suite uses synthetic half-open rects, negative origins, edges, limits, invalid/password/offscreen and spanning monitor. Windows child invalid-request exact exit check verifies no capture for missing or wrong staging directory.
 - Windows actual UI Automation provider and GDI behavior, mixed DPI, occlusion, protected surfaces, slow-provider timeout, permission and live preview acceptance remain untested. No other-platform native object query or secure redaction claim. Native compilation/test gate pending.
+
+## v0.16.1 corrective candidate
+Run 52091774954 for commit 21b07e559881f001e522427ab7cb34c949da8d5c9abf18b2ec54f772daf3bd8b failed on Windows during native UIAutomationCore.h compilation (C2146/C2371 declaration errors). Apple Silicon geometry suite passed. Correction includes native Windows COM headers before Qt and removes lean-header mode from that translation unit. v0.16.0 is not an accepted baseline; v0.16.1 must pass every native gate before further capability changes. Native object provider behavior remains hardware acceptance only.

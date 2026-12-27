@@ -1,9 +1,9 @@
 Project: CapSnagit
-Version: 0.16.0-preview
+Version: 0.16.1-preview
 Scope: incomplete development candidate, no production parity certification
 Repository: leonardjohn/CapSnagit (private)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture disabled
 Toolchain: C++17; CMake 3.21+; Qt 6.8.3 reference with Multimedia (6.5+ editor-only); Python 3.9+
-Local test: verified v0.15 exact four-platform CI 52090365792, 67 passed/5 explicit skips, all three native target packages and matching 107-file source. v0.16 native object-capture regression gate pending; hardware acceptance unverified
+Local test: verified v0.15 exact four-platform CI 52090365792, 67 passed/5 explicit skips, all three native target packages and matching 107-file source. v0.16 Windows SDK header errors corrected in v0.16.1; full native gate pending; hardware acceptance unverified
 Third-party binary inclusion: SDK deployment only in CI; license review before external distribution

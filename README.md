@@ -1,5 +1,5 @@
 # CapSnagit
-**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.16.0-preview
+**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.16.1-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
