@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0-preview — verified local catalog backup
+
+- Export a new private catalog snapshot directory with a SHA-256 manifest, exact typed media and trash.
+- Restore a trusted backup into a separate new library; catalog checks and streamed verification, cancellation and destination collision refusal. Browse alternate local libraries explicitly.
+- Keep active library and original backup unchanged; no encryption, authenticated signature, merging, automatic switching or secure erasure.
+
 ## 0.13.0-preview — typed local capture library
 - Schema-3 catalog with transactional v1/v2 migration, separate private editable project and approved streamed MP4 copies, manual source and collection, sort and selected image thumbnail.
 - Catalog instance lock, 10 GiB/10k owned media caps, explicit staged purge and recovery, missing/orphan/pending/unrecognized reporting; no automatic deletion.

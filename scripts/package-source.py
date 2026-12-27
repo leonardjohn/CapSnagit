@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 import zipfile
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.13.0-preview"
+VERSION = "0.14.0-preview"
 FILES = [
     ".agents/skills/capsnagit-development/SKILL.md",
     ".github/workflows/ci.yml", ".gitignore", "AGENTS.md", "BUILD-INFO.txt", "CHANGELOG.md",
@@ -24,8 +24,8 @@ FILES = [
     "src/desktop/canvas.cpp", "src/desktop/canvas.hpp", "src/desktop/edit_operations.cpp", "src/desktop/edit_operations.hpp", "src/desktop/recording_dialog.cpp", "src/desktop/recording_dialog.hpp",
     "src/desktop/capture_support.hpp", "src/desktop/capture_support.cpp",
     "src/desktop/capture_dialogs.hpp", "src/desktop/capture_dialogs.cpp",
-    "tests/library_storage_tests.cpp",
-    "src/desktop/capture_library.hpp", "src/desktop/capture_library.cpp",
+    "tests/library_storage_tests.cpp", "tests/library_backup_tests.cpp",
+    "src/desktop/capture_library.hpp", "src/desktop/capture_library.cpp", "src/desktop/library_backup.cpp",
     "src/desktop/library_dialog.hpp", "src/desktop/library_dialog.cpp",
     "src/desktop/annotation.hpp", "src/desktop/annotation.cpp",
     "src/desktop/ocr.hpp", "src/desktop/ocr.cpp", "src/desktop/ocr_dialog.hpp", "src/desktop/ocr_dialog.cpp", "tests/ocr_tests.cpp",

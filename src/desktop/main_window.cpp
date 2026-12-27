@@ -40,6 +40,7 @@
 #include <memory>
 #include <QComboBox>
 #include <QFileDialog>
+#include <QDir>
 #include <QFileInfo>
 #include <QFont>
 #include <QHBoxLayout>
@@ -132,6 +133,19 @@ MainWindow::MainWindow() {
     saveProjectLibrary_=file->addAction(tr("Save private editable copy to library…"),this,&MainWindow::saveProjectToLibrary);
     importRecordingLibrary_=file->addAction(tr("Copy local MP4 into library…"),this,&MainWindow::importRecordingToLibrary);
     openLibrary_=file->addAction(tr("Browse local library…"),this,&MainWindow::openLibrary);
+    restoreLibrary_=file->addAction(tr("Restore backup to new library…"),this,[this]{
+        if(document_.workspace().busy()||ocrBusy_)return;
+        QString reason;const auto root=restoreLibraryBackup(this,reason);
+        if(root.isEmpty()){if(!reason.isEmpty())error(reason);return;}
+        if(QMessageBox::question(this,tr("Restored private library"),tr("Verified restore at %1. Your default library is unchanged. Browse the restored copy now?").arg(root),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes)openLibraryAt(root);
+    });
+    alternateLibrary_=file->addAction(tr("Browse alternate local library…"),this,[this]{
+        if(document_.workspace().busy()||ocrBusy_)return;
+        const auto root=QFileDialog::getExistingDirectory(this,tr("Choose a trusted existing local library"));if(root.isEmpty())return;
+        const QFileInfo catalog(QDir(root).filePath("catalog.sqlite"));
+        if(!catalog.isFile()||catalog.isSymLink()||!QFileInfo(QDir(root).filePath("pending-purge")).isDir()){error(tr("Select an existing restored or active library, not a backup directory."));return;}
+        openLibraryAt(root);
+    });
 #ifdef CAPSNAGIT_RECORDING
     auto* record=menuBar()->addMenu(tr("Recording"));
     record->addAction(tr("Local recording studio (experimental)…"),this,[this]{
@@ -214,7 +228,7 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.13.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.14.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -251,7 +265,7 @@ void MainWindow::updateWorkspace(const QString& message) {
     managePresets_->setEnabled(idle);guideAction_->setEnabled(idle&&!ocrBusy_);
     hotkeysAction_->setEnabled(canCapture);
     saveProject_->setEnabled(has);openProject_->setEnabled(idle);layers_->setEnabled(has&&!document_.annotations().empty());
-    saveLibrary_->setEnabled(has);saveProjectLibrary_->setEnabled(has);importRecordingLibrary_->setEnabled(idle&&!ocrBusy_);openLibrary_->setEnabled(idle);
+    saveLibrary_->setEnabled(has);saveProjectLibrary_->setEnabled(has);importRecordingLibrary_->setEnabled(idle&&!ocrBusy_);openLibrary_->setEnabled(idle);restoreLibrary_->setEnabled(idle&&!ocrBusy_);alternateLibrary_->setEnabled(idle&&!ocrBusy_);
     copy_->setEnabled(has); export_->setEnabled(has); secureExport_->setEnabled(has);tool_->setEnabled(has); stroke_->setEnabled(has);
     frame_->setEnabled(has);renumber_->setEnabled(has&&std::any_of(document_.annotations().begin(),document_.annotations().end(),[](const Annotation& a){return a.tool==EditTool::Step;}));
     undo_->setEnabled(has&&document_.canUndo()); redo_->setEnabled(has&&document_.canRedo());
@@ -346,9 +360,10 @@ void MainWindow::importRecordingToLibrary(){
     const bool saved=library.addRecording(source,title,tags,id,reason,[&](qint64 copied,qint64 total){progress.setValue(total>0?int(copied*100/total):0);return !progress.wasCanceled();});
     progress.close();if(!saved){error(reason);return;}statusBar()->showMessage(tr("Recording copy saved in local library"),8000);
 }
-void MainWindow::openLibrary(){
-    if(document_.workspace().busy())return;
-    QString reason;auto path=browseLibrary(this,defaultLibraryRoot(),reason);
+void MainWindow::openLibrary(){openLibraryAt(defaultLibraryRoot());}
+void MainWindow::openLibraryAt(const QString& root){
+    if(document_.workspace().busy()||ocrBusy_)return;
+    QString reason;auto path=browseLibrary(this,root,reason);
     if(path.isEmpty()){if(!reason.isEmpty())error(reason);return;}
     const auto suffix=QFileInfo(path).suffix();
     if(suffix=="mp4"){

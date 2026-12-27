@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.13.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.14.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -150,3 +150,7 @@ Explicit list of 1–64 still images and an existing selected output directory; 
 
 ### Typed local library (v0.13)
 Catalog paths are UUID plus kind-derived PNG/CAPSNAP/MP4 suffix, not original file paths. Private editable copies intentionally include original and hidden layers; MP4 copy is local streamed and checks initial file-type header only (not playback); external-viewer handoff is explicit. Storage accounting includes owned orphan and staged files, rejects unrecognized entries on new saves, never automatically deletes. Normal purge is not secure erasure. Lock serializes CapSnagit catalog instances, not external writers. POSIX mode protection, Windows inherited ACLs; no encryption, race certification, backup or restore yet.
+
+### Verified local catalog backup (v0.14)
+
+The catalog instance lock prevents a second app instance mutating the library while backing up. A SQLite snapshot via VACUUM INTO and streamed owned media are staged in a private sibling temporary directory. A bounded schema-1 manifest records exact relative UUID paths, byte sizes and SHA-256 hashes. Verify rejects missing, extra, linked, duplicated or mismatched files, and checks the catalog read-only for SQLite integrity, version and matching media rows. Restore validates and streams into a fresh staged catalog with an empty pending-purge folder, then renames it into a new destination only; no merge, replacement or automatic default change. Existing backups and the active library stay separate. Hashes detect accidental corruption, not an attacker who can replace data and manifest. No encryption, secure erasure, authenticated provenance, network filesystem support or hostile concurrent-writer guarantee. Only open trusted catalog backups.

@@ -1,4 +1,4 @@
-# CapSnagit v0.13.0-preview — development validation
+# CapSnagit v0.14.0-preview — development validation
 Private repository; this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -63,3 +63,12 @@ Exact commit e825d5be987d2c2549ffa0567bc69c3c900b8aaa8fea1e75634cb754a5f4bd15, t
 - Exact remote tree, source archive and three native packages required before next milestone.
 
 Matrix: 95 requirements, 1 core verified, 5 starter unverified, 76 preview partial, 6 planned, 4 local alternatives, 3 excluded.
+
+## Verified v0.13.0-preview baseline
+Exact commit 32b41ee5526c561ed051f916cdb7d28165631a453f8bc22a48f4da73c4f0ec0b, tree dc376ccc8cee672100d29b4b7b1c42d799f6c52390bf300e7e23b7fc6c832ddd, [run 52087077804](https://github.com/leonardjohn/CapSnagit/actions/runs/52087077804). Four jobs SUCCESS; 59 suites passed, five explicit skips (2 Linux Qt H.264 unavailable, 3 native external CLI tools unavailable). Catalog storage suite passed every platform; real Linux adapter passed. Intel 17966674100, ARM 17967470741, Windows 17967675073, source 17966009674 (102 files; source SHA-256 b2e4397ca0c4127a20f9062d4b09846949703a3a78aea451e9a6fa5a413efa3b matches local). Hardware and UI acceptance unverified.
+
+## v0.14.0-preview candidate
+- Portable core/planner and matrix validation required before push; native backup suite requires CI (no Qt developer environment locally).
+- Backup suite: exact typed media, reviewed OCR and metadata, editable original and trash, canceled export/restore, existing target, traversal, tampering, unexpected file, POSIX link and orphan refusal; no source replacement.
+- Real-device UI, disk-full/crash, ACL, large-volume latency and cross-host interchange remain untested. Plaintext and unauthenticated backups; restore only trusted sources. No hostile concurrent-file writer guarantee.
+- Exact source tree and archive hash, four native CI jobs, three packages required before next milestone.

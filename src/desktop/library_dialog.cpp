@@ -7,6 +7,10 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QHeaderView>
+#include <QFileDialog>
+#include <QDateTime>
+#include <QProgressDialog>
+#include <QRegularExpression>
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QLabel>
@@ -20,6 +24,29 @@ namespace capsnag {
 QString defaultLibraryRoot(){
     const auto base=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     return base.isEmpty()?QString{}:QDir(base).filePath(QStringLiteral("library"));
+}
+namespace {
+QString newLibraryDirectory(QWidget* parent,const QString& title,const QString& prefix){
+    const auto base=QFileDialog::getExistingDirectory(parent,title);
+    if(base.isEmpty())return {};
+    bool ok=false;const auto name=QInputDialog::getText(parent,title,QObject::tr("New directory name (must not already exist)"),QLineEdit::Normal,prefix+QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmss"),&ok);
+    if(!ok)return {};
+    static const QRegularExpression allowed("\\A[A-Za-z0-9][A-Za-z0-9_. -]{0,100}\\z");
+    if(!allowed.match(name).hasMatch()||name.endsWith('.')||name.endsWith(' ')){
+        QMessageBox::warning(parent,QObject::tr("Invalid name"),QObject::tr("Use a new simple directory name without a path separator or trailing dot/space."));return {};
+    }
+    return QDir(base).filePath(name);
+}
+}
+QString restoreLibraryBackup(QWidget* parent,QString& error){
+    error.clear();
+    const auto source=QFileDialog::getExistingDirectory(parent,QObject::tr("Choose trusted CapSnagit backup directory"));if(source.isEmpty())return {};
+    if(QMessageBox::question(parent,QObject::tr("Restore to a new local library?"),QObject::tr("Only restore a backup you trust. SHA-256 checks detect corruption, not malicious replacement. The restored library contains all saved private content, including trash, original pixels and OCR text. Your active library and backup remain in place."),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return {};
+    const auto target=newLibraryDirectory(parent,QObject::tr("Choose parent for new restored library"),"CapSnagit-restored-");if(target.isEmpty())return {};
+    QProgressDialog progress(QObject::tr("Checking and restoring local backup"),QObject::tr("Cancel"),0,100,parent);
+    progress.setWindowModality(Qt::WindowModal);progress.setMinimumDuration(0);progress.setAutoClose(false);progress.setValue(0);progress.show();
+    const auto ok=CaptureLibrary::restoreBackup(source,target,error,[&](qint64 n,qint64 total){progress.setValue(total>0?int(n*100/total):100);return !progress.wasCanceled();});
+    progress.close();return ok?target:QString{};
 }
 QString browseLibrary(QWidget* parent,const QString& root,QString& error){
     error.clear();CaptureLibrary library(root);if(!library.open(error))return {};
@@ -39,6 +66,7 @@ QString browseLibrary(QWidget* parent,const QString& root,QString& error){
     auto* privacyActions=new QHBoxLayout;auto* clearIndex=new QPushButton(QObject::tr("Clear selected OCR text…"));auto* clearAll=new QPushButton(QObject::tr("Clear all OCR text…"));
     auto* purge=new QPushButton(QObject::tr("Purge selected trash…"));auto* recover=new QPushButton(QObject::tr("Recover staged files…"));
     privacyActions->addWidget(clearIndex);privacyActions->addWidget(clearAll);privacyActions->addWidget(purge);privacyActions->addWidget(recover);privacyActions->addStretch();layout->addLayout(privacyActions);
+    auto* backup=new QPushButton(QObject::tr("Export verified local backup…"));layout->addWidget(backup);
     QList<LibraryEntry> entries;QString selected;
     auto showError=[&](const QString& reason){message->setText(reason);};
     auto updateButtons=[&]{
@@ -94,6 +122,14 @@ QString browseLibrary(QWidget* parent,const QString& root,QString& error){
     QObject::connect(clearAll,&QPushButton::clicked,&dialog,[&]{
         if(QMessageBox::question(&dialog,QObject::tr("Clear ALL OCR text?"),QObject::tr("Remove all saved OCR text, including entries in trash? Images, titles and tags remain. This cannot guarantee secure erasure of database files or backups."),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
         QString reason;if(!library.clearAllOcrText(reason)){showError(reason);return;}refresh();});
+    QObject::connect(backup,&QPushButton::clicked,&dialog,[&]{
+        if(QMessageBox::question(&dialog,QObject::tr("Export private library backup?"),QObject::tr("The backup includes originals, hidden layers, trashed media and saved OCR text in plaintext. Choose a trusted local destination. A new directory will be created; no existing backup will be replaced."),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
+        const auto target=newLibraryDirectory(&dialog,QObject::tr("Choose parent for new backup"),"CapSnagit-backup-");if(target.isEmpty())return;
+        QProgressDialog progress(QObject::tr("Copying and checking local library"),QObject::tr("Cancel"),0,100,&dialog);
+        progress.setWindowModality(Qt::WindowModal);progress.setMinimumDuration(0);progress.setAutoClose(false);progress.setValue(0);progress.show();
+        QString reason;const bool ok=library.exportBackup(target,reason,[&](qint64 n,qint64 total){progress.setValue(total>0?int(n*100/total):100);return !progress.wasCanceled();});
+        progress.close();showError(ok?QObject::tr("Verified private backup created at %1").arg(target):reason);
+    });
     QObject::connect(close,&QPushButton::clicked,&dialog,&QDialog::reject);
     refresh();return dialog.exec()==QDialog::Accepted?selected:QString{};
 }

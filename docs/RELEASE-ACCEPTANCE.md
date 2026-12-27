@@ -1,4 +1,4 @@
-# CapSnagit v0.13.0-preview — local acceptance guide
+# CapSnagit v0.14.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Private GitHub Actions artifacts expire; the repository owner can access them from Actions. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -107,4 +107,10 @@ Full native capture adapters for window/region and Wayland, advanced editable tr
 57. Save flattened image and private editable project with hidden/visible layers; open each from library, verify exact project/original preservation, title/tags, manual source and collection, all sort options, selected image thumbnail and restart. Open a user-approved local MP4 copy with explicit viewer handoff, check playback and source bytes. Do not mistake MP4 header check for validation.
 58. Open an existing v1/v2 fixture and migrate, verify OCR remains opt-in, image entries and tags retained. Try opening a second instance; lock should refuse concurrent catalog access. Review source label manually; no automatic app identifier.
 59. Move item to trash, recover via normal restore, then explicitly purge one synthetic item; verify other files and original external media unchanged. Simulate interrupted staged file using fixture; recover matching row and report unmatched/orphan/missing/unrecognized without deleting. Verify disk accounting and 10 GiB/count refusal using controlled test environment.
-60. Cancel streamed recording copy between chunks, force copy/DB/storage errors and inspect cleanup/recovery; test POSIX mode or Windows inherited ACL behavior. Backup/restore and media content validation remain pending. Purge is not secure erasure.
+60. Cancel streamed recording copy between chunks, force copy/DB/storage errors and inspect cleanup/recovery; test POSIX mode or Windows inherited ACL behavior. Full media content validation remains pending. Purge is not secure erasure.
+
+## Verified local catalog backup and restore
+61. Create a synthetic library with PNG, hidden editable original, approved recording, OCR index, tags, favorites, collection and trash. Export to a new local directory and compare SHA-256 manifest and all media bytes. Inspect permission modes/ACL, and understand plaintext contents.
+62. Restore to a new local library; browse it and reopen each type. Check metadata, original pixels, editable layers and trash; default library and backup unchanged. Restart and browse restored directory again; new saves still go to default library.
+63. Cancel during large-file copying and try existing/mixed-case/nested targets, orphan/missing/unrecognized media, tampered entries, extra and linked files, and a broken catalog. Verify no complete new destination is published or previous target replaced. Only restore trusted backups.
+64. Simulate disk-full and interruption in controlled disposable local folders, review incomplete staging, and measure copy responsiveness and memory usage. No secure erasure, authenticated signature or hostile filesystem race guarantee.

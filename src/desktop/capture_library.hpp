@@ -42,6 +42,9 @@ public:
     bool purgeTrashed(const QString& id,QString& error);
     bool recoverPending(int& recovered,QString& error);
     bool usage(LibraryUsage& usage,QString& error) const;
+    bool exportBackup(const QString& destination,QString& error,const std::function<bool(qint64,qint64)>& progress={}) const;
+    static bool verifyBackup(const QString& backup,QString& error);
+    static bool restoreBackup(const QString& backup,const QString& destination,QString& error,const std::function<bool(qint64,qint64)>& progress={});
     QString imagePath(const QString& id,QString& error) const;
     QString mediaPath(const QString& id,QString& error) const;
     QImage thumbnail(const QString& id,QString& error) const;

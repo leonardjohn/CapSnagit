@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.13.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.14.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; private project/repository; local processing.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -100,4 +100,4 @@ The v0.11.0-preview local image operations require a reviewed region and seed co
 
 The v0.12.0-preview batch dialog provides a reviewed explicit list, new numbered output names, available standard still-image encoders, rotate, bounded no-upscale resize, grayscale and opaque border. Errors and existing outputs are refused individually; cancellation stops between files and preserves completed output. No recursive automation or destructive default.
 
-The v0.13.0-preview catalog adds kind-derived private editable project and approved MP4 copies, schema-1/2 to schema-3 migration, manual source and collection labels, sorting and selected-image thumbnail, owned media quota and count, explicit trash purge with staging, recovery and orphan/missing reporting. No automatic deletion, source-path metadata, encryption, secure erasure or codec certification. Backup and restore remain a separate gate.
+The v0.13.0-preview catalog adds kind-derived private editable project and approved MP4 copies, schema-1/2 to schema-3 migration, manual source and collection labels, sorting and selected-image thumbnail, owned media quota and count, explicit trash purge with staging, recovery and orphan/missing reporting. No automatic deletion, source-path metadata, encryption, secure erasure or codec certification. v0.14 adds explicit local backup and restore to a new directory, with typed media and trash, SHA-256 manifest, read-only SQLite integrity/mapping checks and bounded streaming. No existing destination replacement, auto-switch, merge, encryption or authentication; user chooses trusted local media.

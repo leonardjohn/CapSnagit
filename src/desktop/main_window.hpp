@@ -35,6 +35,7 @@ private:
     void importRecordingToLibrary();
     void saveLibrarySnapshot(const QString& reviewedOcrText);
     void openLibrary();
+    void openLibraryAt(const QString& root);
     enum class CaptureMode { Display, Region, FixedRegion, MultipleRegions, AllDisplays, RepeatRegion, AppendDown, AppendRight };
     void captureDisplay();
     void captureScreen(CaptureMode mode,int presetDelay=-1,QRect fixed={},PresetOutput output=PresetOutput::Preview);
@@ -103,6 +104,8 @@ private:
     QAction* saveProjectLibrary_=nullptr;
     QAction* importRecordingLibrary_=nullptr;
     QAction* openLibrary_=nullptr;
+    QAction* restoreLibrary_=nullptr;
+    QAction* alternateLibrary_=nullptr;
     QAction* regionAction_=nullptr;
     QAction* multiRegionAction_=nullptr;
     QAction* menuCaptureAction_=nullptr;
