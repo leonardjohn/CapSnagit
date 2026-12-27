@@ -199,6 +199,7 @@ public:
             if(s==QMediaRecorder::StoppedState&&state.phase()==RecordPhase::Finalizing)scheduleFinish();
             else if(s==QMediaRecorder::StoppedState&&state.acceptsFrames()&&recordingObserved)fail(QObject::tr("Encoder stopped unexpectedly."));
             if(s==QMediaRecorder::RecordingState&&state.acceptsFrames())recordingObserved=true;
+            update();
         });
         QObject::connect(&devices,&QMediaDevices::audioInputsChanged,d,[this]{if(state.busy()&&!selectedAudio.isNull()&&!audioExists(selectedAudio))fail(QObject::tr("Selected audio input disconnected."));});
         QObject::connect(&devices,&QMediaDevices::videoInputsChanged,d,[this]{if(state.busy()&&useCamera&&!cameraExists(selectedCamera))fail(QObject::tr("Selected camera disconnected."));});
@@ -265,7 +266,7 @@ private:
         shape->setEnabled(corner->isEnabled());insetSize->setEnabled(corner->isEnabled());
         privacy->setEnabled((idle&&hasCamera)||(active&&useCamera));cursor->setEnabled((idle||active)&&selected<=1);
         mute->setEnabled((idle&&audioBox->currentIndex()>0)||(active&&!selectedAudio.isNull()));
-        pause->setEnabled(active||phase==RecordPhase::Paused);pause->setText(phase==RecordPhase::Paused?QObject::tr("Resume"):QObject::tr("Pause"));
+        pause->setEnabled((active&&recorder.recorderState()==QMediaRecorder::RecordingState)||phase==RecordPhase::Paused);pause->setText(phase==RecordPhase::Paused?QObject::tr("Resume"):QObject::tr("Pause"));
         stop->setEnabled(phase==RecordPhase::Preparing||active||phase==RecordPhase::Paused);
         draw->setEnabled(active&&!lastComposed.isNull());clearDraw->setEnabled(active);
         save->setEnabled(ready);discard->setEnabled(ready);recovery->setEnabled(idle);
@@ -418,17 +419,18 @@ private:
         if((mode!=3&&primaryAge.elapsed()>10000)||(useCamera&&cameraAge.elapsed()>10000)){fail(QObject::tr("Selected video source stopped supplying recent frames."));return;}
         if(phase==RecordPhase::Preparing){
             if(!state.begin())return;
-            clock.start();nextVideoUs=0;videoAcceptedAge.start();previewAge.invalidate();
+            clock.start();prepareAge.restart();nextVideoUs=0;videoAcceptedAge.start();previewAge.invalidate();
             recorder.record();
             if(!state.acceptsFrames())return;
             if(!startAudio()){fail(QObject::tr("Could not start selected audio input."));return;}
             status->setText(QObject::tr("ACTIVE — recording requested"));update();
         }
         if(!state.acceptsFrames())return;
-        if(recorder.recorderState()!=QMediaRecorder::RecordingState){
-            if(videoAcceptedAge.elapsed()>5000)fail(QObject::tr("Recorder did not enter recording state."));
-            return;
-        }
+        // Qt's custom-input FFmpeg encoder can defer RecordingState until it
+        // receives initial video/audio buffers. Awaiting that state before sending
+        // them deadlocks startup. The app authorization state and send return
+        // values, not the asynchronous recorder notification, gate submissions.
+        if(!recordingObserved&&prepareAge.elapsed()>10000){fail(QObject::tr("Recorder did not initialize within ten seconds."));return;}
         pumpAudio();if(!state.acceptsFrames())return;
         const auto now=activeUs();const qint64 period=1000000/rate;
         if(now<nextVideoUs)return;
@@ -459,7 +461,7 @@ private:
     }
     void togglePause(){
         if(state.phase()==RecordPhase::Recording){
-            if(!state.pause())return;accumulatedUs=activeUs();clock.invalidate();
+            if(recorder.recorderState()!=QMediaRecorder::RecordingState||!state.pause())return;accumulatedUs=activeUs();clock.invalidate();
             recorder.pause();stopSources();lastComposed={};preview->clear();preview->setText(QObject::tr("Paused — sources stopped"));status->setText(QObject::tr("Paused — no new frames or audio submitted."));update();
         }else if(state.phase()==RecordPhase::Paused){
             QString error;if(!sourceStillValid(error)){fail(error);return;}

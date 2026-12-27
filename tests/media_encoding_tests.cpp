@@ -39,7 +39,8 @@ int main(int argc,char** argv){
     });
     QObject::connect(&timeout,&QTimer::timeout,&loop,[&]{timedOut=true;loop.quit();});
     QObject::connect(&pump,&QTimer::timeout,&loop,[&]{
-        if(recorder.recorderState()!=QMediaRecorder::RecordingState)return;
+        // Custom-input backends can defer RecordingState until initial buffers arrive.
+        // Try input after record() even before the state notification; return values gate consumption.
         if(frames<12){
             QImage image(160,90,QImage::Format_RGBX8888);image.fill(frames<6?Qt::red:Qt::blue);
             QVideoFrame frame(image);frame.setStartTime(frames*1000000LL/15);frame.setEndTime((frames+1)*1000000LL/15);
@@ -50,7 +51,7 @@ int main(int argc,char** argv){
             const QAudioBuffer buffer(QByteArray(af.bytesForDuration(20000),char(0)),af,buffers*20000LL);
             if(audio.sendAudioBuffer(buffer))++buffers;
         }
-        if(frames==12&&buffers==40){stopped=true;pump.stop();recorder.stop();if(recorder.recorderState()==QMediaRecorder::StoppedState)loop.quit();}
+        if(frames==12&&buffers==40&&recorder.recorderState()==QMediaRecorder::RecordingState){stopped=true;pump.stop();recorder.stop();if(recorder.recorderState()==QMediaRecorder::StoppedState)loop.quit();}
     });
     recorder.record();pump.start(10);timeout.start(15000);
     if(!failed)loop.exec();pump.stop();timeout.stop();

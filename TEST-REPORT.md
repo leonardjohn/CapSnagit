@@ -7,6 +7,9 @@ Private repository; this is a preview, not production/hardware certification.
 - v0.5.0-preview 51976178166 (16/16 suites), v0.6.0-preview 51979767098 (20/20 suites) passed all platforms.
 - v0.7.0-preview exact commit 1a312c2312218e074f3a4055438c83aff4c50b67587e984c731fefb78e12a4a2, run [51982464111](https://github.com/leonardjohn/CapSnagit/actions/runs/51982464111): all four platforms SUCCESS, 24/24 tests; three native artifacts (Intel 17924684184, Apple Silicon 17924628581, Windows 17925875411), source 17925128076 (72 files); source SHA-256 6b39e8a16286f494271800e96977332333949a1dc7b38c35cc2d374de0c1f6e6. All 72 remote blob hashes verified in local workspace. No unresolved baseline CI errors.
 
+## v0.8.0-preview corrective gate
+Initial run 52053674789 at 8daf95dac601eb935e1c6acee918729e5d54589b5359657e4cc56dd8dcd04e56: Apple Silicon compiled, 7 suites passed, synthetic custom-input encoding timed out at zero submitted buffers. The Qt FFmpeg backend can initialize the actual recorder state only after initial input. Corrected both the application and test to submit bounded authorized input after record() without waiting for the asynchronous RecordingState notification, and disable pause during startup. Linux passed its seven executable suites, synthetic MP4 SKIP because H.264/AAC encode format was unavailable. Require a fresh exact-revision four-platform run.
+
 ## Candidate v0.8.0-preview
 | Check | Evidence before push |
 |---|---|
