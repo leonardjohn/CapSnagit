@@ -9,7 +9,7 @@ CAP-07,Capture,Menu and transient UI capture,P1,PREVIEW_PARTIAL,OS-dependent,S1,
 CAP-08,Capture,Object selection (Windows reference),P1,PLANNED,Windows; equivalent crop elsewhere,S1,Select accessible visible UI element; report inaccessible/protected target.
 CAP-09,Capture,Multiple selected areas in one capture,P1,PREVIEW_PARTIAL,All where OS permits,S1,"Select 2–16 nonoverlapping areas from frozen display; exact physical coordinate composition, transparent unselected gaps, preview/cancel and bounded fixtures."
 CAP-10,Capture,Periodic/time-lapse capture,P1,PREVIEW_PARTIAL,All where permitted,S1,"Visible local periodic session: 2–60 second interval, explicit Start/Stop, fixed source, bounded frame count/pixels; no automatic files; review captured frames."
-CAP-11,Capture,Camera still image,P4,PLANNED,All with device,S1,"Select permitted camera, preview and save still; deny access safely."
+CAP-11,Capture,Camera still image,P4,PREVIEW_PARTIAL,All with device,"S1,T18","Select permitted camera, visible local still preview, explicitly accept frame; cancel/deny/no fresh frame preserves current document."
 CAP-12,Capture,Print-to-editor workflow,P6,LOCAL_SUBSTITUTE,All; native print integration evaluated,S1,Import locally printed PDF or rendered page; virtual printer integration separately evaluated.
 CAP-13,Capture,Cursor presence and editable cursor overlay,P2,PLANNED,OS-dependent cursor data,S1,Toggle include cursor; move or remove cursor from supported capture without altering original.
 CAP-14,Capture,Global configurable keyboard shortcuts,P1,PREVIEW_PARTIAL,All; permission/portal constraints,"S1,T9,T10,T11,T12","Explicit per-session enable for unique F1–F11 keys with modifier chord on Win/macOS/X11. Native conflicts and unsupported sessions refused; visible confirmation, no generic hooks. Hardware tests pending."
@@ -47,25 +47,25 @@ ED-25,Editor,Simplify interface screenshot,P5,PLANNED,All,"S1,S3",Turn complex s
 ED-26,Editor,Automatic sensitive data detection,P3,PREVIEW_PARTIAL,All,"S1,S2,T13","Local heuristic email, phone, Luhn card and labeled-secret candidates from OCR words/lines with bounding boxes. No automatic cover; manually check matches or select a word, atomic batch undo. False-positive/negative and engine accuracy acceptance pending."
 ED-27,Editor,Original tutorial and document templates,P5,PREVIEW_PARTIAL,All,S1,"Editable local guide title, ordered flattened steps, descriptions and manual markers; two original layouts; bounded independent CAPGUID1 save/reopen."
 ED-28,Editor,Batch image effects and conversion,P6,PLANNED,All,S1,"Process test set locally with rules, explicit destinations, failure per item and no destructive default."
-VID-01,Recording,Display screen recording,P4,PREVIEW_PARTIAL,All where OS permits,"S1,S2","Select source, explicit indicator, record and play valid local clip."
-VID-02,Recording,Window/app/region video recording,P4,PLANNED,All with portal constraints,S2,Record selected window or cropped region; report unavailable source.
-VID-03,Recording,Start/stop/pause/resume,P4,PREVIEW_PARTIAL,All,S2,Control session; duration and pause semantics correct; cancel recoverably.
-VID-04,Recording,Microphone audio,P4,PLANNED,All with permission,S1,Record synthetic test tone or voice with displayed level; deny permission gracefully.
-VID-05,Recording,System audio / loopback,P4,PLANNED,OS/backend-dependent,S1,Record permitted system sound in test; disclose unsupported source.
-VID-06,Recording,Webcam video input,P4,PLANNED,All with device,S1,Pick authorized camera and record; removal handles failure.
-VID-07,Recording,Picture-in-picture webcam,P4,PLANNED,All with device,S1,Resize/move inset and confirm encoded position.
-VID-08,Recording,Webcam shape and background privacy,P4,PLANNED,All; hardware dependent,S1,Change inset mask and offline blur/virtual background; check preview.
-VID-09,Recording,Switch between webcam and screen,P4,PLANNED,All where sources available,S1,Switch during capture; no unintended dropped/hidden audio or silent source change.
-VID-10,Recording,Cursor highlight and click animations,P4,PLANNED,All where input consent permits,S1,Explicit overlay and clicks visible; no keyboard input logged.
-VID-11,Recording,Live draw on screen while recording,P4,PLANNED,OS/backend-dependent,S1,Draw arrows/shapes/steps; verify rendered video frame and safe input passage.
+VID-01,Recording,Display screen recording,P4,PREVIEW_PARTIAL,All where OS permits,"S1,S2,T16","Select display, explicit start, fixed source and composed MP4 with visible indicator; backend/device playback acceptance pending."
+VID-02,Recording,Window/app/region video recording,P4,PREVIEW_PARTIAL,All with portal constraints,S2,Select window or display physical region; reject source/size/scale changes and unavailable backend; no fallback.
+VID-03,Recording,Start/stop/pause/resume,P4,PREVIEW_PARTIAL,All,S2,"Explicit authorized state machine, pause stops selected sources and frame/audio submissions, resume rechecks devices; actual duration/sync pending."
+VID-04,Recording,Microphone audio,P4,PREVIEW_PARTIAL,All with permission,"S1,T17","Select one authorized mono/stereo PCM audio input, bounded queue, peak meter and software mute; AAC MP4, real recording/sync acceptance pending."
+VID-05,Recording,System audio / loopback,P4,PREVIEW_PARTIAL,OS/backend-dependent,S1,"Select an explicitly OS-exposed loopback/monitor audio input if available; no native loopback discovery, virtual device installation or mixing. Unavailable means no system audio."
+VID-06,Recording,Webcam video input,P4,PREVIEW_PARTIAL,All with device,"S1,T18","Select permitted camera-only recording or inset, preview, revoke/disconnect stops rather than switching devices."
+VID-07,Recording,Picture-in-picture webcam,P4,PREVIEW_PARTIAL,All with device,S1,"Compose camera inset with adjustable 15–40% width, four corners, shape and preview; verify encoded placement on devices."
+VID-08,Recording,Webcam shape and background privacy,P4,PREVIEW_PARTIAL,All; hardware dependent,S1,"Rectangle/rounded/oval inset, optional full-camera low-resolution blur (not foreground segmentation, virtual background or secure redaction); verify preview."
+VID-09,Recording,Switch between webcam and screen,P4,PREVIEW_PARTIAL,All where sources available,S1,"Switch between preauthorized screen+camera, camera-only and screen-only composition; configured camera remains visibly active until pause/stop; audio source unchanged."
+VID-10,Recording,Cursor highlight and click animations,P4,PREVIEW_PARTIAL,All where input consent permits,S1,"Explicit pointer highlight for display/region frames, physical-coordinate mapping; no global click/keyboard hooks; click animation pending."
+VID-11,Recording,Live draw on screen while recording,P4,PREVIEW_PARTIAL,OS/backend-dependent,S1,"Draw arrow on frozen local preview while recording; subsequent composed frames include overlay, clear explicitly; no system-level on-screen input interception."
 VID-12,Recording,Video from images with narration,P4,PLANNED,All,S1,"Select stills, duration, microphone narration; encode ordered video."
 VID-13,Recording,Trim/remove sections,P4,PLANNED,All,"S1,S2",Trim beginning/end or selected middle; verify duration/audio sync.
 VID-14,Recording,Combine clips,P4,PLANNED,All,S1,Concatenate test clips with chosen output settings; no original loss.
 VID-15,Recording,Animated GIF export,P4,PLANNED,All,S1,"Select segment, frame rate and dimensions; verify GIF playback."
 VID-16,Recording,Capture still frame from video,P4,PLANNED,All,S1,Select timestamp and export image matching decoded frame.
 VID-17,Recording,Offline background noise reduction,P4,PLANNED,All,S1,Compare fixed speech/noise fixture before/after; retain original audio and review.
-VID-18,Recording,"Resolution, audio and frame-rate settings",P4,PLANNED,All; capability dependent,"S1,S2",Select supported settings; warn/drop back only with user approval.
-VID-19,Recording,Recording crash recovery and disk safety,P4,PLANNED,All,LOCAL,Induce storage error/abrupt exit on fixture; recover or explain partial media and cleanup.
+VID-18,Recording,"Resolution, audio and frame-rate settings",P4,PREVIEW_PARTIAL,All; capability dependent,"S1,S2,T16","Select 720p/1080p, 15/24/30 fps, quality and audio input; refuse unsupported H.264/AAC, bounded backpressure; actual playback settings verification pending."
+VID-19,Recording,Recording crash recovery and disk safety,P4,PREVIEW_PARTIAL,All,"LOCAL,T19","Explicit private pending MP4, instance lock, storage/size/time guards, save copy or discard, inspect incomplete media after restart; no container repair or crash guarantee."
 LIB-01,Library,Persistent local capture and recording catalog,P6,PREVIEW_PARTIAL,All,S1,Explicit flattened PNG snapshot save and local SQLite persistence; optional reviewed OCR text only after separate consent. Recording catalog and thumbnails pending.
 LIB-02,Library,Search title/date/app/source/metadata,P6,PREVIEW_PARTIAL,All,S1,"Case-insensitive local title, tags, UTC date search and explicitly enabled saved OCR text search; source app metadata pending."
 LIB-03,Library,OCR full-text search,P6,PREVIEW_PARTIAL,All,"S1,S3,T13","Opt-in save reviewed OCR text with snapshot; disabled by default in search, case-insensitive explicit inclusion, clear selected/all indexes including trash, schema-1 catalog migration. SQLite backups may retain data; clear is not secure erasure."

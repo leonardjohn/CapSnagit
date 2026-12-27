@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0-preview — local recording studio
+- Explicit selected display/window/region/camera, camera still with permission and review, MP4/H.264 720p/1080p and 15/24/30 fps.
+- Optional selected local PCM audio input/AAC, peak/mute, half-second backpressure queue; OS-exposed loopback only, no native loopback/mixing.
+- Webcam inset shape/corners/width and explicit composition switching, full-camera blur, pointer ring and preview-based arrow. Pause stops sources; recheck on resume.
+- Private pending media, instance lock, monitored storage/size/time limit, atomic new-path copy, discard and interrupted-file review. No MP4 repair.
+- Synthetic recording state, compositor, PCM, storage and custom-input encoding tests; actual hardware/permission, playback and A/V timing acceptance remain pending.
+
 ## 0.7.0-preview — multi-area capture and illustrated guides
 - Disjoint frozen-frame region composition retains exact selected pixels and zeros every unselected gap; preview, overlap rejection and explicit acceptance. Added delayed transient menu workflow.
 - Visible opt-in manual delayed and timed capture sessions, fixed display, interval/count/combined pixel limits, stop/discard, no automatic persistence or global input hooks.

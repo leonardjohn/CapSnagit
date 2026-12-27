@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           python -c 'import runpy, subprocess; files=runpy.run_path("scripts/package-source.py")["FILES"]; tracked=subprocess.check_output(["git","ls-files"],text=True).splitlines(); assert sorted(files)==sorted(tracked), "Source allowlist differs from tracked files"'
-          python scripts/package-source.py --output source-check/CapSnagit-0.7.0-preview-source.zip
+          python scripts/package-source.py --output source-check/CapSnagit-0.8.0-preview-source.zip
           (cd source-check && sha256sum *.zip > SHA256SUMS.txt)
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCAPSNAGIT_BUILD_RECORDING=ON ${{ matrix.cmake_flags }}
@@ -87,7 +87,7 @@ jobs:
         if: runner.os == 'Linux' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: CapSnagit-0.7.0-preview-source
+          name: CapSnagit-0.8.0-preview-source
           path: source-check/*
           if-no-files-found: error
           retention-days: 30
@@ -103,10 +103,13 @@ jobs:
           archs="$(lipo -archs stage/CapSnagit.app/Contents/MacOS/CapSnagit)"
           test "$archs" = "${TARGET#macos-}"
           macdeployqt stage/CapSnagit.app -verbose=1
+          plutil -lint stage/CapSnagit.app/Contents/Info.plist
+          test -n "$(/usr/libexec/PlistBuddy -c 'Print :NSCameraUsageDescription' stage/CapSnagit.app/Contents/Info.plist)"
+          test -n "$(/usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' stage/CapSnagit.app/Contents/Info.plist)"
           test -d stage/CapSnagit.app/Contents/Frameworks
           test -n "$(find stage/CapSnagit.app/Contents -name libqsqlite.dylib -print -quit)"
           cp LICENSE LICENSE-NOTICE.md docs/RELEASE-ACCEPTANCE.md stage/
-          ditto -c -k --sequesterRsrc --keepParent stage "dist/CapSnagit-0.7.0-preview-$TARGET.zip"
+          ditto -c -k --sequesterRsrc --keepParent stage "dist/CapSnagit-0.8.0-preview-$TARGET.zip"
           (cd dist && shasum -a 256 *.zip > SHA256SUMS.txt)
       - name: Package Windows portable app
         if: runner.os == 'Windows' && github.event_name != 'pull_request'
@@ -120,15 +123,15 @@ jobs:
           if (!(Test-Path stage/platforms/qwindows.dll)) { throw 'Missing Qt Windows platform plugin' }
           if (!(Test-Path stage/sqldrivers/qsqlite.dll)) { throw 'Missing Qt SQLite plugin' }
           Copy-Item LICENSE,LICENSE-NOTICE.md,docs/RELEASE-ACCEPTANCE.md stage/
-          Compress-Archive -Path stage/* -DestinationPath dist/CapSnagit-0.7.0-preview-windows-x64.zip
-          $file=Get-Item dist/CapSnagit-0.7.0-preview-windows-x64.zip
+          Compress-Archive -Path stage/* -DestinationPath dist/CapSnagit-0.8.0-preview-windows-x64.zip
+          $file=Get-Item dist/CapSnagit-0.8.0-preview-windows-x64.zip
           $hash=(Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $($file.Name)" | Set-Content -Encoding ascii dist/SHA256SUMS.txt
       - name: Upload private acceptance package
         if: runner.os != 'Linux' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: CapSnagit-0.7.0-preview-${{ matrix.target }}
+          name: CapSnagit-0.8.0-preview-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
           retention-days: 30

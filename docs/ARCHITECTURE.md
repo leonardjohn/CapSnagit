@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.7.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.8.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -30,6 +30,11 @@ flowchart TD
     A --> D[Document and undo engine]
     D --> R[Render and image processing]
     A --> V[Recording and media pipeline]
+    V --> VC[Selected display/window/camera]
+    V --> VA[Explicit PCM audio input]
+    VC --> VF[Bounded composed video frames]
+    VA --> VF
+    VF --> VP[(Private pending MP4)]
     A --> O[Offline OCR and image intelligence]
     A --> G[Guide/session composer]
     C --> G
@@ -83,7 +88,7 @@ C++ contracts to formalize in P1:
 Source enumeration, native permissions and object lifetimes live inside the adapter; no OS-specific handles in persisted documents. Image/video workers use bounded queues and cancellation; UI thread handles widgets only. The preview's synchronous import/export and transient QImage conversion are intentionally temporary for small documents.
 
 ## 6. State and data flow
-Capture session: Idle → Selecting/Permission → Countdown → Capturing → PreviewReady or Error/Cancelled → Idle. No second active capture. Recording: Idle → Preparing → Recording ↔ Paused → Finalizing → Ready/RecoverableError. No recording until indicator visible; cancellation closes device handles.
+Capture session: Idle → Selecting/Permission → Countdown → Capturing → PreviewReady or Error/Cancelled → Idle. No second active capture. Recording: Idle → Authorizing → Preparing → Recording ↔ Paused → Finalizing → Ready/Idle. No recording until indicator visible; cancellation closes device handles.
 
 Editing preview: Original pixels read-only → derived bitmap + typed ordered annotation objects → renderer composites → preview. State snapshots capture layer mutations and derived bitmap; bounded undo/redo restores them. Full reversible geometry command graph remains planned. Export creates a fresh flattened pixel buffer; secure PNG redaction pre-masks the base with visible solid covers, renders layers, reapplies covers last, refuses hidden privacy layers and other formats. The preview cannot infer uncovered sensitive regions or copies baked into the working image. PNG does not retain editable layers or source text metadata. Redacted originals are never represented as sanitized projects.
 
@@ -115,7 +120,9 @@ Native macOS bundle (.app then DMG, separate Intel and ARM or universal after te
 - Guide capture sessions explicitly start/stop with a visible controller (may appear in capture), fixed display/geometry/scale/frame size, no external input events, timer guard, bounded count/pixels and no automatic writes. Reviewer places marker after capture. Guide uses fresh opaque flattened pixels and explicit local save/export.
 - Exact row/column hashes, linear KMP matching and pixel comparison implement conservative down/right stitching from files and repeated physical regions. Full repeats and ambiguous overlaps fail closed. No simulated scrolling or background key logging.
 - Capture preset schema 1 stores up to 16 local named presets, unique F1–F11 shortcut bindings, capture mode, delay, fixed pixel rectangle and output prompt. Global shortcut registrations are session-opt-in, all-or-nothing on conflict, Windows RegisterHotKey, macOS Carbon RegisterEventHotKey and X11 XCB exact key grabs (no generic hooks). Each dispatch requires visible confirmation. Wayland and headless remain disabled.
-- Qt Multimedia screen capture/recorder implements experimental video-only MP4, start, pause, stop and explicit local save. It is not device-verified.
+- Qt Multimedia uses separate selected screen/window and camera capture sessions with latest-frame sinks; QVideoFrameInput composes bounded fixed-size RGB output (crop, camera inset, optional full-camera blur, pointer ring and arrow) to an MP4 H.264 encoder. Explicit camera-only is available where permitted without screen capture. Configured devices stay active while switching composition; pause stops all sources.
+- Optional selected QAudioSource PCM input → half-second queue, peak/mute → QAudioBufferInput/AAC. No automatic source fallback; encoder refusal is bounded, audio backlog stops, frame skips counted. No audio mixing, dedicated loopback adapter or guaranteed sync. Qt 6.8 FFmpeg backend required.
+- Private pending-recordings UUID MP4, single-session QLockFile, monitored free space and 1h/near-8GiB guard. Finalization retains valid-size pending files; explicit atomic new-path copy/discard, interrupted file review without repair. Real device/permission/sync/failure testing remains pending.
 - Tesseract CLI runs locally with a 30-second deadline, no auto model downloads; selected installed language codes, bounded TSV boxes/confidence, explicit review/copy/cover/text patch. Scratch removal checked and stdout capped; no recognized-text logging. Suggestions never auto-apply.
 - Native package pipeline performs CTest before deployment. macOS Intel and arm64 packages are separately built; Windows x64 is a portable ZIP. Linux stays compile/test only.
 

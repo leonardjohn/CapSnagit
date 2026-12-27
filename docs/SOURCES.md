@@ -27,3 +27,9 @@ Scope note: product/edition details change. Local substitutes and target feature
 
 ## Local guide rendering
 - T15: Qt QPdfWriter (Qt Gui, local paint-device PDF creation): https://doc.qt.io/qt-6/qpdfwriter.html
+
+## Local recording studio (Qt 6.8 reference)
+- T16: Qt custom video frame input and FFmpeg backend requirement: https://doc.qt.io/qt-6.8/qvideoframeinput.html
+- T17: Qt custom audio buffer input and audio source: https://doc.qt.io/qt-6.8/qaudiobufferinput.html ; https://doc.qt.io/qt-6.8/qaudiosource.html
+- T18: Qt explicit device permission requests and Apple usage declarations: https://doc.qt.io/qt-6.8/permissions.html
+- T19: Qt QSaveFile local atomic file commit: https://doc.qt.io/qt-6/qsavefile.html

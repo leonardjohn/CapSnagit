@@ -102,11 +102,20 @@ MainWindow::MainWindow() {
     openLibrary_=file->addAction(tr("Browse local library…"),this,&MainWindow::openLibrary);
 #ifdef CAPSNAGIT_RECORDING
     auto* record=menuBar()->addMenu(tr("Recording"));
-    auto* recordDisplay=record->addAction(tr("Record display (experimental)…"),this,[this]{
-        if(document_.workspace().busy()||availability_!=CaptureAvailability::Experimental)return;
-        RecordingDialog dialog(this); dialog.exec();
+    record->addAction(tr("Local recording studio (experimental)…"),this,[this]{
+        if(document_.workspace().busy()||ocrBusy_)return;
+        RecordingDialog dialog(this,availability_); dialog.exec();
     });
-    recordDisplay->setEnabled(availability_==CaptureAvailability::Experimental);
+    record->addAction(tr("Camera still…"),this,[this]{
+        if(document_.workspace().busy()||ocrBusy_||!approveReplaceDocument())return;
+        if(!document_.workspace().beginCapture())return;
+        updateWorkspace(tr("Select camera…"));
+        QString reason;const auto image=captureCameraStill(this,reason);
+        const bool ok=!image.isNull()&&document_.setImage(image,reason);
+        document_.workspace().endCapture();
+        if(ok){scrollAnchorValid_=false;projectWorkspace_=false;unsaved_=true;updateWorkspace(tr("Camera still — review before sharing"));}
+        else{updateWorkspace(reason.isEmpty()?tr("Camera cancelled"):tr("Camera capture failed"));if(!reason.isEmpty())error(reason);}
+    });
 #endif
     auto* captureMenu=menuBar()->addMenu(tr("Capture"));
     displayAction_=captureMenu->addAction(tr("Selected display…"),this,&MainWindow::captureDisplay);
@@ -159,7 +168,7 @@ MainWindow::MainWindow() {
     append_=edit->addAction(tr("Append overlapping file down…"),this,[this]{appendFrame(StitchAxis::Vertical);});
     appendRight_=edit->addAction(tr("Append overlapping file right…"),this,[this]{appendFrame(StitchAxis::Horizontal);});
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.7.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.8.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
