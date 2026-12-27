@@ -1,4 +1,5 @@
 #include "desktop/annotation.hpp"
+#include "desktop/image_storage.hpp"
 #include "desktop/editor_tools.hpp"
 #include "core/workspace.hpp"
 #include <QRect>
@@ -74,7 +75,7 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
 }
 QImage renderAnnotations(const QImage& base,const std::vector<Annotation>& layers,QString& error){
     error.clear();
-    if(base.isNull()||!acceptableDimensions(base.width(),base.height())||layers.size()>maxAnnotations){
+    if(!validRasterStorage(base)||layers.size()>maxAnnotations){
         error=QStringLiteral("Invalid base image or too many layers (maximum 100).");return {};
     }
     qsizetype assetBytes=0;
@@ -92,7 +93,7 @@ QImage renderAnnotations(const QImage& base,const std::vector<Annotation>& layer
 }
 QImage renderSecureRedaction(const QImage& base,const std::vector<Annotation>& layers,QString& error){
     error.clear();
-    if(base.isNull()||!acceptableDimensions(base.width(),base.height())||layers.size()>maxAnnotations){
+    if(!validRasterStorage(base)||layers.size()>maxAnnotations){
         error=QStringLiteral("No valid document to redact.");return {};
     }
     bool hasCover=false;

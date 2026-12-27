@@ -11,8 +11,8 @@ No capability is certified for production in this preview.
 |---|---:|---|
 | CORE_VERIFIED | 1 | Portable core checks passed; not full live acceptance. |
 | STARTER_UNVERIFIED | 3 | Starter implementation exists; full Qt/device verification pending. |
-| PREVIEW_PARTIAL | 82 | Partial implementation exists; feature acceptance and native verification pending. |
-| PLANNED | 2 | Target functionality, not implemented. |
+| PREVIEW_PARTIAL | 83 | Partial implementation exists; feature acceptance and native verification pending. |
+| PLANNED | 1 | Target functionality, not implemented. |
 | LOCAL_SUBSTITUTE | 4 | Offline equivalent or standard-format adaptation, not literal proprietary/cloud parity. |
 | EXCLUDED | 3 | Intentionally excluded given local-only or independent-product scope. |
 
@@ -147,5 +147,5 @@ No capability is certified for production in this preview.
 | SYS-03 | Accessibility and UI scaling | P7 | PREVIEW_PARTIAL | All | LOCAL | Focusable canvas and contrast crosshair; exact clamped pixel arrows and Shift step, Home/End, explicit keyboard anchor/commit, bounded strokes, cancellation, viewport tracking and accessible position description. Full keyboard workflow, screen reader, scaling and contrast manual acceptance pending. |
 | SYS-04 | Global preferences and configurable storage | P6 | PREVIEW_PARTIAL | All | LOCAL | Local atomic preset settings with bounded validated schema and explicit opt-in global shortcuts. Broader preferences, storage configuration and language settings pending. |
 | SYS-05 | Signed native packages and updates | P7 | PREVIEW_PARTIAL | All | LOCAL | CI candidate builds deploy public preview native ZIPs; signing, installers, offline updates and real devices remain planned. |
-| SYS-06 | Performance and resource safeguards | P7 | PLANNED | All | LOCAL | Measure requirements NFR-03 to NFR-07 on declared reference systems. |
+| SYS-06 | Performance and resource safeguards | P7 | PREVIEW_PARTIAL | All | LOCAL | Actual raster storage and combined project/display caps; portable overflow checks; 100 synthetic 1080p and 30 synthetic 4K replacements, 100-object 4K render and bounded history benchmark. Record native CI timings; live capture, pointer-to-paint, process RSS, 30-minute recording and storage/recovery targets remain unverified. |
 | SYS-07 | Local data integrity and secure redaction audit | P7 | PLANNED | All | LOCAL | Run security suite incl path traversal, metadata, permissions, safe exports and recovery. |

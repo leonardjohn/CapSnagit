@@ -1,4 +1,5 @@
 #include "desktop/capture_support.hpp"
+#include "desktop/image_storage.hpp"
 #include "core/workspace.hpp"
 #include <QPainter>
 #include <algorithm>
@@ -9,7 +10,7 @@
 namespace capsnag {
 QImage cropExactRegion(const QImage& image,const QRect& region,QString& error) {
     error.clear();
-    if(image.isNull() || !region.isValid() || !image.rect().contains(region) ||
+    if(!validRasterStorage(image) || !region.isValid() || !image.rect().contains(region) ||
        !acceptableDimensions(region.width(),region.height())) {
         error=QStringLiteral("Requested region is outside the captured image."); return {};
     }
@@ -22,10 +23,10 @@ QImage composeLogicalDisplays(const std::vector<DisplayFrame>& frames,QString& e
     error.clear();
     if(frames.empty()||frames.size()>16) {error=QStringLiteral("Unsupported display count.");return {};}
     qint64 left=std::numeric_limits<qint64>::max(),top=left,right=std::numeric_limits<qint64>::min(),bottom=right;
-    quint64 total=0;
+    quint64 total=0, storage=0;
     for(std::size_t i=0;i<frames.size();++i){
         const auto& f=frames[i];
-        if(f.pixels.isNull()||!acceptableDimensions(f.pixels.width(),f.pixels.height())||
+        if(!validRasterStorage(f.pixels)||
            !acceptableDimensions(f.logicalGeometry.width(),f.logicalGeometry.height())){
             error=QStringLiteral("A display could not be captured.");return {};
         }
@@ -39,7 +40,8 @@ QImage composeLogicalDisplays(const std::vector<DisplayFrame>& frames,QString& e
         }
         left=std::min(left,x);top=std::min(top,y);right=std::max(right,x+f.logicalGeometry.width());bottom=std::max(bottom,y+f.logicalGeometry.height());
         total+=quint64(f.pixels.width())*quint64(f.pixels.height());
-        if(total>maxImagePixels){error=QStringLiteral("Combined source frames exceed the memory limit.");return {};}
+        storage+=std::uint64_t(f.pixels.sizeInBytes());
+        if(total>maxImagePixels||storage>maxRasterBytes){error=QStringLiteral("Combined source frames exceed the pixel or raster-storage limit.");return {};}
     }
     if(!acceptableDimensions(int(right-left),int(bottom-top))){
         error=QStringLiteral("Combined display geometry exceeds image limits.");return {};
@@ -58,7 +60,7 @@ QImage composeLogicalDisplays(const std::vector<DisplayFrame>& frames,QString& e
 }
 QImage composeSelectedRegions(const QImage& source,const std::vector<QRect>& regions,QString& error){
     error.clear();
-    if(source.isNull()||!acceptableDimensions(source.width(),source.height())||regions.size()<2||regions.size()>16){
+    if(!validRasterStorage(source)||regions.size()<2||regions.size()>16){
         error=QStringLiteral("Select 2–16 disjoint regions on one frozen display.");return {};
     }
     QRect bounds;

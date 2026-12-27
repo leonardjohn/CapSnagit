@@ -21,6 +21,14 @@ int main() {
     check(!acceptableDimensions(100, 0), "zero height");
     check(!acceptableDimensions(32769, 1), "side boundary");
     check(!acceptableDimensions(std::numeric_limits<int>::max(), std::numeric_limits<int>::max()), "overflow guard");
+    check(acceptableRasterStorage(8192,8192,32,32768,maxRasterBytes),"32-bit raster storage boundary");
+    check(!acceptableRasterStorage(8192,8192,64,65536,2*maxRasterBytes),"high-depth raster refused");
+    check(acceptableRasterStorage(17,3,1,4,12),"padded monochrome rows");
+    check(!acceptableRasterStorage(17,3,1,2,6),"undersized row refused");
+    check(!acceptableRasterStorage(1,1,0,4,4),"invalid depth refused");
+    check(!acceptableRasterStorage(1,1,129,32,32),"unsupported depth refused");
+    check(!acceptableRasterStorage(1,2,32,std::numeric_limits<std::uint64_t>::max(),0),"stride overflow refused");
+    check(!acceptableRasterStorage(12,10,32,48,479),"inconsistent byte count refused");
     check(primaryCaptureAvailability("cocoa", "") == CaptureAvailability::Experimental, "macOS adapter");
     check(primaryCaptureAvailability("windows", "") == CaptureAvailability::Experimental, "Windows adapter");
     check(primaryCaptureAvailability("xcb", "x11") == CaptureAvailability::Experimental, "X11 adapter");

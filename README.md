@@ -1,5 +1,5 @@
 # CapSnagit
-**Offline-first cross-platform screen capture project** · Acceptance development preview · v0.18.0-preview
+**Offline-first cross-platform screen capture project** · Acceptance development preview · v0.19.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
@@ -148,3 +148,7 @@ Open **File → Offline captions and chapters**. Import an existing local SRT (n
 ### Keyboard-accessible canvas editing
 
 Tab to the canvas. Use arrows to position the contrasting crosshair one image pixel at a time (Shift + arrows moves ten); Home/End jump to opposite corners. Enter or Space anchors a gesture; move to the end and press Enter/Space again to apply the current tool. For click tools, press twice without moving. Pen and marker collect the visited pixel points up to their existing limit. Escape cancels an in-progress gesture; leaving the canvas, changing the image, zoom or tool cancels it as well. The main viewport pans to the keyboard position, and the region picker also accepts numeric coordinates. Selection actions reuse the same explicit review/validation as pointer editing. Live OS accessibility tree, screen-reader, focus-order, contrast and high-DPI checks remain pending.
+
+### Image storage safeguards and resource checks
+
+The editor accepts images within 64 Mi pixels, 32,768 pixels per side and 256 MiB of actual decoded row storage. This includes higher bit depths and row padding; too-large images or combined project/display buffers are refused rather than silently converted by the guard. Undo and redo retain estimated history payloads within 20 states and 96 MiB each; old entries can be evicted. The resource test measures synthetic 1080p/4K replacements, a 4K 100-object render and bounded history. CI timings are observations of synthetic operations on hosted machines, not real-display performance certification, process memory limits or recording synchronization guarantees.

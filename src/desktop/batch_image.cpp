@@ -1,4 +1,5 @@
 #include "desktop/batch_image.hpp"
+#include "desktop/image_storage.hpp"
 #include "desktop/edit_operations.hpp"
 #include "core/workspace.hpp"
 #include <QDir>
@@ -75,7 +76,7 @@ bool prepareBatch(const QStringList& inputs,const QString& directory,const Batch
 }
 QImage transformBatchImage(const QImage& source,const BatchOptions& options,QString& error){
     if(!validOptions(options,error))return {};
-    if(source.isNull()||!acceptableDimensions(source.width(),source.height())){error=QStringLiteral("Image exceeds pixel limits.");return {};}
+    if(!validRasterStorage(source)){error=QStringLiteral("Image exceeds pixel or raster-storage limits.");return {};}
     auto pixels=source.convertToFormat(QImage::Format_ARGB32);if(pixels.isNull()){error=QStringLiteral("Could not allocate image.");return {};}
     pixels.setDevicePixelRatio(1);
     if(options.rotation){
@@ -110,7 +111,7 @@ bool runBatchItem(const BatchItem& item,const BatchOptions& options,QString& err
        !acceptableDimensions(size.width(),size.height())||(reader.supportsAnimation()&&reader.imageCount()!=1)){
         error=QStringLiteral("Unsupported or oversized still image; animated inputs are not converted.");return false;
     }
-    const auto source=reader.read();if(source.isNull()||!acceptableDimensions(source.width(),source.height())){error=QStringLiteral("Could not decode still image.");return false;}
+    const auto source=reader.read();if(!validRasterStorage(source)){error=QStringLiteral("Could not decode still image.");return false;}
     auto transformed=transformBatchImage(source,options,error);if(transformed.isNull())return false;
     const auto dest=QFileInfo(item.destination);
     QTemporaryDir stage(QDir(dest.absolutePath()).filePath(".capsnag-batch-XXXXXX"));

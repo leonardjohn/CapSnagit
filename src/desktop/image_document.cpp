@@ -1,5 +1,6 @@
 #include "desktop/image_document.hpp"
 #include "desktop/project_file.hpp"
+#include "desktop/image_storage.hpp"
 #include <algorithm>
 #include <set>
 #include <QFileInfo>
@@ -38,11 +39,13 @@ bool writeFlattenedImage(const QImage& image,const QString& path,const QByteArra
 }
 bool ImageDocument::setImage(QImage image, QString& error) {
     error.clear();
-    if (image.isNull() || !workspace_.acceptImage(image.width(), image.height())) {
-        error = QStringLiteral("Image is empty or exceeds the current pixel limit.");
+    if (!validRasterStorage(image)) {
+        error = QStringLiteral("Image is empty or exceeds the pixel or 256 MiB raster-storage limit.");
         return false;
     }
-    image.setDevicePixelRatio(1.0);
+    if(image.devicePixelRatio()!=1.0)image.setDevicePixelRatio(1.0);
+    if(!validRasterStorage(image)){error=QStringLiteral("Could not prepare the image.");return false;}
+    workspace_.acceptImage(image.width(),image.height());
     image_ = std::move(image);
     original_ = image_;
     state_={image_,{}};
@@ -71,20 +74,23 @@ bool ImageDocument::load(const QString& path, QString& error) {
     }
     return setImage(decoded, error);
 }
+HistoryUsage ImageDocument::historyUsage(const std::vector<State>& stack){
+    HistoryUsage usage{stack.size(),0};
+    std::set<qint64> images;
+    for(const auto& item:stack){
+        if(images.insert(item.base.cacheKey()).second)usage.estimatedBytes+=std::uint64_t(item.base.sizeInBytes());
+        usage.estimatedBytes+=std::uint64_t(item.layers.size())*sizeof(Annotation);
+        for(const auto& layer:item.layers)
+            usage.estimatedBytes+=2*std::uint64_t(layer.text.size())+
+                std::uint64_t(layer.points.size())*sizeof(QPoint)+std::uint64_t(layer.asset.size());
+    }
+    return usage;
+}
 void ImageDocument::remember(std::vector<State>& stack,const State& state) {
-    constexpr qint64 limit=96LL*1024*1024;
-    if(state.base.isNull()||state.base.sizeInBytes()>limit){stack.clear();return;}
+    if(!validRasterStorage(state.base)||std::uint64_t(state.base.sizeInBytes())>maxHistoryBytes){stack.clear();return;}
     stack.push_back(state);
-    auto bytes=[&]{
-        qint64 total=0;std::set<qint64> images;
-        for(const auto& item:stack){
-            if(images.insert(item.base.cacheKey()).second)total+=item.base.sizeInBytes();
-            total+=qint64(item.layers.size())*sizeof(Annotation);
-            for(const auto& layer:item.layers)total+=2*qint64(layer.text.size())+qint64(layer.points.size())*sizeof(QPoint)+layer.asset.size();
-        }
-        return total;
-    };
-    while(!stack.empty()&&(stack.size()>20||bytes()>limit))stack.erase(stack.begin());
+    while(!stack.empty()&&(stack.size()>maxHistoryStates||historyUsage(stack).estimatedBytes>maxHistoryBytes))
+        stack.erase(stack.begin());
 }
 bool ImageDocument::indexValid(int index,std::size_t count){return index>=0&&std::size_t(index)<count;}
 bool ImageDocument::commit(State state,QString& error){
@@ -96,10 +102,10 @@ bool ImageDocument::commit(State state,QString& error){
 }
 bool ImageDocument::apply(QImage image, QString& error) {
     error.clear();
-    if(image_.isNull()||image.isNull()||!acceptableDimensions(image.width(),image.height())){
-        error=QStringLiteral("Edit produced invalid or excessive dimensions.");return false;
+    if(image_.isNull()||!validRasterStorage(image)){
+        error=QStringLiteral("Edit produced invalid dimensions or excessive raster storage.");return false;
     }
-    image.setDevicePixelRatio(1);
+    if(image.devicePixelRatio()!=1)image.setDevicePixelRatio(1);
     return commit(State{std::move(image),{}},error);
 }
 bool ImageDocument::addAnnotation(Annotation a,QString& error){

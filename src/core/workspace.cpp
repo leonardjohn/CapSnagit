@@ -5,6 +5,13 @@ bool acceptableDimensions(int width, int height) noexcept {
            height <= maxImageSide &&
            static_cast<std::uint64_t>(width) * static_cast<std::uint64_t>(height) <= maxImagePixels;
 }
+bool acceptableRasterStorage(int width,int height,int depthBits,std::uint64_t rowBytes,
+                             std::uint64_t storageBytes) noexcept {
+    if(!acceptableDimensions(width,height)||depthBits<1||depthBits>128)return false;
+    const auto minimumRow=(std::uint64_t(width)*std::uint64_t(depthBits)+7)/8;
+    return rowBytes>=minimumRow&&rowBytes<=maxRasterBytes/std::uint64_t(height)&&
+           storageBytes==rowBytes*std::uint64_t(height);
+}
 CaptureAvailability primaryCaptureAvailability(std::string_view platform, std::string_view session) noexcept {
     if (session == "wayland" || platform.substr(0, 7) == "wayland")
         return CaptureAvailability::PortalRequired;

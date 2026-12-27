@@ -38,7 +38,7 @@
 6. On Wayland capture button disabled with explanation; local import/copy/export remains usable.
 7. Close app; no image project automatically persisted by CapSnagit (explicit flattened library saves persist). Any system clipboard content remains subject to OS behavior.
 
-Additional live tests are listed in RELEASE-ACCEPTANCE.md (cases 10–76).
+Additional live tests are listed in RELEASE-ACCEPTANCE.md (cases 10–78).
 
 A test is PASS only when observed. Record OS, architecture, SDK/tool versions, command, fixture, result and exact revision. Report SKIP/NOT RUN separately. CI matrix builds are not live acceptance. Never capture private customer or credential data in test evidence.
 
@@ -64,3 +64,6 @@ Bounded SRT parsing and roundtrip, CRLF UTF-8, overlap/time/index bounds, invali
 
 ### Keyboard canvas access (v0.18)
 Offscreen Qt Widgets keyboard event tests: exact image-pixel anchors, clamped bounds, Shift step, zoom independence, keypad Enter, repeat protection, default dialog button not activated, cancel, focus loss, new image, tool/zoom reset, bounded path storage, modified shortcuts, empty/read-only image. Main viewport scrolling, focus rings and spoken feedback across native platforms/DPI and normal mouse interaction require live acceptance.
+
+### Resource safeguards (v0.19)
+Portable arithmetic: 32-bit 256 MiB exact boundary, high-depth rejection, packed/padded rows, invalid depth, overflow and inconsistent byte counts. Native offscreen resource suite allocates 100 1080p and 30 alternating 4K portrait/landscape images, verifies exact pixels and no retained history after replacement, rejects invalid source/edit without changing the document, preserves a valid RGBA64 original, atomically renders 100 shapes to 4K, rejects a 101st layer, checks undo/redo, distinct raster byte-cap eviction, 20-state cap and new-image reset. Test has a 90-second harness timeout; four observed elapsed totals are printed in the CI log, without latency acceptance thresholds. Real display and mixed-DPI capture, pointer-to-paint and process RSS, actual 30-minute recording drops/sync, disk exhaustion and recovery remain device tests.

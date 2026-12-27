@@ -1,4 +1,4 @@
-# CapSnagit v0.18.0-preview — development validation
+# CapSnagit v0.19.0-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -105,3 +105,11 @@ Exact commit 3d142a7aecedd84a67fe423691a63b02985a81040ec1e7aa5992b0b488a3a5e7, t
 - New keyboard-only image-pixel cursor, bounded pen/marker paths and explicit selection callback, Escape and focus/tool/image/zoom reset. Actual event-driven offscreen test target across four runners.
 - Local Qt/CMake unavailable. Portable core (28 checks including 5,000 differential cases), media planner and 95-ID matrix PASS; source validation required before push; native compilation/tests and packages pending CI.
 - Live keyboard focus order, screen reader, contrast, mixed-DPI display, region/dialog and all per-tool workflows remain unverified. Source/preview artifacts are public; no production licensing/signing or full-history audit claim.
+
+## Verified v0.18.0-preview baseline
+Exact commit 17b0cc715570640366b4ea7fd1d549728e24ae26ca595d40abd56f14e175e538, tree 1d1c9738124ea768543e726d6040ced7ccc3b03978a68e7c7def4e41f9624ded, [run 52130340308](https://github.com/leonardjohn/CapSnagit/actions/runs/52130340308) attempt 2 SUCCESS. First Intel job cancelled before steps and log unavailable; retried only failed jobs once; all four succeeded without another retry or billing change. Windows 21 pass/1 skip, Linux 19 pass/2 skips, macOS Intel/ARM each 20 pass/1 skip; total 80 passed, 5 explicit skips (two Linux H.264 encoding suites and three native optional external media CLI integrations). Keyboard suite passed all four. Artifacts Intel 17986362950, ARM 17985245243, Windows 17985160079, source 17985020369; exact 119-file source SHA-256 c847e865ff5e013a2a62420a71ccc077f3350539f97574acb074fc7694803c36 matches local and Linux job. Real keyboard/screen reader, mixed DPI, device and end-to-end acceptance pending.
+
+## v0.19.0-preview candidate
+- Local portable checks: 36 checks (including 5,000 differential overlap cases), media planner and matrix validation PASS. Qt/CMake not installed in local workspace; native resource suite and native packaging pending CI.
+- Bounds actual raster bytes with depth, stride and byte-count checks, 256 MiB max individual and combined original/base or display inputs. History usage estimates and count/byte trimming; no process-RSS claim. Existing decoder allocation caps still apply, temporary allocations can exceed accepted-buffer limits.
+- Native suite allocates actual synthetic image buffers, runs 100 1080p and 30 4K replacements, 100 shape objects on 4K, count/byte-limited history and invalid input/state preservation. CI logs four elapsed observations. No throughput or latency hardware certification, capture permissions, actual long-recording, disk-full or RSS measurement.

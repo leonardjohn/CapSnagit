@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.18.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.19.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; public source repository (owner changed visibility on 2026-12-27 for standard CI); local-only processing and private application data.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -68,7 +68,7 @@ These are engineering goals, not measured results. Establish reference system sp
 | NFR-03 | Test 100 repeated 1080p captures and 30 mixed-DPI 4K captures; no crash or retained buffers without reason. Target under 1s from completion of source selection/permissions to 1080p preview, excluding timer/portal interaction. |
 | NFR-04 | Target fluid preview and annotation on a 3840×2160 image with 100 objects; 95th percentile pointer-to-paint latency ≤50 ms on reference hardware. |
 | NFR-05 | Target 1080p30 local recording with <1% dropped frames and A/V drift ≤100 ms over 30 minutes on validated hardware. 4K/60fps is stretch, explicitly hardware-dependent. |
-| NFR-06 | Detect invalid files, path traversal, malicious archives, overlarge dimensions, disk exhaustion and interrupted writes; preserve last valid state. Phase 0 limit 64 Mi pixels and 32,768 px per side, compressed input ≤256 MiB. |
+| NFR-06 | Detect invalid files, path traversal, malicious archives, overlarge dimensions, disk exhaustion and interrupted writes; preserve last valid state. Phase 0 limit 64 Mi pixels and 32,768 px per side, compressed input ≤256 MiB. v0.19 adds actual 256 MiB raster storage limits at image document, project, batch and capture-composition boundaries. |
 | NFR-07 | Atomic commit/recovery of saved project or metadata; no destructive replace without confirmation. Export must never modify original media. |
 | NFR-08 | Keyboard navigation, visible focus, accessible control names, contrast, scalable UI, reduced-motion preference and screen-reader smoke tests on platform. |
 | NFR-09 | App-managed data and logs minimize sensitive metadata; protect library permissions as supported; no logs of image content/OCR/token text. Encryption at rest is future user-approved feature, not assumed. |
@@ -107,3 +107,5 @@ The v0.15 still-display pointer feature is an explicit opt-in, per-session origi
 v0.16 adds an explicit Windows accessible-object geometry lookup with timeout, visible pixel-only capture and review; password/offscreen, invalid or spanning displays and changing bounds are refused. Other platforms offer manual frozen-region object selection, with native accessibility selection and protected-surface/occlusion behavior not certified.
 
 v0.17 provides optional offline speech-to-caption integration via separately installed trusted FFmpeg/FFprobe/whisper-cli and selected local model, plus local SRT import and reviewed SRT/WebVTT exports. Chapter suggestions are extractive interval-based cue excerpts, editable and exported as plaintext; real model accuracy, performance and synchronization remain acceptance requirements.
+
+v0.19 synthetic resource regression uses actual allocated 1080p/4K image buffers, a 4K document with 100 original editable shape layers, count/byte-limited history and atomic rejection checks. It records elapsed milliseconds without imposing hardware latency thresholds on CI. Storage includes high-bit-depth and padded rows; individual rasters and combined original/base project or display inputs are capped at 256 MiB. These limits apply to accepted pixel buffers, not process RSS, transient codec allocations, annotations' heap capacity, or total app memory. Live 100-display-capture/30-mixed-DPI-4K workflow, 95th percentile interaction/presentation latency, real recording performance and disk/recovery tests remain mandatory.

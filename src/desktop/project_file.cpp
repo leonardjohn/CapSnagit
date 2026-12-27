@@ -1,4 +1,5 @@
 #include "desktop/project_file.hpp"
+#include "desktop/image_storage.hpp"
 #include "desktop/editor_tools.hpp"
 #include "core/workspace.hpp"
 #include <QBuffer>
@@ -35,6 +36,13 @@ bool validImages(QSize original,QSize base,bool shared,QString& error){
     if(!acceptableDimensions(original.width(),original.height())||!acceptableDimensions(base.width(),base.height())||
        pixels(original)+(shared?0:pixels(base))>maxImagePixels){
         error=QStringLiteral("Original and working image exceed the combined project pixel limit.");return false;
+    }
+    return true;
+}
+bool validProjectStorage(const QImage& original,const QImage& base,bool shared,QString& error){
+    if(!validRasterStorage(original)||!validRasterStorage(base)||
+        std::uint64_t(original.sizeInBytes())+(shared?0:std::uint64_t(base.sizeInBytes()))>maxRasterBytes){
+        error=QStringLiteral("Original and working image exceed the combined 256 MiB decoded storage limit.");return false;
     }
     return true;
 }
@@ -104,7 +112,7 @@ bool writeProjectFile(const QString& path,const ProjectData& p,bool replace,QStr
     if(!validPath(path,true,replace,error))return false;
     if(p.original.isNull()||p.base.isNull()||p.layers.size()>maxAnnotations){error=QStringLiteral("Invalid or empty project.");return false;}
     const bool shared=p.original.cacheKey()==p.base.cacheKey();
-    if(!validImages(p.original.size(),p.base.size(),shared,error))return false;
+    if(!validImages(p.original.size(),p.base.size(),shared,error)||!validProjectStorage(p.original,p.base,shared,error))return false;
     const int schema=std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return a.tool==EditTool::Stamp;})?3:std::all_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return usesLegacyAnnotationSchema(a.tool);})?1:2;
     QJsonArray layers;qsizetype assetBytes=0;for(const auto& a:p.layers){
         if(!validAnnotation(a,p.base.size(),error))return false;
@@ -176,6 +184,7 @@ bool readProjectFile(const QString& path,ProjectData& project,QString& error){
     if(candidate.original.isNull()||candidate.base.isNull()||candidate.original.size()!=originalSize||candidate.base.size()!=baseSize){
         error=QStringLiteral("Invalid project image data.");return false;
     }
+    if(!validProjectStorage(candidate.original,candidate.base,shared,error))return false;
     candidate.original.setDevicePixelRatio(1);
     if(shared)candidate.base=candidate.original;else candidate.base.setDevicePixelRatio(1);
     project=std::move(candidate);return true;

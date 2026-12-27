@@ -5,6 +5,12 @@
 #include <QString>
 #include <vector>
 namespace capsnag {
+constexpr std::size_t maxHistoryStates=20;
+constexpr std::uint64_t maxHistoryBytes=96ULL*1024*1024;
+struct HistoryUsage {
+    std::size_t states=0;
+    std::uint64_t estimatedBytes=0;
+};
 class ImageDocument {
 public:
     bool load(const QString& path, QString& error);
@@ -25,6 +31,8 @@ public:
     bool undo();
     bool redo();
     bool restoreOriginal(QString& error);
+    HistoryUsage undoUsage() const {return historyUsage(undo_);}
+    HistoryUsage redoUsage() const {return historyUsage(redo_);}
     bool canUndo() const noexcept { return !undo_.empty(); }
     bool canRedo() const noexcept { return !redo_.empty(); }
     bool exportPng(const QString& path, bool allowReplace, QString& error) const;
@@ -37,6 +45,7 @@ public:
     const Workspace& workspace() const noexcept { return workspace_; }
 private:
     struct State{QImage base;std::vector<Annotation> layers;};
+    static HistoryUsage historyUsage(const std::vector<State>& stack);
     static void remember(std::vector<State>& stack,const State& state);
     static bool indexValid(int index,std::size_t count);
     bool commit(State state,QString& error);

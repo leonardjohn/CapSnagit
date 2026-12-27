@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0-preview — raster resource safeguards and synthetic benchmark
+
+- Added overflow-safe actual decoded raster storage validation at key document, project, capture/composition, annotation and batch boundaries, plus combined project/display limits. Valid high-depth originals stay in their existing format.
+- Exposed local history count/byte estimates and retained existing count/byte eviction. Added synthetic 1080p and 4K replacements, 100-layer render and bounded undo/redo tests, with CI elapsed observations.
+- Live capture, UI latency, RSS, long recording and disk/recovery acceptance remain unverified.
+
 ## 0.18.0-preview — keyboard-accessible canvas
 
 - Exact pixel cursor with keyboard focus, crosshair, arrows/Shift and Home/End, explicit anchor and commit, bounded strokes, cancellation, and keyboard-position viewport scrolling.

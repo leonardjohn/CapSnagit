@@ -1,4 +1,4 @@
-# CapSnagit v0.18.0-preview — local acceptance guide
+# CapSnagit v0.19.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -134,3 +134,7 @@ Full native capture adapters for window/region and Wayland, advanced editable tr
 74. Open a synthetic image and use Tab/Shift+Tab to focus and leave the canvas. Verify focus contrast on bright and dark backgrounds; arrow moves 1 physical image pixel and Shift moves 10 at fit, 25%, 100%, 200% and mixed display DPI. Home/End clamp to corners; viewport pans when zoomed.
 75. With each annotation family, use Enter/Space to anchor and finish; click actions use two presses without movement. Test crop/row cut, arrow, click step, pen/marker, layer select and move, and privacy review prompts. Escape before commit, Tab away, tool/image/zoom change and hold-down Enter must not submit unintended edits. Verify mouse path still works. Confirm region picker uses the same exact pixel coordinates, and Enter on canvas does not accept the dialog prematurely.
 76. Use VoiceOver, Narrator and a Linux screen reader with platform keyboard navigation enabled. Check announced canvas coordinates, anchored state, focus order, disabled/read-only controls and visible contrast at different DPI/theme settings. No certification is implied by the synthetic event suite.
+
+### Resource safeguards (v0.19)
+77. Run the resource suite locally with the declared OS/hardware/toolchain. Review four elapsed synthetic observations, 256 MiB raster cap (including padded/high-depth pixels), 100-object cap and bounded undo/redo. Confirm invalid image or edit preserves prior state; verify older undo entries expire without modifying the current document.
+78. Use nonsensitive actual displays for 100 repeated 1080p and 30 mixed-DPI 4K captures. Measure end-to-end selection-to-preview latency and OS-observed peak/retained memory; check focus, scrolling and p95 pointer-to-paint with 100 objects. Separately test 1080p30 recording for 30 minutes, dropped frames, actual A/V drift and storage/recovery failures. Record hardware specs and compare with NFR-03–07. Synthetic CI timing is not this acceptance.

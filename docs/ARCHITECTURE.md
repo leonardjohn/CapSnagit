@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.18.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.19.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -170,3 +170,7 @@ The local media adapter probes explicitly selected audio/video, refuses no/multi
 ### Keyboard canvas gestures (v0.18)
 
 Canvas focus maintains a clamped image-pixel cursor independent from widget zoom and avoids converting keyboard gestures through screen coordinates. The keyboard and pointer paths share the existing selection/stroke callbacks and downstream validation. An uncommitted anchor or bounded stroke remains transient, and Escape, focus loss or image/tool/zoom changes discard it; key autorepeat cannot submit additional edits. The main scroll area tracks keyboard movement. The focused canvas draws a black/white outline/crosshair with an accessible description of coordinates and anchor state. Actual screen-reader announcements, interaction with OS focus/accessibility settings and high-DPI viewport behavior require live review.
+
+### Bounded raster storage and synthetic resource regression (v0.19)
+
+The shared portable predicate checks dimensions, pixel count, bit depth, minimum row stride and actual row-by-height bytes without overflowing; 256 MiB is the maximum accepted individual raster. QImage ingress, layer compositing/redaction, batch decode, capture crop/composition and project read/write validate actual decoded storage, including high-bit-depth and padded rows. Combined distinct project original/base and multi-display input storage also has a 256 MiB limit. These are accepted-buffer limits, not a guaranteed peak-memory bound: native decoder allocations, temporary conversions, separately retained originals, output buffers, metadata and OS resources may require more. Valid high-depth originals are not converted by this guard; rendering and flattened exports keep their existing format behavior. History usage exposes only counts and estimated bytes per stack, deduplicating shared base cache identity and counting layer payloads; 20 states and 96 MiB per stack remain the limits. No telemetry or actual capture acquisition is added. Native CI records elapsed synthetic regression times for replacements, rendering and undo/redo; device-level resource and latency acceptance remains separate.
