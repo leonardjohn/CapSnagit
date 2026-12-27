@@ -12,6 +12,7 @@
 #include "desktop/guide_dialog.hpp"
 #include "desktop/media_edit_dialog.hpp"
 #include "desktop/local_image_dialog.hpp"
+#include "desktop/batch_dialog.hpp"
 #include <QSignalBlocker>
 #include <QScrollArea>
 #include <QCheckBox>
@@ -123,6 +124,7 @@ MainWindow::MainWindow() {
     secureExport_=file->addAction(tr("Export secure redacted PNG…"),this,&MainWindow::exportSecurePng);
     openProject_=file->addAction(tr("Open editable project…"),this,&MainWindow::openProject);
     saveProject_=file->addAction(tr("Save editable project as…"),this,[this]{saveProject();},QKeySequence::Save);
+    file->addAction(tr("Batch images locally…"),this,[this]{if(!document_.workspace().busy()&&!ocrBusy_)showBatchImageDialog(this);});
     file->addSeparator();
     saveLibrary_=file->addAction(tr("Save flattened snapshot to library…"),this,&MainWindow::saveToLibrary);
     openLibrary_=file->addAction(tr("Browse local library…"),this,&MainWindow::openLibrary);
@@ -208,7 +210,7 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.11.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.12.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);

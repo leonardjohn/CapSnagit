@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.11.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.12.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -65,7 +65,7 @@ There are no remote services within this architecture. OS clipboard/sync policie
 | Guide (preview) | Count/pixel-bounded visible capture sessions, flattened local steps, title/instructions/marker, two layouts, CAPGUID1 and PDF; no input hooks | Qt Gui/Widgets, QPdfWriter |
 | Media engine (preview) | Qt custom video/audio recorder; typed trim/remove/join/GIF/still/noise/slideshow planner, guarded local process, output validation, explicit viewer | Qt Multimedia; optional separately installed FFmpeg/FFprobe CLI, audited before production redistribution |
 | Catalog (preview) | Explicit PNG snapshots, title/tags/date and optional reviewed OCR search, favorites, reversible trash, index clearing and schema 2 migration; thumbnails/backup planned | Qt SQL / SQLite and filesystem |
-| Export (preview) | Compose, encode fresh pixels; reviewed PNG solid-cover pre-mask and final overlay; batch planned | Renderer/media; platform codec capabilities |
+| Export (preview) | Compose, encode fresh pixels; reviewed PNG solid-cover pre-mask and final overlay; bounded local batch image conversion | Renderer/media; platform codec capabilities |
 
 Qt Multimedia is required by default for the experimental recording console. Tesseract is optional, separately installed and invoked only by user action. FFmpeg CLI tools for the separate media editor are optional, explicitly selected and not bundled; CLI integration tests use trusted local installations. Other planned dependencies are not bundled. Choose one validated offline OCR baseline across all three OSs; optional acceleration must match output contracts and confidence semantics.
 
@@ -144,3 +144,6 @@ Canvas view zoom and scroll position are presentation-only. Shared bounded displ
 
 ### Local color operations (v0.11)
 Explicit user-chosen source region and seed operate on the current displayed pixels. Four-connected RGBA mask (≤4 Mi region pixels, tolerance 0–64) has bounded queue, exact bounds/count and separate highlight review. Removal zeros RGBA or applies an explicitly chosen opaque flat repair. Move clears the original mask then alpha-composites a snapshot of its selected pixels at a validated in-bounds offset; nothing reconstructs covered content. Raster changes require existing layer-bake acknowledgment and retain original and session undo. Approximate simplification quantizes colors, ignores background/transparent/sparse small components, selects up to 40 by area and stable location, reviews candidates, then creates opaque editable background and rectangle layers in one history command. No source upload or AI inference; not secure redaction.
+
+### Local batch files (v0.12)
+Explicit list of 1–64 still images and an existing selected output directory; bounded decode, transforms in sequence, fresh image pixels, format encoding (JPEG/BMP alpha composites white). Canonical output directory, safe numbered names, case-folded existing names and duplicate/alias rejection, private same-volume staging, size/format checks and non-replacement publication. Per-item failure reported; stop between files (not during codec execution), already completed outputs retained. No recursive traversal, content upload, automatic overwrite or hostile-filesystem race guarantee.

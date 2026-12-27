@@ -11,8 +11,8 @@ No capability is certified for production in this preview.
 |---|---:|---|
 | CORE_VERIFIED | 1 | Portable core checks passed; not full live acceptance. |
 | STARTER_UNVERIFIED | 5 | Starter implementation exists; full Qt/device verification pending. |
-| PREVIEW_PARTIAL | 75 | Partial implementation exists; feature acceptance and native verification pending. |
-| PLANNED | 7 | Target functionality, not implemented. |
+| PREVIEW_PARTIAL | 76 | Partial implementation exists; feature acceptance and native verification pending. |
+| PLANNED | 6 | Target functionality, not implemented. |
 | LOCAL_SUBSTITUTE | 4 | Offline equivalent or standard-format adaptation, not literal proprietary/cloud parity. |
 | EXCLUDED | 3 | Intentionally excluded given local-only or independent-product scope. |
 
@@ -76,7 +76,7 @@ No capability is certified for production in this preview.
 | ED-25 | Simplify interface screenshot | P5 | PREVIEW_PARTIAL | All | S1,S3 | Local quantized connected-color components, minimum size/density filter, deterministic ≤40 candidates, user reviews/unchecks approximations, adds editable solid background and rectangle layers in one undo. No semantic AI or secure redaction guarantee. |
 | ED-26 | Automatic sensitive data detection | P3 | PREVIEW_PARTIAL | All | S1,S2,T13 | Local heuristic email, phone, Luhn card and labeled-secret candidates from OCR words/lines with bounding boxes. No automatic cover; manually check matches or select a word, atomic batch undo. False-positive/negative and engine accuracy acceptance pending. |
 | ED-27 | Original tutorial and document templates | P5 | PREVIEW_PARTIAL | All | S1 | Editable local guide title, ordered flattened steps, descriptions and manual markers; two original layouts; bounded independent CAPGUID1 save/reopen. |
-| ED-28 | Batch image effects and conversion | P6 | PLANNED | All | S1 | Process test set locally with rules, explicit destinations, failure per item and no destructive default. |
+| ED-28 | Batch image effects and conversion | P6 | PREVIEW_PARTIAL | All | S1 | Explicit 1–64 local still-image files and existing destination, reviewed numbered output plan, rotate/long-side resize/grayscale/opaque border and available encoder conversion, white JPEG/BMP alpha composite, new files only, per-item errors and stop between files. Advanced rules, recursive workflows and live volume/performance pending. |
 
 ### Recording
 
@@ -112,7 +112,7 @@ No capability is certified for production in this preview.
 | LIB-04 | Sort, filter and group | P6 | PREVIEW_PARTIAL | All | S1 | Newest-first list with favorites and trash filters; grouping and additional sorting criteria pending. |
 | LIB-05 | Tags, favorites and collections | P6 | PREVIEW_PARTIAL | All | S1 | Edit tags/title and toggle favorite; persist after restart. Named collections pending. |
 | LIB-06 | Trash, purge, storage limits and backup | P6 | PREVIEW_PARTIAL | All | LOCAL | Reversible trash and restore, bounded image size and search result count. Purge, total storage quota, backup and crash reconciliation pending. |
-| LIB-07 | Cross-platform editable interchange | P6 | PREVIEW_PARTIAL | All | S1 | Editable .capsnap schema 1/2 project roundtrip with original and ordered layer metadata including bounded pen paths. Cross-host exchange and project catalog acceptance pending. |
+| LIB-07 | Cross-platform editable interchange | P6 | PREVIEW_PARTIAL | All | S1 | Editable .capsnap schemas 1–3 project roundtrip with original and ordered layer metadata including bounded pen paths. Cross-host exchange and project catalog acceptance pending. |
 
 ### Export
 

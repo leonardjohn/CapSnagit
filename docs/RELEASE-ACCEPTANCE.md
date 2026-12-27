@@ -1,4 +1,4 @@
-# CapSnagit v0.11.0-preview — local acceptance guide
+# CapSnagit v0.12.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Private GitHub Actions artifacts expire; the repository owner can access them from Actions. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -97,3 +97,8 @@ Full native capture adapters for window/region and Wayland, advanced editable tr
 51. Move or remove a selected synthetic object using a reviewed seed and transparent/opaque flat repair; test overlapping offset, invalid out-of-bounds target, alpha, original restoration and undo. Confirm repair is not actual reconstructed background; visible privacy covers can be baked into derived pixels.
 52. Simplify synthetic screenshot cards with background seed, grouping and minimum component size, review/uncheck candidates, preview background and rectangles, apply one history command. Edit/reorder geometry, save and reopen current project and undo before save. Tiny/nonrectangular/semantic objects may be missed; original remains private and ordinary export is not secure redaction.
 53. Profile large source with small selected region, dense mask and many disconnected components under the 4 Mi-pixel work cap, cancel review, validate original remains. Measure CPU/memory/latency on actual supported hardware before acceptance.
+
+## Batch still-image operations
+54. Open File > Batch images locally, choose explicit synthetic PNG/JPEG/BMP/WebP/TIFF where supported, existing folder and safe prefix. Review numbered plan, rotate/resize/grayscale/frame and format conversion, inspect output pixels and alpha (JPEG/BMP white), no inherited metadata. Compare original bytes.
+55. Try duplicate/corrupt/missing/oversized/symlink source, unsupported encoder, invalid prefix and existing same-case/different-case destination; verify per-item refusal and existing bytes intact. Try disk full and force interrupted app; inspect private staging directory and completed outputs. No atomic no-clobber guarantee against hostile concurrent changes.
+56. Run 64 synthetic fixtures with mixed sizes, cancel between files, verify count and reported outcomes, no additional files after stop. Measure actual performance, responsiveness and storage usage; test encoder availability independently on each OS.

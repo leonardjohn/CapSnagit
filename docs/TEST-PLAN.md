@@ -38,10 +38,12 @@
 6. On Wayland capture button disabled with explanation; local import/copy/export remains usable.
 7. Close app; no image project automatically persisted by CapSnagit (explicit flattened library saves persist). Any system clipboard content remains subject to OS behavior.
 
-Additional live tests are listed in RELEASE-ACCEPTANCE.md (cases 10–53).
+Additional live tests are listed in RELEASE-ACCEPTANCE.md (cases 10–56).
 
 A test is PASS only when observed. Record OS, architecture, SDK/tool versions, command, fixture, result and exact revision. Report SKIP/NOT RUN separately. CI matrix builds are not live acceptance. Never capture private customer or credential data in test evidence.
 
 Editor controls suite: verify view mapping and clamping, hidden/topmost hit, stroke movement, snap/align, original vector rendering, bounded custom stamp normalization with alpha and metadata removal, schema 3 roundtrip and malformed payload refusal preserving current document, atomic style persistence, invalid/duplicate rejection. UI geometry at zoom, precise control behavior, clipping, replacement and restart acceptance remain live tests.
 
 Local image operation tests: exact and tolerant four-connected masks, region/alpha/diagonal and bounds enforcement, source preservation, zero-RGBA removal, overlapping move and flat repair, invalid inputs, deterministic component size/order/caps, candidate layer geometry and atomic undo. Live subjective selection/quality and UI review not yet accepted.
+
+Batch image tests: exact rotation and bounds, alpha/white composite, metadata stripping, grayscale and border, actual PNG encode/decode, planned output collisions (including case fold), duplicate/missing/corrupt/symlink source, destination/path rejection and staging cleanup. Native codecs and high-volume manual acceptance separately.

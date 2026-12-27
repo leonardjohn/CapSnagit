@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0-preview — batch still-image conversion
+- Explicit bounded local file list and reviewed numbered output plan, rotate, resize without upscaling, grayscale, opaque border and supported encoder conversion.
+- Fresh pixel metadata, white alpha composite for JPEG/BMP, same-volume staging and output validation; reject missing/corrupt/duplicate/alias or colliding paths and avoid original replacement. Per-item results and stop between files.
+- Synthetic actual PNG encode/decode and file-safety suite; native codec breadth and live large-volume acceptance pending.
+
 ## 0.11.0-preview — local color-based image operations
 - Explicit bounded four-connected color/alpha mask, highlight review, transparent or opaque repair, overlap-safe object-region movement; preserve original and undo.
 - Deterministic approximate rectangular component suggestions with candidate review and one-command editable background/rectangle layers. No cloud AI, background reconstruction or secure redaction claim.

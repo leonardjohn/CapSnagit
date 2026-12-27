@@ -1,4 +1,4 @@
-# CapSnagit v0.11.0-preview — development validation
+# CapSnagit v0.12.0-preview — development validation
 Private repository; this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -38,10 +38,19 @@ Exact commit 88cd485bdc51e5f29e4d131812b789f013d887329ad3079b0f21b5c02a3bd362, t
 - Live viewport scrolling, DPI, gesture selection, stamp/overlay editing and settings UI acceptance NOT RUN. Selection uses approximate bounds, alignment uses control points rather than exact glyph bounds. Custom raster stamps normalized, not vector conversion; no custom asset catalog or full theme system. Overlay is explicit current information, not original capture metadata.
 - Source package and exact remote tree to be verified; three native target packages plus Linux compile/test gate required.
 
-## v0.11.0-preview candidate
+## Verified v0.11.0-preview baseline
+Exact commit c6297b27397b62b53161a97531667c651652e67fcdfe3edf8a7008e9d39df778, tree cbb996fbd453f477da10c799188bcd2a8cca666743a549274f0833532b0a3219, [run 52079661958](https://github.com/leonardjohn/CapSnagit/actions/runs/52079661958). Four jobs SUCCESS; 51 suites passed, five explicit skips (2 Linux Qt encoder unavailable, 3 native external CLI tools unavailable). Local image suite passed all platforms; actual Linux media adapter passed. Artifacts Intel 17964685264, ARM 17964615062, Windows 17963794294, source 17963669756 (96 files; source SHA-256 ebf9953de8f4a6df943ea966c6080617e3fef8225f1284d1208a7b68e3c5c7c9 matches local). Real-device and UI visual acceptance unverified.
+
+### v0.11 pre-push evidence (historical)
 - Portable core and media planner PASS locally; matrix validation required.
 - New local image operations suite: bounded exact/tolerant RGBA masks, region and alpha, disconnected selections, source preservation, zeroed transparent pixels, overlap-safe movement and opaque flat repair, invalid masks/offsets, deterministic component filtering/order, editable layers and undo. Native compilation/tests PENDING via CI; Qt/CMake unavailable locally.
 - Live mask/region selection, candidate visual accuracy, responsiveness and resource use NOT RUN. No semantic segmentation, reconstructed background or automatic redaction. Raster edits explicitly bake visible layers; original/undo preserved within document limits.
 - Source package and exact remote tree verification required; three native target packages plus Linux compile/test gate required.
 
-Matrix: 95 requirements, 1 core verified, 5 starter unverified, 75 preview partial, 7 planned, 4 local alternatives, 3 excluded.
+## v0.12.0-preview candidate
+- Portable core/planner PASS locally; matrix rendering and exact source allowlist validation required.
+- Batch regression suite: exact rotation, alpha/grayscale/border, no upscale, actual PNG encode/decode with fresh metadata, duplicate/corrupt/missing/symlink input, invalid path and output alias/case collision rejection, original bytes and staging cleanup. Native compile/tests PENDING via CI; Qt/CMake unavailable locally.
+- Live UI cancellation, large-volume performance, non-PNG codec acceptance, filesystem race/interrupt tests NOT RUN. Batch is local and explicit, per-file not atomic across the batch, cancels between files and does not claim secure erasure or hostile filesystem protection.
+- Exact remote tree, source ZIP hash and three native packages required before next milestone.
+
+Matrix: 95 requirements, 1 core verified, 5 starter unverified, 76 preview partial, 6 planned, 4 local alternatives, 3 excluded.

@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.11.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.12.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; private project/repository; local processing.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -97,3 +97,5 @@ Parity means a validated equivalent user outcome, not identical pixels, propriet
 The v0.10.0-preview editor adds display-only zoom, scroll panning, direct approximate visible-layer selection and bounded anchor manipulation with optional snapping and canvas alignment. Original vector symbols and bounded local imported custom stamps remain editable in project schema 3. Named quick styles store only local color and width. Information overlays include only explicitly chosen current UTC time/OS/image dimensions or user-entered label; never claim current time as capture time.
 
 The v0.11.0-preview local image operations require a reviewed region and seed color. Bounded connected RGBA masking supports transparency, selected object removal and movement with flat repair; simplification proposes bounded approximate rectangle geometry and retains editable layers. No semantic recognition, recovered hidden content, secure redaction or cloud-dependent intelligence is implied.
+
+The v0.12.0-preview batch dialog provides a reviewed explicit list, new numbered output names, available standard still-image encoders, rotate, bounded no-upscale resize, grayscale and opaque border. Errors and existing outputs are refused individually; cancellation stops between files and preserves completed output. No recursive automation or destructive default.
