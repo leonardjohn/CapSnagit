@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.15.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.16.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; private project/repository; local processing.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -103,3 +103,5 @@ The v0.12.0-preview batch dialog provides a reviewed explicit list, new numbered
 The v0.13.0-preview catalog adds kind-derived private editable project and approved MP4 copies, schema-1/2 to schema-3 migration, manual source and collection labels, sorting and selected-image thumbnail, owned media quota and count, explicit trash purge with staging, recovery and orphan/missing reporting. No automatic deletion, source-path metadata, encryption, secure erasure or codec certification. v0.14 adds explicit local backup and restore to a new directory, with typed media and trash, SHA-256 manifest, read-only SQLite integrity/mapping checks and bounded streaming. No existing destination replacement, auto-switch, merge, encryption or authentication; user chooses trusted local media.
 
 The v0.15 still-display pointer feature is an explicit opt-in, per-session original vector marker sampled around a grab. It is mapped to the confirmed physical or logical capture region, never added outside selected pixels, and remains editable. It is not a native cursor extraction, exact capture-time position guarantee or native cursor removal. Window, video and guided append use their existing workflows.
+
+v0.16 adds an explicit Windows accessible-object geometry lookup with timeout, visible pixel-only capture and review; password/offscreen, invalid or spanning displays and changing bounds are refused. Other platforms offer manual frozen-region object selection, with native accessibility selection and protected-surface/occlusion behavior not certified.

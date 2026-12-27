@@ -1,5 +1,5 @@
 # CapSnagit
-**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.15.0-preview
+**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.16.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
@@ -136,3 +136,7 @@ From **File → Browse local library**, choose **Export verified local backup**.
 ### Editable still-capture pointer marker
 
 In the Capture menu enable **Include editable pointer marker in still captures (this session)**. The default is off on every restart. It uses two samples of the pointer position immediately around the display grab and an original high-contrast marker, not the operating system cursor image. It works with selected displays, logical multi-display compositions, and selected physical regions. If samples differ, the cursor is outside selected content, or too little space remains at the edge, no separate marker is added. Move, hide, recolor or remove the marker through editable Layers or Select/move; undo it or save as .capsnap. Original pixels never change. A backend may already composite a native cursor, which the toggle cannot remove. Separate pointer markers are not applied to selected-window or video capture; disable the toggle before guided scrolling. Device sampling, scaling and permissions still require acceptance.
+
+### Visible object capture
+
+On Windows 10 (1703+) / Windows 11, select **Capture → Visible object capture**, approve the capture and hover over the desired visible control during the countdown without clicking. The app uses Windows accessibility geometry in a separate bounded process and grabs only the visible physical rectangle, not the element's names, values or hidden pixels. Review the frozen result and optionally tighten its crop before replacing the document. Offscreen, password, inaccessible, moved, cross-display, oversized and timed-out targets fail rather than silently switching capture sources. The selected area can contain occluding or protected/blank screen pixels; review is required, and there is no bypass. Other platforms use their existing explicitly selected frozen-display region workflow, not native element lookup; Wayland support remains pending. Windows native UI provider behavior and mixed-DPI acceptance must be tested on real devices.

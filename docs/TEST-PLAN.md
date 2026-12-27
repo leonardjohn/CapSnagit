@@ -55,3 +55,6 @@ Synthetic library with image/OCR metadata, trashed editable project and header-o
 
 ### Still-capture pointer marker (v0.15)
 Pure coordinate fixtures: display with negative origin and 2x physical ratio, fractional scale, second display and virtual gap, cropped union with actual selected-pixel bounds, overlap and wrong-output rejection, edge shrink/omit, moved sample. Original marker render/hide/move/remove, undo and schema-3 roundtrip. Real-device pointer motion, backend compositing, mixed-DPI visual review, opt-in default and no pointer sampling on disabled mode remain local acceptance checks.
+
+### Visible object capture (v0.16)
+Pure half-open physical coordinate tests cover negative origin, invalid and extreme bounds, password/offscreen, spanning monitor, pointer edge and pixel limit. Windows-only exact noncapture exit test for invalid/missing subprocess staging arguments. Native UI Automation lookup, GDI screen capture and cancellation/timeout on actual providers, mixed DPI/negative desktop coordinates, protected surfaces, occlusion, ACLs and subprocess crash require controlled real-device acceptance.

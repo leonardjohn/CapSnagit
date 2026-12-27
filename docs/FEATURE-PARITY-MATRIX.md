@@ -11,8 +11,8 @@ No capability is certified for production in this preview.
 |---|---:|---|
 | CORE_VERIFIED | 1 | Portable core checks passed; not full live acceptance. |
 | STARTER_UNVERIFIED | 3 | Starter implementation exists; full Qt/device verification pending. |
-| PREVIEW_PARTIAL | 79 | Partial implementation exists; feature acceptance and native verification pending. |
-| PLANNED | 5 | Target functionality, not implemented. |
+| PREVIEW_PARTIAL | 80 | Partial implementation exists; feature acceptance and native verification pending. |
+| PLANNED | 4 | Target functionality, not implemented. |
 | LOCAL_SUBSTITUTE | 4 | Offline equivalent or standard-format adaptation, not literal proprietary/cloud parity. |
 | EXCLUDED | 3 | Intentionally excluded given local-only or independent-product scope. |
 
@@ -31,7 +31,7 @@ No capability is certified for production in this preview.
 | CAP-05 | Fixed-size and repeat-region capture | P1 | PREVIEW_PARTIAL | All where OS permits | S1 | Fixed physical pixel rectangle saved as named preset, choose display on invocation; same-session repeat checks prior screen geometry, scale and frame size. |
 | CAP-06 | Delayed capture/countdown | P1 | PREVIEW_PARTIAL | All | S1 | Verify cancellable countdown and delay; canceled capture preserves previous image. |
 | CAP-07 | Menu and transient UI capture | P1 | PREVIEW_PARTIAL | OS-dependent | S1 | Delayed selected-display capture with explicit menu instruction; crop remaining pixels. Verify real transients; compositor restrictions disclosed. |
-| CAP-08 | Object selection (Windows reference) | P1 | PLANNED | Windows; equivalent crop elsewhere | S1 | Select accessible visible UI element; report inaccessible/protected target. |
+| CAP-08 | Object selection (Windows reference) | P1 | PREVIEW_PARTIAL | Windows; equivalent crop elsewhere | S1,T24,T25 | Explicit delayed hover on Windows: bounded one-element UI Automation geometry in a deadline-controlled subprocess; reject password/offscreen/cross-display/changed bounds and capture only visible physical rectangle, review before commit. Manual frozen-display region elsewhere. Real native provider/GDI behavior and protected pixels require acceptance. |
 | CAP-09 | Multiple selected areas in one capture | P1 | PREVIEW_PARTIAL | All where OS permits | S1 | Select 2–16 nonoverlapping areas from frozen display; exact physical coordinate composition, transparent unselected gaps, preview/cancel and bounded fixtures. |
 | CAP-10 | Periodic/time-lapse capture | P1 | PREVIEW_PARTIAL | All where permitted | S1 | Visible local periodic session: 2–60 second interval, explicit Start/Stop, fixed source, bounded frame count/pixels; no automatic files; review captured frames. |
 | CAP-11 | Camera still image | P4 | PREVIEW_PARTIAL | All with device | S1,T18 | Select permitted camera, visible local still preview, explicitly accept frame; cancel/deny/no fresh frame preserves current document. |

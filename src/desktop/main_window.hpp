@@ -40,6 +40,7 @@ private:
     void captureDisplay();
     void captureScreen(CaptureMode mode,int presetDelay=-1,QRect fixed={},PresetOutput output=PresetOutput::Preview);
     void captureWindow(int presetDelay=-1,PresetOutput output=PresetOutput::Preview);
+    void captureObject();
     void captureOutput(PresetOutput output);
     void rebuildPresetMenu();
     void managePresets();
@@ -110,6 +111,7 @@ private:
     QAction* multiRegionAction_=nullptr;
     QAction* menuCaptureAction_=nullptr;
     QAction* pointerOverlay_=nullptr;
+    QAction* objectCapture_=nullptr;
     QAction* guideAction_=nullptr;
     QAction* displayAction_=nullptr;
     QAction* allAction_=nullptr;

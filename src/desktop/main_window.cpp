@@ -3,6 +3,7 @@
 #include "desktop/capture_dialogs.hpp"
 #include "desktop/capture_support.hpp"
 #include "desktop/cursor_overlay.hpp"
+#include "desktop/object_capture.hpp"
 #include <QCursor>
 #include "desktop/capture_library.hpp"
 #include "desktop/library_dialog.hpp"
@@ -180,6 +181,7 @@ MainWindow::MainWindow() {
 #ifdef CAPSNAGIT_RECORDING
     windowAction_=captureMenu->addAction(tr("Selected window…"),this,[this]{captureWindow();});
 #endif
+    objectCapture_=captureMenu->addAction(tr("Visible object capture…"),this,&MainWindow::captureObject);
     pointerOverlay_=captureMenu->addAction(tr("Include editable pointer marker in still captures (this session)"));
     pointerOverlay_->setCheckable(true);pointerOverlay_->setChecked(false);
     connect(pointerOverlay_,&QAction::toggled,this,[this](bool enabled){
@@ -236,7 +238,7 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.15.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.16.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -264,7 +266,7 @@ void MainWindow::updateWorkspace(const QString& message) {
     const bool idle=!state.busy(), has=idle&&state.hasImage();
     import_->setEnabled(idle); capture_->setEnabled(idle&&availability_==CaptureAvailability::Experimental);
     const bool canCapture=idle&&availability_==CaptureAvailability::Experimental;
-    for(auto* action:{displayAction_,regionAction_,multiRegionAction_,menuCaptureAction_,allAction_,windowAction_})if(action)action->setEnabled(canCapture);
+    for(auto* action:{displayAction_,regionAction_,multiRegionAction_,menuCaptureAction_,allAction_,windowAction_,objectCapture_})if(action)action->setEnabled(canCapture);
     const bool repeat=canCapture&&!lastRegionScreen_.isNull()&&lastRegion_.isValid();
     repeatAction_->setEnabled(repeat);
     scrollDown_->setEnabled(repeat&&has&&scrollAnchorValid_&&document_.image().width()==lastRegion_.width());
@@ -530,6 +532,30 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
         updateWorkspace(status);
         captureOutput(output);
     });
+}
+void MainWindow::captureObject(){
+    if(document_.workspace().busy()||ocrBusy_||availability_!=CaptureAvailability::Experimental)return;
+#ifdef Q_OS_WIN
+    if(!approveReplaceDocument())return;
+    if(QMessageBox::question(this,tr("Capture an accessible visible object?"),
+        tr("After the countdown, hold the pointer over the intended visible object without clicking. CapSnagit looks up its bounds and captures only the visible screen pixels in that rectangle. It does not read the object's text or value or reveal hidden content. Offscreen, password, cross-display and unavailable objects are refused. Review the resulting pixels before accepting."),
+        QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
+    if(!document_.workspace().beginCapture())return;
+    updateWorkspace(tr("Preparing accessible-object capture…"));hide();
+    if(!waitCaptureDelay(this,qMax(3,delay_->value()))){document_.workspace().endCapture();show();updateWorkspace(tr("Object capture canceled"));return;}
+    QTimer::singleShot(350,this,[this]{
+        QString reason;const auto image=captureAccessibleObject(reason);show();raise();activateWindow();
+        if(image.isNull()){document_.workspace().endCapture();updateWorkspace(tr("Object capture unavailable"));error(reason);return;}
+        QRect region;if(!chooseRegion(this,image,region)){document_.workspace().endCapture();updateWorkspace(tr("Object capture canceled"));return;}
+        const auto chosen=cropExactRegion(image,region,reason);const bool ok=!chosen.isNull()&&document_.setImage(chosen,reason);
+        document_.workspace().endCapture();
+        if(!ok){updateWorkspace(tr("Object capture failed"));error(reason);return;}
+        scrollAnchorValid_=false;unsaved_=true;projectWorkspace_=false;updateWorkspace(tr("Reviewed visible object pixels — native cursor visibility varies"));
+    });
+#else
+    if(QMessageBox::question(this,tr("Select visible object manually"),tr("Native accessibility-element lookup is currently provided on Windows. On this platform, select the visible object from a frozen display using manual region capture."),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)==QMessageBox::Yes)
+        captureScreen(CaptureMode::Region);
+#endif
 }
 void MainWindow::captureWindow(int presetDelay,PresetOutput output){
 #ifdef CAPSNAGIT_RECORDING

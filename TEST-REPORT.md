@@ -1,4 +1,4 @@
-# CapSnagit v0.15.0-preview — development validation
+# CapSnagit v0.16.0-preview — development validation
 Private repository; this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -80,3 +80,10 @@ Exact commit 7456d1c8f5e01a351a9f484e39c82252f9fdd5e2969fc44fa5695e01f08e0058, t
 - Portable core/planner, matrix and source package validation required. Dedicated cursor overlay tests: physical scale and negative origin, logical union and gap, crop/region bounds, movement, overlap, edge shrink, editing, hide/delete, undo, original preservation and project reload. Native tests PENDING.
 - Actual pointer sampling, native cursor inclusion, compositor/driver behavior and interactive visual acceptance pending. Toggle does not alter native cursor compositing or sample when disabled; only display stills support the separate marker.
 - Matrix: CAP-13 now preview partial; ED-01/EXP-01 updated from outdated starter status based on prior native image/PNG regression tests, not user hardware verification.
+
+## Verified v0.15.0-preview baseline
+Exact commit 67d26a7e17cd34dfb990299375467f4d1217ad5e9ad5f58f5017f19682ecd48e, tree fa1a37d92b444e2e2bf60750f37c0b5e987fec7b836cef2b2d9027df63bcafd8, [run 52090365792](https://github.com/leonardjohn/CapSnagit/actions/runs/52090365792). Four jobs SUCCESS; 67 suites passed, five explicit skips (2 Linux Qt H.264 encoder unavailable, 3 native external CLI tools unavailable). Cursor marker suite passed every target; actual Linux FFmpeg adapter passed. Artifacts Intel 17967804015, ARM 17968855464, Windows 17968288951, source 17968581786 (107 files; source SHA-256 fe88688436ab5fc58c949832f3278d6cbb382ecebac97b7b6ff1fecda3910949 matches local). Real cursor sampling/backend/device acceptance unverified.
+
+## v0.16.0-preview candidate
+- Portable core/planner, matrix, source verification required. Object geometry suite uses synthetic half-open rects, negative origins, edges, limits, invalid/password/offscreen and spanning monitor. Windows child invalid-request exact exit check verifies no capture for missing or wrong staging directory.
+- Windows actual UI Automation provider and GDI behavior, mixed DPI, occlusion, protected surfaces, slow-provider timeout, permission and live preview acceptance remain untested. No other-platform native object query or secure redaction claim. Native compilation/test gate pending.

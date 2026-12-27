@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0-preview — visible accessible object capture
+
+- Explicit Windows hover/countdown, isolated one-element UI Automation bounds query and bounded visible-rectangle GDI snapshot, with review/crop before replacing workspace.
+- Refuse password/offscreen, moved, oversized, cross-monitor, unavailable or timed-out target; no text/value read or hidden pixels.
+- Manual object region workflow elsewhere, native provider and device acceptance pending.
+
 ## 0.15.0-preview — original editable sampled pointer marker
 
 - Per-session off-by-default toggle for selected display, region and multi-display still captures.

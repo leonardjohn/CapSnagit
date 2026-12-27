@@ -1,4 +1,4 @@
-# CapSnagit v0.15.0-preview — local acceptance guide
+# CapSnagit v0.16.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Private GitHub Actions artifacts expire; the repository owner can access them from Actions. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -119,3 +119,8 @@ Full native capture adapters for window/region and Wayland, advanced editable tr
 65. Restart with default marker disabled. Enable the session toggle; during a delayed capture hold the pointer over a synthetic target. Confirm marker anchor at the sampled position on one display, including mixed DPI, all-display logical compositions and negative origins. The marker is original and may coexist with a backend-composited native cursor.
 66. Capture a crop and disjoint areas: place pointer inside, outside, in a gap and near a boundary. It must never be added outside chosen pixels. Try moving the pointer during capture; samples may omit marker, and two matching samples do not guarantee motionless capture.
 67. Change color, move, hide, delete, undo, save and reopen the layer; compare original pixels. Turn off marker for guided scrolling; window/recording capture does not use this separate still marker. Verify UI and keyboard on actual macOS Intel/ARM, Windows and supported Linux sessions.
+
+## Visible accessible object capture
+68. On actual supported Windows, select Visible object capture; hover over a synthetic accessible control during countdown. Verify only its visible physical bounds are captured and inspect/crop before accepting. Confirm previous document remains intact on cancellation.
+69. Test two displays with different DPI, negative origins, password/offscreen/unavailable control, control that disappears or moves, cross-display window/control, and blocked or slow accessibility provider. No silent fallback or hidden-content bypass; a rectangle can contain occluding or blank/protected pixels. Read result warnings.
+70. On macOS and supported Linux, choose visible object and explicitly select its rectangle on a frozen display. Native accessibility lookup is not provided there. Check no hidden event hooks, retained element text/values or unsolicited network traffic; inspect temporary staging after forced termination.

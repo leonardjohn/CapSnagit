@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.15.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.16.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -158,3 +158,7 @@ The catalog instance lock prevents a second app instance mutating the library wh
 ### Sampled editable cursor marker (v0.15)
 
 An opt-in session flag samples the global pointer position immediately before and after a still-display grab, without event hooks, logs or persisted position history. A pure geometry helper checks stability and display geometry, maps into the actual physical frame or logical desktop union, subtracts the confirmed crop/region union origin, and constrains the marker footprint to the selected rectangle. Desktop gaps and non-selected regions reject the marker; near a selected edge the marker shrinks or is omitted. Its position is independent of the editor becoming visible after the grab. A high-contrast original vector cursor-marker stamp is added as one editable layer, retaining base/original pixels. Existing .capsnap schema 3 includes the marker's explicit ID; older readers may reject the new ID. It is not a native cursor bitmap or a guarantee of pointer state at every instant. No removal of a cursor already in the captured bitmap. Selected windows, guided append and recording do not use this still marker.
+
+### Visible accessible object snapshot (v0.16)
+
+On Windows the editor launches the same executable in a restricted internal object-probe mode only after explicit consent and a visible countdown. The subprocess validates its fresh temporary output directory, uses per-monitor-v2 DPI awareness and COM MTA, samples the physical cursor and the containing monitor, requests one UI Automation element and reads only bounds/offscreen/password flags. No traversal, element names, values, invoke actions, input hooks or logs. It validates half-open physical coordinates and 16 Mi-pixel work cap; requires a single containing monitor and sampled point within the candidate. Native GDI transfers the visible rectangle into a bounded top-down bitmap, rechecks cursor/monitor/bounds/status and writes a fresh PNG; parent imposes startup/finish deadlines, validates output and removes temporary staging, then requires explicit crop/accept before modifying editor. No protected surface bypass or hidden pixel reconstruction; occlusion/blank pixels and sampling races remain possible. Manual region selection remains explicit fallback on non-Windows systems; no automatic fallback on native error. Windows inherits directory ACLs; abrupt process termination can leave staging requiring review.
