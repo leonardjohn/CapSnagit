@@ -14,6 +14,7 @@
 #include "desktop/ocr_dialog.hpp"
 #include "desktop/guide_dialog.hpp"
 #include "desktop/media_edit_dialog.hpp"
+#include "desktop/caption_dialog.hpp"
 #include "desktop/local_image_dialog.hpp"
 #include "desktop/batch_dialog.hpp"
 #include <QSignalBlocker>
@@ -131,6 +132,7 @@ MainWindow::MainWindow() {
     openProject_=file->addAction(tr("Open editable project…"),this,&MainWindow::openProject);
     saveProject_=file->addAction(tr("Save editable project as…"),this,[this]{saveProject();},QKeySequence::Save);
     file->addAction(tr("Batch images locally…"),this,[this]{if(!document_.workspace().busy()&&!ocrBusy_)showBatchImageDialog(this);});
+    file->addAction(tr("Offline captions and chapters…"),this,[this]{if(!document_.workspace().busy()&&!ocrBusy_)showCaptionDialog(this);});
     file->addSeparator();
     saveLibrary_=file->addAction(tr("Save flattened snapshot to library…"),this,&MainWindow::saveToLibrary);
     saveProjectLibrary_=file->addAction(tr("Save private editable copy to library…"),this,&MainWindow::saveProjectToLibrary);
@@ -238,7 +240,7 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.16.1 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.17.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);

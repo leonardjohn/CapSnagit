@@ -61,6 +61,12 @@ int main(int argc,char** argv){
         check(makeMediaPlan(r,p,e)&&p.expectedDurationMs==2000&&p.audio&&graph(p).find("[2:a:0]")!=std::string::npos,"narrated slides");
         r.inputs.pop_back();check(makeMediaPlan(r,p,e)&&!p.audio,"silent slides");
         std::vector<std::string> probe;check(makeProbeArguments(clip("/tmp/a.mp4"),probe,e)&&std::find(probe.begin(),probe.end(),"-enable_drefs")!=probe.end(),"forced demux/protocol");
+        std::vector<std::string> caption;check(makeCaptionAudioArguments(clip("/tmp/clip [x];.mp4"),"/tmp/caption.wav",caption,e)&&
+            std::find(caption.begin(),caption.end(),"pcm_s16le")!=caption.end()&&std::find(caption.begin(),caption.end(),"-enable_drefs")!=caption.end()&&
+            std::find(caption.begin(),caption.end(),"-protocol_whitelist")!=caption.end(),"caption audio local normalized plan");
+        check(!makeCaptionAudioArguments(clip("/tmp/noaudio.mp4",false),"/tmp/a.wav",caption,e)&&
+            !makeCaptionAudioArguments(clip("/tmp/long.mp4",true,maxCaptionDurationMs+1),"/tmp/a.wav",caption,e)&&
+            !makeCaptionAudioArguments(clip("/tmp/a.mp4"),"/tmp/a.mp4",caption,e),"caption invalid inputs");
         std::cout<<"PASS: bounded media paths, ranges, settings, local-only argv, all seven operation plans\n";
     }catch(const std::exception& e){std::cerr<<"FAIL: "<<e.what()<<"\n";return 1;}
 }

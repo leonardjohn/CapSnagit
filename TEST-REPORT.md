@@ -1,4 +1,4 @@
-# CapSnagit v0.16.1-preview — development validation
+# CapSnagit v0.17.0-preview — development validation
 Private repository; this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -90,3 +90,10 @@ Exact commit 67d26a7e17cd34dfb990299375467f4d1217ad5e9ad5f58f5017f19682ecd48e, t
 
 ## v0.16.1 corrective candidate
 Run 52091774954 for commit 21b07e559881f001e522427ab7cb34c949da8d5c9abf18b2ec54f772daf3bd8b failed on Windows during native UIAutomationCore.h compilation (C2146/C2371 declaration errors). Apple Silicon geometry suite passed. Correction includes native Windows COM headers before Qt and removes lean-header mode from that translation unit. v0.16.0 is not an accepted baseline; v0.16.1 must pass every native gate before further capability changes. Native object provider behavior remains hardware acceptance only.
+
+## Verified v0.16.1-preview corrective baseline
+Exact commit 768c08f8ea6a45607fac0daab44a089e0b79c74494ab7930320c410457bd9eb6, tree 0278ebb8259da66364c36ff53d096181271cc2bfa7cc8f78ea6c4ae2b0194740, [run 52092504415](https://github.com/leonardjohn/CapSnagit/actions/runs/52092504415). Four jobs SUCCESS; 72 suites passed, five explicit skips (2 Linux Qt H.264 encoder unavailable, 3 native external CLI tools unavailable). Windows SDK header conflict resolved; native adapter compiled and exact noncapture helper exit test passed. Object geometry suite passed all four; real Linux FFmpeg adapter passed. Artifacts Intel 17969512101, ARM 17969262953, Windows 17969870432, source 17969107498 (112 files; SHA-256 d27bc607540e9f011c8f6db2b406689d932ba114835dd622dfab29ac8749eb6d matches local). Live object lookup/real provider, GDI screen behavior and hardware acceptance not run.
+
+## v0.17.0-preview candidate
+- New core caption audio plan and synthetic stand-in compilation PASS locally. Actual local FFmpeg synthetic 2s input produced 2.000s PCM signed 16-bit 16000 Hz mono WAV. Dedicated native caption suite and Linux actual integration with stand-in pending; no real model inference locally or in CI.
+- SRT UTF-8/ordered timestamps/size, import and edit review, VTT escapes, chapter excerpts, collision, cancellation and separate WAV preparation. Real model compatibility/latency/accuracy and unusual media offsets, native UI and device acceptance remain unverified.

@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.16.1-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.17.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; private project/repository; local processing.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -105,3 +105,5 @@ The v0.13.0-preview catalog adds kind-derived private editable project and appro
 The v0.15 still-display pointer feature is an explicit opt-in, per-session original vector marker sampled around a grab. It is mapped to the confirmed physical or logical capture region, never added outside selected pixels, and remains editable. It is not a native cursor extraction, exact capture-time position guarantee or native cursor removal. Window, video and guided append use their existing workflows.
 
 v0.16 adds an explicit Windows accessible-object geometry lookup with timeout, visible pixel-only capture and review; password/offscreen, invalid or spanning displays and changing bounds are refused. Other platforms offer manual frozen-region object selection, with native accessibility selection and protected-surface/occlusion behavior not certified.
+
+v0.17 provides optional offline speech-to-caption integration via separately installed trusted FFmpeg/FFprobe/whisper-cli and selected local model, plus local SRT import and reviewed SRT/WebVTT exports. Chapter suggestions are extractive interval-based cue excerpts, editable and exported as plaintext; real model accuracy, performance and synchronization remain acceptance requirements.

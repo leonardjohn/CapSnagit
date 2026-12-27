@@ -11,8 +11,8 @@ No capability is certified for production in this preview.
 |---|---:|---|
 | CORE_VERIFIED | 1 | Portable core checks passed; not full live acceptance. |
 | STARTER_UNVERIFIED | 3 | Starter implementation exists; full Qt/device verification pending. |
-| PREVIEW_PARTIAL | 80 | Partial implementation exists; feature acceptance and native verification pending. |
-| PLANNED | 4 | Target functionality, not implemented. |
+| PREVIEW_PARTIAL | 81 | Partial implementation exists; feature acceptance and native verification pending. |
+| PLANNED | 3 | Target functionality, not implemented. |
 | LOCAL_SUBSTITUTE | 4 | Offline equivalent or standard-format adaptation, not literal proprietary/cloud parity. |
 | EXCLUDED | 3 | Intentionally excluded given local-only or independent-product scope. |
 
@@ -135,7 +135,7 @@ No capability is certified for production in this preview.
 | COL-01 | Portable offline project and feedback | P6 | LOCAL_SUBSTITUTE | All | S1 | Portable .capsnap and .capguide files with ordered steps, descriptions and manual markers; share only via user's own local mechanism. Feedback is edited instruction text; no remote service. |
 | COL-02 | Hosted sharing links and live comments | P7 | EXCLUDED | All | S1,S2 | No CapSnagit-hosted link or real-time cloud collaboration under local-only policy. |
 | COL-03 | Cloud collections and online asset library | P7 | EXCLUDED | All | S1,S3 | Offline local collections and original stamps only; no remote fetching/account. |
-| COL-04 | AI captions and chapter summaries | P5 | PLANNED | All; local model resources | S1 | Evaluate local transcription and chaptering using user-approved offline model; display quality caveat. |
+| COL-04 | AI captions and chapter summaries | P5 | PREVIEW_PARTIAL | All; separate trusted local model and tools | S1,T21,T26 | Local selected FFmpeg/FFprobe audio preparation and whisper-cli with explicit installed model, bounded SRT parse and review, existing local SRT import, SRT/WebVTT export and editable interval-based extractive chapter excerpts. No hosted model or download. Real inference and recognition quality unverified; chapter suggestions are not AI narrative summaries. |
 | COL-05 | Cloud handoff / AI-generated narrated tutorial | P7 | EXCLUDED | All | S2,S3 | No external SaaS handoff. Local static guides and narration satisfy offline workflow. |
 
 ### Platform

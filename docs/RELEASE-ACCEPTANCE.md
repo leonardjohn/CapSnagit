@@ -1,4 +1,4 @@
-# CapSnagit v0.16.1-preview — local acceptance guide
+# CapSnagit v0.17.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Private GitHub Actions artifacts expire; the repository owner can access them from Actions. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -124,3 +124,8 @@ Full native capture adapters for window/region and Wayland, advanced editable tr
 68. On actual supported Windows, select Visible object capture; hover over a synthetic accessible control during countdown. Verify only its visible physical bounds are captured and inspect/crop before accepting. Confirm previous document remains intact on cancellation.
 69. Test two displays with different DPI, negative origins, password/offscreen/unavailable control, control that disappears or moves, cross-display window/control, and blocked or slow accessibility provider. No silent fallback or hidden-content bypass; a rectangle can contain occluding or blank/protected pixels. Read result warnings.
 70. On macOS and supported Linux, choose visible object and explicitly select its rectangle on a frozen display. Native accessibility lookup is not provided there. Check no hidden event hooks, retained element text/values or unsolicited network traffic; inspect temporary staging after forced termination.
+
+## Offline captions and local chapter excerpts
+71. Import a synthetic local SRT with several cues. Review/edit timestamps and text; refuse overlapping/out-of-order/malformed entries and invalid UTF-8. Export new SRT and WebVTT, confirm content and escape behavior, test existing/case-colliding outputs. Original file remains unchanged.
+72. Separately install a trusted offline whisper-cli and a compatible local model alongside existing approved FFmpeg/FFprobe. Choose a synthetic or consented local media file with speech (under 30 min). Confirm parameters, cancel an operation, compare reviewed captions against speech and timing, test language selection, missing/incompatible model and silent input. No app-side model download. Synthetic fixture CLI is not a speech accuracy test.
+73. Group captions by a chosen chapter interval and review/edit suggested timestamps/excerpts. Export new TXT; no AI-generated narrative. Test sensitive text handling, local staging cleanup, interrupted conversion and free-storage errors. Verify external tools offline and review actual model performance.

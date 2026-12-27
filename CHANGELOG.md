@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0-preview — offline reviewed captions and chapter excerpts
+
+- Existing local SRT import, optional trusted whisper-cli and explicitly selected local model, bounded local FFmpeg audio normalization and transcript execution.
+- Strict review/edit with SRT/WebVTT export and deterministic interval-based chapter excerpt suggestions; explicit fresh TXT output, no hosted or automatic model downloads.
+- Synthetic pipeline fixtures only; actual speech recognition quality, offset alignment and model resource use require user acceptance.
+
 ## 0.16.1-preview — Windows SDK corrective build
 
 - Fix COM / UI Automation header order and explicitly include COM declarations before Qt headers. No capability changes. Re-run full native acceptance gate after Windows SDK failure in run 52091774954.

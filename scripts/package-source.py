@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 import zipfile
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.16.1-preview"
+VERSION = "0.17.0-preview"
 FILES = [
     ".agents/skills/capsnagit-development/SKILL.md",
     ".github/workflows/ci.yml", ".gitignore", "AGENTS.md", "BUILD-INFO.txt", "CHANGELOG.md",
@@ -15,6 +15,7 @@ FILES = [
     "scripts/test-core.sh", "scripts/package-source.py",
     "src/core/media_plan.hpp", "src/core/media_plan.cpp", "tests/media_plan_tests.cpp", "tests/media_cli_integration.py",
     "src/desktop/media_edit.hpp", "src/desktop/media_edit.cpp", "src/desktop/media_edit_dialog.hpp", "src/desktop/media_edit_dialog.cpp", "tests/media_edit_tests.cpp",
+    "src/desktop/captions.hpp", "src/desktop/captions.cpp", "src/desktop/caption_dialog.hpp", "src/desktop/caption_dialog.cpp", "tests/caption_tests.cpp", "tests/caption_fixture_cli.cpp",
     "src/core/workspace.cpp", "src/core/workspace.hpp", "src/core/stitch.cpp", "src/core/stitch.hpp",
     "src/desktop/batch_image.cpp", "src/desktop/batch_image.hpp", "src/desktop/batch_dialog.cpp", "src/desktop/batch_dialog.hpp", "tests/batch_image_tests.cpp",
     "src/desktop/local_image_ops.cpp", "src/desktop/local_image_ops.hpp", "src/desktop/local_image_dialog.cpp", "src/desktop/local_image_dialog.hpp", "tests/local_image_ops_tests.cpp",

@@ -66,6 +66,18 @@ bool makeProbeArguments(const MediaInput& input,Args& args,std::string& error){
     add(args,{"-show_entries","format=duration:stream=index,codec_type,codec_name,width,height,sample_rate,channels:stream_disposition=attached_pic","-of","json"});
     return true;
 }
+bool makeCaptionAudioArguments(const MediaInput& input,const std::string& output,Args& args,std::string& error){
+    args.clear();error.clear();
+    if(!audioKind(input.kind)||!input.audio||input.durationMs<100||input.durationMs>maxCaptionDurationMs||
+       !isAbsoluteMediaPath(input.path)||!isAbsoluteMediaPath(output)||output==input.path){
+        error="Choose one local media input with audio, no longer than 30 minutes, and a separate WAV path.";return false;
+    }
+    args={"-hide_banner","-nostdin","-v","error","-n","-max_alloc","134217728","-threads","2","-filter_threads","2","-copyts","-start_at_zero"};
+    inputArgs(args,input);
+    add(args,{"-map","0:a:0","-vn","-sn","-dn","-map_metadata","-1","-map_chapters","-1",
+        "-af","aresample=async=1:first_pts=0","-ac","1","-ar","16000","-c:a","pcm_s16le","-t",seconds(input.durationMs),"-f","wav",output});
+    return true;
+}
 bool makeMediaPlan(const MediaRequest& r,MediaPlan& plan,std::string& error){
     plan={};error.clear();
     auto fail=[&](const char* e){error=e;return false;};

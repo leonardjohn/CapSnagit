@@ -1,5 +1,5 @@
 # CapSnagit
-**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.16.1-preview
+**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.17.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
@@ -140,3 +140,7 @@ In the Capture menu enable **Include editable pointer marker in still captures (
 ### Visible object capture
 
 On Windows 10 (1703+) / Windows 11, select **Capture → Visible object capture**, approve the capture and hover over the desired visible control during the countdown without clicking. The app uses Windows accessibility geometry in a separate bounded process and grabs only the visible physical rectangle, not the element's names, values or hidden pixels. Review the frozen result and optionally tighten its crop before replacing the document. Offscreen, password, inaccessible, moved, cross-display, oversized and timed-out targets fail rather than silently switching capture sources. The selected area can contain occluding or protected/blank screen pixels; review is required, and there is no bypass. Other platforms use their existing explicitly selected frozen-display region workflow, not native element lookup; Wayland support remains pending. Windows native UI provider behavior and mixed-DPI acceptance must be tested on real devices.
+
+### Offline captions and chapter summaries
+
+Open **File → Offline captions and chapters**. Import an existing local SRT (no model needed), or choose an audio/video file up to 30 minutes, trusted installed FFmpeg and FFprobe, whisper-cli, and a compatible local model. CapSnagit does not obtain models or tools, and all app-provided arguments are local. The optional external tools run outside the application's control; approve only trusted offline installations. For transcription the app normalizes selected audio to private mono 16 kHz PCM, then requests SRT, with bounded execution, cancellation and output validation. Timing can differ from media playback, especially for offsets and unusual streams: verify it against the source. Review and edit every cue, then export a NEW .srt or .vtt. Chapter suggestions group cue starts by chosen duration and use short transcript excerpts (not AI-written narrative); review/edit and export a new TXT. No content is automatically saved or uploaded by CapSnagit. Model quality, language accuracy, actual real-model inference and performance require local testing; synthetic CI fixtures are not speech recognition.

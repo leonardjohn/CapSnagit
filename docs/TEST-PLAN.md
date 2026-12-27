@@ -58,3 +58,6 @@ Pure coordinate fixtures: display with negative origin and 2x physical ratio, fr
 
 ### Visible object capture (v0.16)
 Pure half-open physical coordinate tests cover negative origin, invalid and extreme bounds, password/offscreen, spanning monitor, pointer edge and pixel limit. Windows-only exact noncapture exit test for invalid/missing subprocess staging arguments. Native UI Automation lookup, GDI screen capture and cancellation/timeout on actual providers, mixed DPI/negative desktop coordinates, protected surfaces, occlusion, ACLs and subprocess crash require controlled real-device acceptance.
+
+### Offline captions and chapter excerpts (v0.17)
+Bounded SRT parsing and roundtrip, CRLF UTF-8, overlap/time/index bounds, invalid UTF-8/NUL, bytes/text limits, WebVTT escaping, extractive grouping and new-file collision protection. Linux required real FFmpeg adapter test uses synthetic audio/video; checks 16 kHz mono PCM, no overwrite and cancellation, then a compiled **synthetic CLI stand-in** asserting fixed argv and producing fixture SRT (not real inference). Actual local whisper.cpp model compatibility, speech recognition multilingual quality and A/V sync on different source offsets, resource use/cancel and real UI review remain device acceptance.

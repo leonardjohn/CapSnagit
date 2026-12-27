@@ -127,7 +127,7 @@ bool parseMediaProbe(const QByteArray& json,MediaDetails& details,QString& error
     if(json.isEmpty()||json.size()>maxLogBytes)return fail();
     QJsonParseError pe;const auto doc=QJsonDocument::fromJson(json,&pe);
     if(pe.error!=QJsonParseError::NoError||!doc.isObject())return fail();
-    auto result=details;result.input.video=false;result.input.audio=false;result.input.width=0;result.input.height=0;result.videoCodec.clear();result.audioCodec.clear();
+    auto result=details;result.input.video=false;result.input.audio=false;result.input.width=0;result.input.height=0;result.videoCodec.clear();result.audioCodec.clear();result.audioChannels=0;result.audioSampleRate=0;
     const auto root=doc.object();const auto streams=root.value("streams").toArray();
     if(streams.isEmpty()||streams.size()>64)return fail();
     bool ok=false;const auto v=root.value("format").toObject().value("duration");
@@ -148,7 +148,7 @@ bool parseMediaProbe(const QByteArray& json,MediaDetails& details,QString& error
             const int channels=s.value("channels").toInt();
             const int sampleRate=s.value("sample_rate").toString().toInt();
             if(channels<1||channels>8||sampleRate<8000||sampleRate>192000)return fail();
-            result.input.audio=true;result.audioCodec=s.value("codec_name").toString();if(result.audioCodec.isEmpty())return fail();
+            result.input.audio=true;result.audioChannels=channels;result.audioSampleRate=sampleRate;result.audioCodec=s.value("codec_name").toString();if(result.audioCodec.isEmpty())return fail();
         }
     }
     if(!result.input.video&&!result.input.audio)return fail();
@@ -162,6 +162,31 @@ bool inspectLocalMedia(const MediaTools& chosen,const QString& path,bool audioOn
     if(!probeIn(tools,in,temp.path(),details,error,pulse))return false;
     if(audioOnly?(!details.input.audio||details.input.video):!details.input.video){error=QStringLiteral("Selected file has the wrong media stream type.");return false;}
     return true;
+}
+bool prepareCaptionAudio(MediaTools tools,const QString& source,const QString& wav,qint64& durationMs,QString& error,const MediaPulse& pulse){
+    error.clear();durationMs=0;if(!validateMediaTools(tools,error))return false;
+    const QFileInfo target(wav),parent(target.absolutePath());
+    if(!target.isAbsolute()||target.suffix().toLower()!="wav"||target.exists()||target.isSymLink()||
+       !parent.isDir()||parent.isSymLink()||!isAbsoluteMediaPath(utf8(wav))){
+        error=QStringLiteral("Choose a fresh private WAV output path.");return false;}
+    MediaInput input;if(!fileInput(source,true,input,error))return false;
+    if(!QStorageInfo(parent.absoluteFilePath()).isReady()||QStorageInfo(parent.absoluteFilePath()).bytesAvailable()<128LL*1024*1024){
+        error=QStringLiteral("At least 128 MiB free storage required for caption audio.");return false;}
+    MediaDetails details;if(!probeIn(tools,input,parent.absoluteFilePath(),details,error,pulse))return false;
+    std::vector<std::string> args;std::string reason;
+    if(!makeCaptionAudioArguments(details.input,utf8(wav),args,reason)){error=QString::fromStdString(reason);return false;}
+    QByteArray ignored;if(!process(tools.encoder,args,parent.absoluteFilePath(),180000,wav,ignored,error,pulse)){if(QFileInfo(wav).isFile()&&!QFileInfo(wav).isSymLink())QFile::remove(wav);return false;}
+    const QFileInfo output(wav);
+    // 30 minutes at 32,000 bytes/sec plus bounded header.
+    if(!output.isFile()||output.isSymLink()||output.size()<=44||output.size()>58LL*1024*1024){
+        error=QStringLiteral("Caption WAV missing or oversized.");return false;}
+#ifndef Q_OS_WIN
+    if(!QFile::setPermissions(wav,QFileDevice::ReadOwner|QFileDevice::WriteOwner)){error=QStringLiteral("Could not protect caption WAV.");return false;}
+#endif
+    MediaDetails check;if(!probeIn(tools,{utf8(wav),MediaKind::Wav},parent.absoluteFilePath(),check,error,pulse))return false;
+    if(check.input.video||!check.input.audio||check.audioCodec!="pcm_s16le"||check.audioChannels!=1||check.audioSampleRate!=16000||check.input.durationMs>details.input.durationMs+250){
+        error=QStringLiteral("Caption WAV does not match requested audio envelope.");return false;}
+    durationMs=details.input.durationMs;return true;
 }
 bool exportLocalMedia(MediaTools tools,const MediaSelection& sel,const QString& destination,QString& error,const MediaPulse& pulse){
     error.clear();if(!validateMediaTools(tools,error))return false;

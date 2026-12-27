@@ -1,4 +1,5 @@
 #include "desktop/media_edit.hpp"
+#include "desktop/captions.hpp"
 #include <QCryptographicHash>
 #include <QFile>
 #include <QFileInfo>
@@ -51,6 +52,30 @@ int main(int argc,char** argv){
         img.fill(Qt::red);check(img.save(red),"red still");img.fill(Qt::blue);check(img.save(blue),"blue still");
         const auto original=hash(a),original2=hash(b),originalAudio=hash(n),originalRed=hash(red);
         MediaDetails details;check(inspectLocalMedia(tools,a,false,details,error),qPrintable(error));check(details.input.durationMs==2000,"clip probe duration");
+        const auto captionWav=dir.filePath("caption.wav");qint64 captionDuration=0;
+        check(prepareCaptionAudio(tools,a,captionWav,captionDuration,error),qPrintable(error));
+        check(captionDuration==2000&&inspectLocalMedia(tools,captionWav,true,details,error)&&details.audioCodec=="pcm_s16le"&&details.audioChannels==1&&details.audioSampleRate==16000,"actual caption audio normalization");
+        const auto captionHash=hash(captionWav);
+        check(!prepareCaptionAudio(tools,a,captionWav,captionDuration,error)&&hash(captionWav)==captionHash,"caption WAV existing output refused");
+        check(!prepareCaptionAudio(tools,b,dir.filePath("no-audio.wav"),captionDuration,error)&&!QFileInfo::exists(dir.filePath("no-audio.wav")),"silent clip refused");
+        check(!prepareCaptionAudio(tools,a,dir.filePath("canceled-caption.wav"),captionDuration,error,[]{return false;})&&!QFileInfo::exists(dir.filePath("canceled-caption.wav")),"caption audio cancellation");
+        const auto fixtureIndex=app.arguments().indexOf("--caption-fixture");
+        check(fixtureIndex>=0&&fixtureIndex+1<app.arguments().size(),"caption fixture executable supplied");
+        const auto fixture=app.arguments().at(fixtureIndex+1);
+#ifdef Q_OS_WIN
+        const auto whisper=dir.filePath("whisper-cli.exe");
+#else
+        const auto whisper=dir.filePath("whisper-cli");
+#endif
+        check(QFile::copy(fixture,whisper),"stage synthetic caption CLI");
+#ifndef Q_OS_WIN
+        check(QFile::setPermissions(whisper,QFileDevice::ReadOwner|QFileDevice::WriteOwner|QFileDevice::ExeOwner),"make fixture executable");
+#endif
+        const auto model=dir.filePath("synthetic model.bin");{QFile f(model);check(f.open(QIODevice::WriteOnly)&&f.write(QByteArray(1024,'x'))==1024,"synthetic model marker");}
+        std::vector<CaptionCue> cues;qint64 duration=0;CaptionTools ct{tools,whisper,model,"auto"};
+        check(transcribeLocal(ct,a,cues,duration,error),qPrintable(error));
+        check(duration==2000&&cues.size()==2&&cues[0].text=="Synthetic fixture first"&&cues[1].endMs==2000,"synthetic adapter argv and SRT review, not actual inference");
+        check(!transcribeLocal(ct,a,cues,duration,error,[]{return false;})&&cues.size()==2,"cancellation preserves previous caption review");
         MediaSelection s;s.files={a};auto& r=s.settings;r.width=320;r.height=180;r.fps=15;r.gifSize=320;r.gifFps=8;r.beginMs=500;r.endMs=1500;r.slideMs=1000;
         auto perform=[&](MediaOperation op,const QString& name){
             r.operation=op;const auto target=dir.filePath(name);
