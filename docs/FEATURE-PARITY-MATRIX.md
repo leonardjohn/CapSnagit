@@ -11,8 +11,8 @@ No capability is certified for production in this preview.
 |---|---:|---|
 | CORE_VERIFIED | 1 | Portable core checks passed; not full live acceptance. |
 | STARTER_UNVERIFIED | 5 | Starter implementation exists; full Qt/device verification pending. |
-| PREVIEW_PARTIAL | 72 | Partial implementation exists; feature acceptance and native verification pending. |
-| PLANNED | 10 | Target functionality, not implemented. |
+| PREVIEW_PARTIAL | 75 | Partial implementation exists; feature acceptance and native verification pending. |
+| PLANNED | 7 | Target functionality, not implemented. |
 | LOCAL_SUBSTITUTE | 4 | Offline equivalent or standard-format adaptation, not literal proprietary/cloud parity. |
 | EXCLUDED | 3 | Intentionally excluded given local-only or independent-product scope. |
 
@@ -55,7 +55,7 @@ No capability is certified for production in this preview.
 | ED-04 | Crop, resize and rotate | P2 | PREVIEW_PARTIAL | All | S1 | Crop, proportional resize and rotate derive raster base with explicit layer-bake warning; undo restores prior state within budget. |
 | ED-05 | Cut out middle sections and join edges | P2 | PREVIEW_PARTIAL | All | S1 | Remove a selected full-width row band or full-height column band and join exact remaining pixels including alpha; whole dimension refused; undo within budget. Alternative seam styles pending. |
 | ED-06 | Borders, edge treatments and shadows | P2 | PREVIEW_PARTIAL | All | S1 | Configurable border color/width and feathered shadow margin in a derived image; bounded dimensions, exact original pixel placement; reversible history. Additional edge styles pending. |
-| ED-07 | Background removal and transparency | P5 | PLANNED | All | S1 | Remove a synthetic foreground/background mask; review editable result and preserve alpha. |
+| ED-07 | Background removal and transparency | P5 | PREVIEW_PARTIAL | All | S1 | Explicit bounded region and color seed, four-connected RGBA tolerance mask, highlight/result review, selected pixels zeroed including hidden RGB, original and undo preserved. Complex/semantic segmentation pending. |
 | ED-08 | Freehand pen, marker and highlight | P2 | PREVIEW_PARTIAL | All | S1 | Editable freehand pen and translucent marker with bounded 512-point paths; editable highlight; preserve original, translate stroke, roundtrip project and undo. Live gesture testing pending. |
 | ED-09 | Lines and arrows | P2 | PREVIEW_PARTIAL | All | S1 | Editable line/arrow anchor coordinates, color and width; arrowhead styles and direct manipulation pending. |
 | ED-10 | Shapes | P2 | PREVIEW_PARTIAL | All | S1 | Editable rectangle and ellipse outline and filled variants, coordinates, color and width; polygon and custom fills still pending. |
@@ -72,8 +72,8 @@ No capability is certified for production in this preview.
 | ED-21 | Zoom, pan, snapping and object alignment | P2 | PREVIEW_PARTIAL | All | S1 | Fit/25/50/100/150/200 percent viewport and scroll pan, image-coordinate mapping, approximate topmost-visible selection, bounded anchor/stroke move, 8/16px snap, six canvas anchor alignments, one undo. Precise shape hit, multi-select and live gesture acceptance pending. |
 | ED-22 | Local OCR text extraction | P3 | PREVIEW_PARTIAL | All | S1,S3,T13,T14 | Explicit local Tesseract TSV with selected installed languages, bounded output/deadline/cancel, word boxes and confidence, editable recognized text review and explicit copy. Real engine and language accuracy acceptance pending. |
 | ED-23 | OCR text replacement/removal | P5 | PREVIEW_PARTIAL | All | S1,S3,T13 | Select OCR word and review simple editable opaque background/text patch with user-selected color, clipping to region, preserve original and undo. Complex backdrop reconstruction/font matching pending. |
-| ED-24 | Move/remove detected interface objects | P5 | PLANNED | All | S1,S3 | Detect a fixture UI element, move/remove with background repair preview. |
-| ED-25 | Simplify interface screenshot | P5 | PLANNED | All | S1,S3 | Turn complex screenshot into editable simplified geometry; verify without upload. |
+| ED-24 | Move/remove detected interface objects | P5 | PREVIEW_PARTIAL | All | S1,S3 | Explicit connected-color region candidate, bounded mask preview, remove or move chosen pixels with transparent/opaque flat repair, preserve original and undo. Not reconstructed background or semantic UI-object detection. |
+| ED-25 | Simplify interface screenshot | P5 | PREVIEW_PARTIAL | All | S1,S3 | Local quantized connected-color components, minimum size/density filter, deterministic ≤40 candidates, user reviews/unchecks approximations, adds editable solid background and rectangle layers in one undo. No semantic AI or secure redaction guarantee. |
 | ED-26 | Automatic sensitive data detection | P3 | PREVIEW_PARTIAL | All | S1,S2,T13 | Local heuristic email, phone, Luhn card and labeled-secret candidates from OCR words/lines with bounding boxes. No automatic cover; manually check matches or select a word, atomic batch undo. False-positive/negative and engine accuracy acceptance pending. |
 | ED-27 | Original tutorial and document templates | P5 | PREVIEW_PARTIAL | All | S1 | Editable local guide title, ordered flattened steps, descriptions and manual markers; two original layouts; bounded independent CAPGUID1 save/reopen. |
 | ED-28 | Batch image effects and conversion | P6 | PLANNED | All | S1 | Process test set locally with rules, explicit destinations, failure per item and no destructive default. |

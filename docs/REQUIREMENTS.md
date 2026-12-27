@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.10.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.11.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; private project/repository; local processing.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -95,3 +95,5 @@ Deliver a private-source-ready repository, requirements, capability matrix, arch
 Parity means a validated equivalent user outcome, not identical pixels, proprietary formats, algorithms or cloud service behavior. Matrix status values distinguish Phase 0 implemented code (core-verified vs native-unverified), planned, local substitute and excluded. Any OS limitation requires a visible capability message and test or a documented supported substitute. Release 1.0 requires approved scope exceptions; otherwise it remains pre-release. No row is marked fully accepted in the preview. See RELEASE-ACCEPTANCE.md for implemented subset.
 
 The v0.10.0-preview editor adds display-only zoom, scroll panning, direct approximate visible-layer selection and bounded anchor manipulation with optional snapping and canvas alignment. Original vector symbols and bounded local imported custom stamps remain editable in project schema 3. Named quick styles store only local color and width. Information overlays include only explicitly chosen current UTC time/OS/image dimensions or user-entered label; never claim current time as capture time.
+
+The v0.11.0-preview local image operations require a reviewed region and seed color. Bounded connected RGBA masking supports transparency, selected object removal and movement with flat repair; simplification proposes bounded approximate rectangle geometry and retains editable layers. No semantic recognition, recovered hidden content, secure redaction or cloud-dependent intelligence is implied.

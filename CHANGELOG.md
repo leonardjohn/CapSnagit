@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0-preview — local color-based image operations
+- Explicit bounded four-connected color/alpha mask, highlight review, transparent or opaque repair, overlap-safe object-region movement; preserve original and undo.
+- Deterministic approximate rectangular component suggestions with candidate review and one-command editable background/rectangle layers. No cloud AI, background reconstruction or secure redaction claim.
+- Synthetic suite for mask bounds, alpha, source preservation, movement, deterministic components, caps and editable undo. Live visual quality and hardware acceptance pending.
+
 ## 0.10.0-preview — editor controls and reusable content
 - Independent canvas zoom and scroll pan; visible topmost-layer selection, bounded anchor/stroke translation, optional grid snapping, six canvas alignments and duplication with single history commands.
 - Five original vector stamps, normalized local custom stamp import and schema 3 asset support, preserving legacy readers in the new application.

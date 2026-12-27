@@ -11,6 +11,7 @@
 #include "desktop/ocr_dialog.hpp"
 #include "desktop/guide_dialog.hpp"
 #include "desktop/media_edit_dialog.hpp"
+#include "desktop/local_image_dialog.hpp"
 #include <QSignalBlocker>
 #include <QScrollArea>
 #include <QCheckBox>
@@ -198,8 +199,16 @@ MainWindow::MainWindow() {
     });
     append_=edit->addAction(tr("Append overlapping file down…"),this,[this]{appendFrame(StitchAxis::Vertical);});
     appendRight_=edit->addAction(tr("Append overlapping file right…"),this,[this]{appendFrame(StitchAxis::Horizontal);});
+    edit->addAction(tr("Local image operations…"),this,[this]{
+        if(document_.workspace().busy()||ocrBusy_||document_.image().isNull())return;
+        LocalImageResult result;
+        if(!reviewLocalImageOperation(this,document_.image(),maxAnnotations-int(document_.annotations().size()),result))return;
+        if(!result.raster.isNull()){editResult(std::move(result.raster),tr("Reviewed local pixel edit applied; original retained"));return;}
+        QString reason;if(!document_.addAnnotations(std::move(result.layers),reason)){error(reason);return;}
+        scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
+    });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.10.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.11.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);

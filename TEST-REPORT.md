@@ -1,4 +1,4 @@
-# CapSnagit v0.10.0-preview — development validation
+# CapSnagit v0.11.0-preview — development validation
 Private repository; this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -29,10 +29,19 @@ The native adapter tests cover bounded JSON metadata parse, invalid stream condi
 ## Boundaries and limitations
 The media editor requires a separately installed, trusted FFmpeg/FFprobe pair. It forces allowlisted file inputs, disables MOV external data references, uses typed commands without shell/filter path interpolation, monitors output size and deadline, maps only selected streams, and restricts same-volume staging directory on POSIX; not a full sandbox or network proof. Device/remote filesystems, hostile executables or mounted/synced folders are outside the trust boundary. Normal cancellation cleans temporary output; crash or OS failure may leave it. Content-level redaction not implied. Approximate timestamp normalization and fixed noise filter require listening/playback; no live narration recorder in slideshow dialog. Recording hardware, system loopback/mixing, Wayland capture, other partially implemented/planned items and distribution signing remain incomplete.
 
-## v0.10.0-preview candidate
+## Verified v0.10.0-preview baseline
+Exact commit 88cd485bdc51e5f29e4d131812b789f013d887329ad3079b0f21b5c02a3bd362, tree 0adff58f5065b05696bc18713961274f6a3477f52dbaaa6d2d47fb6fa53cf023, [run 52078265311](https://github.com/leonardjohn/CapSnagit/actions/runs/52078265311). Four jobs SUCCESS; 47 suites passed, five explicit skips (2 Linux Qt encoder unavailable, 3 native external CLI tools unavailable). Editor suite passed all four platforms; Linux actual media adapter passed. Artifacts Intel 17963369188, ARM 17963039513, Windows 17963092643, source 17962813601 (91 files, SHA-256 c1e8cd7e76b2f940fd7dde21e77f615df861fcd0d9d29388cee1e162e076289d matches local). Actual device/gesture acceptance unverified.
+
+### v0.10 pre-push evidence (historical)
 - Portable core and typed media planner PASS locally; 95 matrix IDs checked.
 - New editor suite: zoom mapping/fit/clamping, visible selection, anchor/stroke translation and snapping, vector and normalized raster stamp rendering, alpha and metadata stripping, schema 3 project roundtrip/rejection, local style settings persistence and malformed input. Native compilation/tests PENDING via CI; Qt/CMake unavailable locally.
 - Live viewport scrolling, DPI, gesture selection, stamp/overlay editing and settings UI acceptance NOT RUN. Selection uses approximate bounds, alignment uses control points rather than exact glyph bounds. Custom raster stamps normalized, not vector conversion; no custom asset catalog or full theme system. Overlay is explicit current information, not original capture metadata.
 - Source package and exact remote tree to be verified; three native target packages plus Linux compile/test gate required.
 
-Matrix: 95 requirements, 1 core verified, 5 starter unverified, 72 preview partial, 10 planned, 4 local alternatives, 3 excluded.
+## v0.11.0-preview candidate
+- Portable core and media planner PASS locally; matrix validation required.
+- New local image operations suite: bounded exact/tolerant RGBA masks, region and alpha, disconnected selections, source preservation, zeroed transparent pixels, overlap-safe movement and opaque flat repair, invalid masks/offsets, deterministic component filtering/order, editable layers and undo. Native compilation/tests PENDING via CI; Qt/CMake unavailable locally.
+- Live mask/region selection, candidate visual accuracy, responsiveness and resource use NOT RUN. No semantic segmentation, reconstructed background or automatic redaction. Raster edits explicitly bake visible layers; original/undo preserved within document limits.
+- Source package and exact remote tree verification required; three native target packages plus Linux compile/test gate required.
+
+Matrix: 95 requirements, 1 core verified, 5 starter unverified, 75 preview partial, 7 planned, 4 local alternatives, 3 excluded.
