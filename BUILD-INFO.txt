@@ -1,9 +1,9 @@
 Project: CapSnagit
-Version: 0.17.0-preview
+Version: 0.18.0-preview
 Scope: incomplete development candidate, no production parity certification
-Repository: leonardjohn/CapSnagit (private)
+Repository: leonardjohn/CapSnagit (public; owner changed visibility 2026-12-27)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture disabled
 Toolchain: C++17; CMake 3.21+; Qt 6.8.3 reference with Multimedia (6.5+ editor-only); Python 3.9+
-Local test: verified v0.16.1 exact four-platform CI 52092504415, 72 passed/5 explicit skips, Windows SDK fix, all three native target packages and matching 112-file source. v0.17 portable planner and real synthetic FFmpeg audio PASS, native gate pending; real model/device acceptance unverified
-Third-party binary inclusion: SDK deployment only in CI; license review before external distribution
+Local test: exact v0.17.0 four-platform CI 52095019404 attempt 5 SUCCESS, 76 passed/5 explicit skips and all four artifacts; v0.18 synthetic keyboard suite and native gate pending; live accessibility and device acceptance unverified
+Third-party binary inclusion: SDK deployment only in CI; public CI artifacts include deployed SDK runtime; distribution license review pending

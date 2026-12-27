@@ -1,6 +1,6 @@
 # CapSnagit — product requirements
-**Version:** 0.17.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
-**Owner decisions:** macOS, Windows and Linux; private project/repository; local processing.
+**Version:** 0.18.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Owner decisions:** macOS, Windows and Linux; public source repository (owner changed visibility on 2026-12-27 for standard CI); local-only processing and private application data.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
 ## 1. Outcome and scope
@@ -72,12 +72,12 @@ These are engineering goals, not measured results. Establish reference system sp
 | NFR-07 | Atomic commit/recovery of saved project or metadata; no destructive replace without confirmation. Export must never modify original media. |
 | NFR-08 | Keyboard navigation, visible focus, accessible control names, contrast, scalable UI, reduced-motion preference and screen-reader smoke tests on platform. |
 | NFR-09 | App-managed data and logs minimize sensitive metadata; protect library permissions as supported; no logs of image content/OCR/token text. Encryption at rest is future user-approved feature, not assumed. |
-| NFR-10 | Reproducible build instructions, SBOM/dependency inventory, scan source and history before private push, test Linux X11+Wayland, macOS Intel+ARM, Windows x64. Pin audited version/commit hashes for release workflows. |
+| NFR-10 | Reproducible build instructions, SBOM/dependency inventory, scan source and history before public push, test Linux X11+Wayland, macOS Intel+ARM, Windows x64. Pin audited version/commit hashes for release workflows. |
 | NFR-11 | Native packaging and signature/notarization workflows evaluated per OS; no false claim of certification or signed release until tested. |
 | NFR-12 | Safe redacted export tests inspect pixel areas, metadata and absence of embedded originals; do not regard mere blur as secure redaction. |
 
 ## 5. Phase 0 scope and delivery definition
-Deliver a private-source-ready repository, requirements, capability matrix, architecture, dependency decisions, test plan, runnable starter code where prerequisites exist, and reproducible source package. The starter supports local image open/preview, explicit local copy, PNG export, and an experimental primary screen operation on Qt desktop adapters. It is not a feature-complete capture product and does not implement persistent library, annotations, video, OCR, native platform adapters or Wayland portal capture. CI config is present; CI results and live tests are not claimed until run.
+Deliver a source-ready repository, requirements, capability matrix, architecture, dependency decisions, test plan, runnable starter code where prerequisites exist, and reproducible source package. The starter supports local image open/preview, explicit local copy, PNG export, and an experimental primary screen operation on Qt desktop adapters. It is not a feature-complete capture product and does not implement persistent library, annotations, video, OCR, native platform adapters or Wayland portal capture. CI config is present; CI results and live tests are not claimed until run.
 
 **Phase 0 acceptance:** no secrets or captures in the repository; core has boundary/state tests; image codec and GUI smoke scenarios implemented for a Qt-equipped environment; actual available tests recorded; checksum and source archive verified; documentation and matrix internally consistent.
 

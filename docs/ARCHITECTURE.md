@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.17.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.18.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -10,7 +10,7 @@ Version 0.17.0-preview | Target architecture; desktop image tools and experiment
 | 004 | Immutable originals + versioned editable graph | Non-destructive operation history; flattened export is separate, with a secure-redaction export pathway. |
 | 005 | Local SQLite catalog + filesystem media | Efficient indexing, quotas and backup; relational metadata not duplicated in capture buffers. |
 | 006 | Explicit capability negotiation | Disable unsupported features and explain why; no silent downgrade that bypasses privacy or misrepresents output. |
-| 007 | Private source, CI and licensing gate | Private distribution is not a third-party license exemption; review Qt, codecs, OCR and other SDK redistribution before release. |
+| 007 | Public source, CI and licensing gate | Public preview artifacts are not a third-party license exemption; review Qt, codecs, OCR and other SDK redistribution before release. |
 | 009 | Separate optional local FFmpeg CLI for media editing | Pure typed argv planner + guarded Qt QProcess adapter, user approves executable pair; no shell, file-only input, metadata minimized, no binary redistribution. Tool/source trust and host filesystem limits remain. |
 | 008 | No dependency on Snagit proprietary formats/assets | Independently developed original UI and file schemas; import standard formats only. |
 
@@ -116,7 +116,7 @@ Implemented independently designed .capsnap schema 1 / schema 2 (advanced tools 
 Qt 6.5+ Core/Gui/Widgets/Sql, C++17 compiler, CMake 3.21+, Python 3.9+ for traceability validation. Native hotkeys use system User32/Carbon frameworks and optional Linux libxcb via pkg-config (required in Linux CI); no extra bundled runtime library is introduced for macOS/Windows. Reference SDK candidate 6.8.3 for reproducible trial across targets. Qt Creator/official Qt SDK, Xcode Command Line Tools (macOS), VS 2022/MSVC (Windows), GCC/Clang + CMake (Linux). Future codec/Qt distribution obligations, license compatibility, signing identity and OS availability must be reviewed prior to release. Pin reviewed dependencies and CI action commits in release workflow; starter workflow uses version tags and is not a supply-chain certification.
 
 ## 9. Packaging and testing
-Native macOS bundle (.app then DMG, separate Intel and ARM or universal after testing); Windows installer/MSIX or signed EXE with required runtime; Linux AppImage/DEB and portal-compatible environment. Private CI deploys test ZIP packages only after successful compile and CTest. They are not signed/notarized production packages. Build and test gates: portable unit tests, Qt image tests, headless GUI smoke, interactive capture permission and policy tests, actual OS matrix, codec tests, differential performance fixtures, fuzz archive/image parser before mature releases. See TEST-PLAN.md.
+Native macOS bundle (.app then DMG, separate Intel and ARM or universal after testing); Windows installer/MSIX or signed EXE with required runtime; Linux AppImage/DEB and portal-compatible environment. Public standard CI deploys preview ZIP packages only after successful compile and CTest. They are not signed/notarized production packages. Build and test gates: portable unit tests, Qt image tests, headless GUI smoke, interactive capture permission and policy tests, actual OS matrix, codec tests, differential performance fixtures, fuzz archive/image parser before mature releases. See TEST-PLAN.md.
 
 ## 10. Preview implementation boundary
 - Shared image document retains an original and working bitmap plus up to 100 editable layers. At most 20 state snapshots per history stack (96 MiB per stack, deduplicated shared base buffers). Raster geometry operations require confirmation to bake or discard layers; undo restores prior snapshot within budget. No direct canvas object selection, non-destructive geometry graph or persistent undo history.
@@ -166,3 +166,7 @@ On Windows the editor launches the same executable in a restricted internal obje
 ### Offline captions and reviewed chapter excerpts (v0.17)
 
 The local media adapter probes explicitly selected audio/video, refuses no/multiple audio tracks and >30-minute media, forces a known demuxer and local-file protocol, disables MOV external data references, maps the only audio stream and prepares 16 kHz mono signed 16-bit PCM WAV with initial timeline alignment and bounded duration. Actual offsets/sync still require playback acceptance. A user-approved whisper-cli executable and model are validated as explicit local paths, no downloading or arbitrary arguments. Private temp workspace, no shell, 20-minute inference deadline, polling cancellation, bounded output/logs and strict SRT parse. Imported SRT is independent of the model. Review is editable text, validates sequential UTF-8 cues, range, non-overlap and count, and exports SRT/WebVTT or user-reviewed chapter excerpts via fresh staged file and rename. WebVTT markup escaped; SRT literal text some players may interpret. Chapters use interval-based extractive text, not a language-model summary. Original input and existing output files remain untouched. Third-party tools are trusted user-selected executables, not sandboxed. No audio/image/text transmission by CapSnagit; OS-mounted/synced sources and external tool behavior remain outside control.
+
+### Keyboard canvas gestures (v0.18)
+
+Canvas focus maintains a clamped image-pixel cursor independent from widget zoom and avoids converting keyboard gestures through screen coordinates. The keyboard and pointer paths share the existing selection/stroke callbacks and downstream validation. An uncommitted anchor or bounded stroke remains transient, and Escape, focus loss or image/tool/zoom changes discard it; key autorepeat cannot submit additional edits. The main scroll area tracks keyboard movement. The focused canvas draws a black/white outline/crosshair with an accessible description of coordinates and anchor state. Actual screen-reader announcements, interaction with OS focus/accessibility settings and high-DPI viewport behavior require live review.

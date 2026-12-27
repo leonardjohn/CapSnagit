@@ -1,6 +1,6 @@
-# CapSnagit v0.17.0-preview — local acceptance guide
+# CapSnagit v0.18.0-preview — local acceptance guide
 
-**This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Private GitHub Actions artifacts expire; the repository owner can access them from Actions. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
+**This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
 | Artifact target | Native host |
 |---|---|
@@ -129,3 +129,8 @@ Full native capture adapters for window/region and Wayland, advanced editable tr
 71. Import a synthetic local SRT with several cues. Review/edit timestamps and text; refuse overlapping/out-of-order/malformed entries and invalid UTF-8. Export new SRT and WebVTT, confirm content and escape behavior, test existing/case-colliding outputs. Original file remains unchanged.
 72. Separately install a trusted offline whisper-cli and a compatible local model alongside existing approved FFmpeg/FFprobe. Choose a synthetic or consented local media file with speech (under 30 min). Confirm parameters, cancel an operation, compare reviewed captions against speech and timing, test language selection, missing/incompatible model and silent input. No app-side model download. Synthetic fixture CLI is not a speech accuracy test.
 73. Group captions by a chosen chapter interval and review/edit suggested timestamps/excerpts. Export new TXT; no AI-generated narrative. Test sensitive text handling, local staging cleanup, interrupted conversion and free-storage errors. Verify external tools offline and review actual model performance.
+
+### Keyboard canvas accessibility (v0.18)
+74. Open a synthetic image and use Tab/Shift+Tab to focus and leave the canvas. Verify focus contrast on bright and dark backgrounds; arrow moves 1 physical image pixel and Shift moves 10 at fit, 25%, 100%, 200% and mixed display DPI. Home/End clamp to corners; viewport pans when zoomed.
+75. With each annotation family, use Enter/Space to anchor and finish; click actions use two presses without movement. Test crop/row cut, arrow, click step, pen/marker, layer select and move, and privacy review prompts. Escape before commit, Tab away, tool/image/zoom change and hold-down Enter must not submit unintended edits. Verify mouse path still works. Confirm region picker uses the same exact pixel coordinates, and Enter on canvas does not accept the dialog prematurely.
+76. Use VoiceOver, Narrator and a Linux screen reader with platform keyboard navigation enabled. Check announced canvas coordinates, anchored state, focus order, disabled/read-only controls and visible contrast at different DPI/theme settings. No certification is implied by the synthetic event suite.

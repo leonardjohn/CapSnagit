@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0-preview — keyboard-accessible canvas
+
+- Exact pixel cursor with keyboard focus, crosshair, arrows/Shift and Home/End, explicit anchor and commit, bounded strokes, cancellation, and keyboard-position viewport scrolling.
+- Qt Widgets synthetic event regression suite; live screen-reader, high-DPI and interaction acceptance remain required.
+- Documented owner-authorized public source/CI visibility change; existing license and local data boundary unchanged. No billing changes.
+
 ## 0.17.0-preview — offline reviewed captions and chapter excerpts
 
 - Existing local SRT import, optional trusted whisper-cli and explicitly selected local model, bounded local FFmpeg audio normalization and transcript execution.

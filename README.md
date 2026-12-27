@@ -1,5 +1,5 @@
 # CapSnagit
-**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.17.0-preview
+**Offline-first cross-platform screen capture project** · Acceptance development preview · v0.18.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
@@ -103,14 +103,14 @@ Choose keep range, remove range, join clips, GIF, still frame, fixed noise reduc
 
 The editor forces allowlisted demuxers and file-only protocol arguments, disables MOV external data references, uses no shell, accepts at most one video and one audio stream per clip, rejects attached pictures, oversized/unsupported inputs, and writes only to a restricted temporary directory near the output. An output is published to a new nonexisting path only after codec/dimension/duration/track or PNG validation. Cancel, failure and timeout remove normal temporary files; a crash can leave temporary local data. Limits: up to 12 inputs including narration, 4 GiB each / 8 GiB combined, 8192 px and ≤32 Mi pixels, up to an hour of output and <1 GiB media output, 15 s probes and 10 min encode. These are safeguards, not a sandbox, disk quota, secure erasure or secure-redaction system. A trusted tool and host filesystem are prerequisites; mounted or synced folders and associated viewers are outside app control. Timestamp normalization, nonzero stream offsets, audio quality, playback and timing on real recordings require review; subtitles, data streams, additional audio tracks and copied container metadata are not retained. No full nonlinear timeline preview yet.
 
-## Private source control and acceptance packages
-Repository: https://github.com/leonardjohn/CapSnagit. Keep private; existing Apache 2.0 LICENSE is preserved. Clone from your own authenticated GitHub environment:
+## Source control and acceptance packages
+Repository: https://github.com/leonardjohn/CapSnagit. The owner explicitly switched the repository to public on 2026-12-27 to use standard public CI runners. Existing Apache 2.0 LICENSE is preserved. Source, history, Actions logs and artifacts can now be publicly accessible. Only synthetic fixtures belong in Git/CI; local application data remains private. Clone:
 ```sh
 git clone git@github.com:leonardjohn/CapSnagit.git
 cd CapSnagit
 git status --short
 ```
-Actions workflow builds Linux x64 (compile/test only), macOS x86_64, macOS arm64 and Windows x64. On successful native build/test/deploy, private Actions artifacts contain the matching ZIP plus SHA256SUMS.txt. Do not label them accepted before permission, runtime and local user checks. Read [native acceptance instructions](docs/RELEASE-ACCEPTANCE.md). No public release or installer signing credentials are included. Pin audited third-party CI action commit hashes and review dependency redistribution before production.
+Actions workflow builds Linux x64 (compile/test only), macOS x86_64, macOS arm64 and Windows x64. On successful native build/test/deploy, preview Actions artifacts contain the matching ZIP plus SHA256SUMS.txt. Do not label them accepted before permission, runtime and local user checks. Read [native acceptance instructions](docs/RELEASE-ACCEPTANCE.md). No formal release or installer signing credentials are included. Pin audited third-party CI action commit hashes and review dependency redistribution before production.
 
 ## Documentation
 - [Requirements](docs/REQUIREMENTS.md)
@@ -144,3 +144,7 @@ On Windows 10 (1703+) / Windows 11, select **Capture → Visible object capture*
 ### Offline captions and chapter summaries
 
 Open **File → Offline captions and chapters**. Import an existing local SRT (no model needed), or choose an audio/video file up to 30 minutes, trusted installed FFmpeg and FFprobe, whisper-cli, and a compatible local model. CapSnagit does not obtain models or tools, and all app-provided arguments are local. The optional external tools run outside the application's control; approve only trusted offline installations. For transcription the app normalizes selected audio to private mono 16 kHz PCM, then requests SRT, with bounded execution, cancellation and output validation. Timing can differ from media playback, especially for offsets and unusual streams: verify it against the source. Review and edit every cue, then export a NEW .srt or .vtt. Chapter suggestions group cue starts by chosen duration and use short transcript excerpts (not AI-written narrative); review/edit and export a new TXT. No content is automatically saved or uploaded by CapSnagit. Model quality, language accuracy, actual real-model inference and performance require local testing; synthetic CI fixtures are not speech recognition.
+
+### Keyboard-accessible canvas editing
+
+Tab to the canvas. Use arrows to position the contrasting crosshair one image pixel at a time (Shift + arrows moves ten); Home/End jump to opposite corners. Enter or Space anchors a gesture; move to the end and press Enter/Space again to apply the current tool. For click tools, press twice without moving. Pen and marker collect the visited pixel points up to their existing limit. Escape cancels an in-progress gesture; leaving the canvas, changing the image, zoom or tool cancels it as well. The main viewport pans to the keyboard position, and the region picker also accepts numeric coordinates. Selection actions reuse the same explicit review/validation as pointer editing. Live OS accessibility tree, screen-reader, focus-order, contrast and high-DPI checks remain pending.

@@ -29,9 +29,13 @@ bool chooseRegion(QWidget* parent,const QImage& source,QRect& region) {
     if(source.isNull())return false;
     QDialog dialog(parent);dialog.setWindowTitle(QObject::tr("Select capture region"));dialog.resize(980,680);
     auto* layout=new QVBoxLayout(&dialog);
-    auto* intro=new QLabel(QObject::tr("Drag a region on the frozen display, or enter exact physical pixel coordinates. Only the confirmed crop becomes the new workspace."));
+    auto* intro=new QLabel(QObject::tr("Drag a region, use Tab to focus the canvas and Enter/Space to start/finish with arrows (Shift: 10 pixels), or enter exact pixel coordinates. Esc cancels an active selection. Confirm the crop to capture."));
     intro->setWordWrap(true);layout->addWidget(intro);
     auto* canvas=new Canvas(&dialog);canvas->setImage(source);layout->addWidget(canvas,1);
+    auto* position=new QLabel(QObject::tr("Keyboard position: focus canvas and use arrow keys."));layout->addWidget(position);
+    canvas->onKeyboardPosition=[position](QPoint pixel,QPoint,bool){
+        position->setText(QObject::tr("Last keyboard pixel: %1, %2").arg(pixel.x()).arg(pixel.y()));
+    };
     auto* fields=new QHBoxLayout;
     auto spin=[&](const QString& name,int min,int max,int value){
         fields->addWidget(new QLabel(name));auto* s=new QSpinBox(&dialog);

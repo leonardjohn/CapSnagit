@@ -113,6 +113,12 @@ MainWindow::MainWindow() {
     column->addLayout(controls);
     preview_=new Canvas;auto* scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setWidget(preview_);
     scroll->setAccessibleName(tr("Image viewport; scroll to pan when zoomed"));column->addWidget(scroll,1);
+    auto* keyboardHint=new QLabel(tr("Canvas keyboard: arrows move, Shift moves 10 pixels, Enter/Space start and finish, Esc cancels."));
+    keyboardHint->setWordWrap(true);column->addWidget(keyboardHint);
+    preview_->onKeyboardPosition=[scroll,keyboardHint](QPoint pixel,QPoint widget,bool){
+        scroll->ensureVisible(widget.x(),widget.y(),24,24);
+        keyboardHint->setText(QObject::tr("Last keyboard pixel %1, %2. Arrows move; Shift ×10; Enter/Space; Esc cancels.").arg(pixel.x()).arg(pixel.y()));
+    };
     QString styleError;stylesWritable_=loadStyles(defaultStylePath(),styles_,styleError);
     refreshStyles();saveStyle->setEnabled(stylesWritable_);removeStyle->setEnabled(stylesWritable_);
     connect(zoom_,&QComboBox::currentIndexChanged,this,[this](int){preview_->setZoomPercent(zoom_->currentData().toInt());});
@@ -240,7 +246,7 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.17.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.18.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -285,7 +291,7 @@ void MainWindow::updateWorkspace(const QString& message) {
     ocr_->setEnabled(has&&!ocrBusy_);
     details_->setText(state.hasImage()?tr("%1 × %2 pixels · %3 layers · %4").arg(state.width()).arg(state.height()).arg(document_.annotations().size()).arg(unsaved_?tr("Unsaved changes"):tr("Saved / opened")):tr("No image loaded"));
     if(availability_==CaptureAvailability::PortalRequired)details_->setText(details_->text()+tr(" · Wayland display capture unavailable"));
-    preview_->setImage(document_.image());selectedLayer_=-1;zoom_->setEnabled(has);snap_->setEnabled(has);statusBar()->showMessage(message,8000);
+    preview_->setEnabled(has);preview_->setImage(document_.image());selectedLayer_=-1;zoom_->setEnabled(has);snap_->setEnabled(has);statusBar()->showMessage(message,8000);
 }
 void MainWindow::closeEvent(QCloseEvent* event){
     if(document_.workspace().busy()||ocrBusy_||!approveReplaceDocument()){event->ignore();return;}hotkeys_.stop();event->accept();

@@ -7,6 +7,8 @@
 #include <vector>
 class QPaintEvent;
 class QMouseEvent;
+class QKeyEvent;
+class QFocusEvent;
 namespace capsnag {
 class Canvas final : public QWidget {
 public:
@@ -17,11 +19,15 @@ public:
     void setStrokeMode(bool active);
     std::function<void(QPoint,QPoint)> onSelection;
     std::function<void(std::vector<QPoint>)> onStroke;
+    std::function<void(QPoint, QPoint, bool)> onKeyboardPosition;
 protected:
     void paintEvent(QPaintEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
     void mouseMoveEvent(QMouseEvent*) override;
     void mouseReleaseEvent(QMouseEvent*) override;
+    void keyPressEvent(QKeyEvent*) override;
+    void focusInEvent(QFocusEvent*) override;
+    void focusOutEvent(QFocusEvent*) override;
 private:
     QRect displayRect() const;
     QPoint imagePoint(QPoint point) const;
@@ -33,6 +39,14 @@ private:
     bool strokeMode_=false;
     std::vector<QPoint> strokePoints_;
     void appendStrokePoint(QPoint point);
+    void cancelGesture();
+    bool canEdit() const;
+    QPointF widgetPoint(QPoint pixel) const;
+    void updateKeyboardDescription();
+    void reportKeyboardPosition();
+    QPoint keyboardPoint_;
+    QPoint keyboardAnchor_;
+    bool keyboardSelecting_=false;
     QRect selection_;
 };
 }

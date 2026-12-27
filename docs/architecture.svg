@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" role="img" aria-labelledby="title desc">
   <title id="title">CapSnagit local-first architecture and release pipeline</title>
-  <desc id="desc">Shared Qt desktop and local image operations; OS capture adapters and future services; private release pipeline for Mac Intel, Mac Apple Silicon and Windows.</desc>
+  <desc id="desc">Shared Qt desktop and local image operations; OS capture adapters and future services; preview release pipeline for Mac Intel, Mac Apple Silicon and Windows.</desc>
   <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L9 3L0 6" fill="#6a839c"/></marker>
   <style>text{font-family:system-ui,sans-serif;fill:#172c40}.heading{font-size:29px;font-weight:700}.sub{font-size:16px;fill:#526578}.label{font-size:20px;font-weight:650}.small{font-size:15px}.tiny{font-size:13px}.line{stroke:#6a839c;stroke-width:2;fill:none;marker-end:url(#arrow)}.future{fill:#f3f5f8;stroke:#9aa8b5;stroke-width:2;stroke-dasharray:7 5}.ready{fill:#e4f3ef;stroke:#21917e;stroke-width:2}.os{fill:#edf4fe;stroke:#4b78a8;stroke-width:2}</style></defs>
   <rect width="1200" height="790" fill="#fcfdff"/>
@@ -22,11 +22,11 @@
   <rect x="796" y="377" width="361" height="75" rx="9" class="future"/><text x="976" y="403" class="label" text-anchor="middle">Linux/Wayland</text><text x="976" y="426" class="tiny" text-anchor="middle">User-mediated portal planned</text>
   <path d="M465 336V345M465 452V473M735 452V473M1015 452V473" class="line"/>
   <rect x="43" y="474" width="1114" height="74" rx="9" class="ready"/><text x="600" y="500" class="label" text-anchor="middle">Local data boundary</text><text x="600" y="526" class="small" text-anchor="middle">Editable .capsnap · reviewed PNG · private MP4/GIF · library · .capguide/PDF · no cloud or telemetry</text>
-  <text x="43" y="588" class="heading">Private acceptance package pipeline</text>
-  <rect x="43" y="610" width="185" height="72" rx="9" class="os"/><text x="135" y="638" class="label" text-anchor="middle">Private Git</text><text x="135" y="660" class="tiny" text-anchor="middle">Source + tests</text>
+  <text x="43" y="588" class="heading">Preview acceptance package pipeline</text>
+  <rect x="43" y="610" width="185" height="72" rx="9" class="os"/><text x="135" y="638" class="label" text-anchor="middle">Public Git</text><text x="135" y="660" class="tiny" text-anchor="middle">Source + tests</text>
   <rect x="263" y="610" width="240" height="72" rx="9" class="os"/><text x="383" y="638" class="label" text-anchor="middle">CI build &amp; tests</text><text x="383" y="660" class="tiny" text-anchor="middle">Fail closed on failure</text>
   <rect x="538" y="610" width="290" height="72" rx="9" class="os"/><text x="683" y="638" class="label" text-anchor="middle">Native deploy tooling</text><text x="683" y="660" class="tiny" text-anchor="middle">Mac x86_64, arm64 · Windows x64</text>
-  <rect x="863" y="610" width="294" height="72" rx="9" class="os"/><text x="1010" y="638" class="label" text-anchor="middle">Private artifacts</text><text x="1010" y="660" class="tiny" text-anchor="middle">ZIP + SHA-256 · device testing</text>
+  <rect x="863" y="610" width="294" height="72" rx="9" class="os"/><text x="1010" y="638" class="label" text-anchor="middle">Preview artifacts</text><text x="1010" y="660" class="tiny" text-anchor="middle">ZIP + SHA-256 · device testing</text>
   <path d="M228 646H263M503 646H538M828 646H863" class="line"/>
   <text x="43" y="726" class="small">Release gate: per-platform build, device permission tests, feature matrix acceptance, dependency review and signing.</text>
   <text x="43" y="751" class="tiny">Diagram describes source/target modules and automation; it is not proof of full feature parity or completed builds.</text>

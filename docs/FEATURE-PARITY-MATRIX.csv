@@ -89,8 +89,8 @@ COL-04,Collaboration,AI captions and chapter summaries,P5,PREVIEW_PARTIAL,All; s
 COL-05,Collaboration,Cloud handoff / AI-generated narrated tutorial,P7,EXCLUDED,All,"S2,S3",No external SaaS handoff. Local static guides and narration satisfy offline workflow.
 SYS-01,Platform,No network or telemetry at runtime,P0,STARTER_UNVERIFIED,All,LOCAL,No network code in starter; instrument future full app and dependencies before certification.
 SYS-02,Platform,Bounded image dimensions and capture state,P0,CORE_VERIFIED,All,LOCAL,"Portable tests reject invalid dimensions/overlap, preserve prior state, gate Wayland."
-SYS-03,Platform,Accessibility and UI scaling,P7,PLANNED,All,LOCAL,"Keyboard navigation, focus, screen reader, scaling and contrast manual smoke."
+SYS-03,Platform,Accessibility and UI scaling,P7,PREVIEW_PARTIAL,All,LOCAL,"Focusable canvas and contrast crosshair; exact clamped pixel arrows and Shift step, Home/End, explicit keyboard anchor/commit, bounded strokes, cancellation, viewport tracking and accessible position description. Full keyboard workflow, screen reader, scaling and contrast manual acceptance pending."
 SYS-04,Platform,Global preferences and configurable storage,P6,PREVIEW_PARTIAL,All,LOCAL,"Local atomic preset settings with bounded validated schema and explicit opt-in global shortcuts. Broader preferences, storage configuration and language settings pending."
-SYS-05,Platform,Signed native packages and updates,P7,PREVIEW_PARTIAL,All,LOCAL,"CI candidate builds deploy private native ZIPs; signing, installers, offline updates and real devices remain planned."
+SYS-05,Platform,Signed native packages and updates,P7,PREVIEW_PARTIAL,All,LOCAL,"CI candidate builds deploy public preview native ZIPs; signing, installers, offline updates and real devices remain planned."
 SYS-06,Platform,Performance and resource safeguards,P7,PLANNED,All,LOCAL,Measure requirements NFR-03 to NFR-07 on declared reference systems.
 SYS-07,Platform,Local data integrity and secure redaction audit,P7,PLANNED,All,LOCAL,"Run security suite incl path traversal, metadata, permissions, safe exports and recovery."

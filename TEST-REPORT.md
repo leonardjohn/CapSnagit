@@ -1,5 +1,5 @@
-# CapSnagit v0.17.0-preview — development validation
-Private repository; this is a preview, not production/hardware certification.
+# CapSnagit v0.18.0-preview — development validation
+Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
 - Historical checkout errors 51920587630 and 51920938784 corrected in fcab1e0; 51921154269 successful.
@@ -97,3 +97,11 @@ Exact commit 768c08f8ea6a45607fac0daab44a089e0b79c74494ab7930320c410457bd9eb6, t
 ## v0.17.0-preview candidate
 - New core caption audio plan and synthetic stand-in compilation PASS locally. Actual local FFmpeg synthetic 2s input produced 2.000s PCM signed 16-bit 16000 Hz mono WAV. Dedicated native caption suite and Linux actual integration with stand-in pending; no real model inference locally or in CI.
 - SRT UTF-8/ordered timestamps/size, import and edit review, VTT escapes, chapter excerpts, collision, cancellation and separate WAV preparation. Real model compatibility/latency/accuracy and unusual media offsets, native UI and device acceptance remain unverified.
+
+## Verified v0.17.0-preview baseline
+Exact commit 3d142a7aecedd84a67fe423691a63b02985a81040ec1e7aa5992b0b488a3a5e7, tree c9c3292d3aadc7c517f546b329639ea22363e09fa4272c77c62f63b17ef26ec2, [run 52095019404](https://github.com/leonardjohn/CapSnagit/actions/runs/52095019404) attempt 5. Previous four attempts blocked by exhausted private compute allowance; after owner changed repository to public, standard hosted jobs completed without billing changes. Four jobs SUCCESS: Windows 20 pass/1 skip, Linux 18 pass/2 skips, macOS Intel and ARM 19 pass/1 skip each; total 76 passed, five explicit skips (two Linux H.264 encoder unavailable, three optional native CLI integration unavailable). Caption suite passed all four; Linux actual FFmpeg + synthetic transcription stand-in passed. Artifacts Intel 17984131236, ARM 17982908967, Windows 17982549299, source 17982429597 (118 files); source SHA-256 5f8e2d4d0784473ed657923ba006dc9507eaccfbf9d7c4c0f805a8f27dda755c matches local. Real speech recognition and hardware acceptance not run.
+
+## v0.18.0-preview candidate
+- New keyboard-only image-pixel cursor, bounded pen/marker paths and explicit selection callback, Escape and focus/tool/image/zoom reset. Actual event-driven offscreen test target across four runners.
+- Local Qt/CMake unavailable. Portable core (28 checks including 5,000 differential cases), media planner and 95-ID matrix PASS; source validation required before push; native compilation/tests and packages pending CI.
+- Live keyboard focus order, screen reader, contrast, mixed-DPI display, region/dialog and all per-tool workflows remain unverified. Source/preview artifacts are public; no production licensing/signing or full-history audit claim.

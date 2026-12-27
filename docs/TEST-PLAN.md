@@ -38,7 +38,7 @@
 6. On Wayland capture button disabled with explanation; local import/copy/export remains usable.
 7. Close app; no image project automatically persisted by CapSnagit (explicit flattened library saves persist). Any system clipboard content remains subject to OS behavior.
 
-Additional live tests are listed in RELEASE-ACCEPTANCE.md (cases 10–60).
+Additional live tests are listed in RELEASE-ACCEPTANCE.md (cases 10–76).
 
 A test is PASS only when observed. Record OS, architecture, SDK/tool versions, command, fixture, result and exact revision. Report SKIP/NOT RUN separately. CI matrix builds are not live acceptance. Never capture private customer or credential data in test evidence.
 
@@ -61,3 +61,6 @@ Pure half-open physical coordinate tests cover negative origin, invalid and extr
 
 ### Offline captions and chapter excerpts (v0.17)
 Bounded SRT parsing and roundtrip, CRLF UTF-8, overlap/time/index bounds, invalid UTF-8/NUL, bytes/text limits, WebVTT escaping, extractive grouping and new-file collision protection. Linux required real FFmpeg adapter test uses synthetic audio/video; checks 16 kHz mono PCM, no overwrite and cancellation, then a compiled **synthetic CLI stand-in** asserting fixed argv and producing fixture SRT (not real inference). Actual local whisper.cpp model compatibility, speech recognition multilingual quality and A/V sync on different source offsets, resource use/cancel and real UI review remain device acceptance.
+
+### Keyboard canvas access (v0.18)
+Offscreen Qt Widgets keyboard event tests: exact image-pixel anchors, clamped bounds, Shift step, zoom independence, keypad Enter, repeat protection, default dialog button not activated, cancel, focus loss, new image, tool/zoom reset, bounded path storage, modified shortcuts, empty/read-only image. Main viewport scrolling, focus rings and spoken feedback across native platforms/DPI and normal mouse interaction require live acceptance.
