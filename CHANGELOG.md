@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.1-preview — CI package identity correction
+
+- Resolve artifact/archive names from the source packager version on all runners, and validate CMake, app, status bar, build metadata and README versions before building. Refuse stale hardcoded CI preview filenames.
+- v0.21.0 grid functionality unchanged; correction required because its first run named outputs v0.20.0, and Apple Silicon was cancelled before running. All three executed targets passed grid and other enabled tests. Native gate for the corrective revision required.
+
 ## 0.21.0-preview — exact two-axis screenshot grid
 
 - Explicit grid-cell file selection for 2–4 rows and columns, exact row-first and then vertical stitching with a 16-pixel minimum overlap on each complete seam, no guesses, duplicates or resampling. Ambiguous, mismatched or insufficient overlap aborts with row/column feedback.

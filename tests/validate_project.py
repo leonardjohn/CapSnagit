@@ -4,6 +4,9 @@ import argparse
 import collections
 import csv
 import re
+import runpy
+import subprocess
+import sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CSV = ROOT / "docs" / "FEATURE-PARITY-MATRIX.csv"
@@ -65,10 +68,31 @@ def render(rows):
             out.append("| " + " | ".join(cell(r[k]) for k in ["id","capability","milestone","status","platform","reference","acceptance"]) + " |")
         out.append("")
     return "\n".join(out).rstrip() + "\n"
+def validate_version():
+    packager = ROOT / "scripts" / "package-source.py"
+    version = runpy.run_path(str(packager))["VERSION"]
+    assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+-preview", version), "invalid preview version"
+    assert subprocess.check_output([sys.executable, str(packager), "--version"], text=True).strip() == version
+    base = version.removesuffix("-preview")
+    expected = {
+        "CMakeLists.txt": f"project(CapSnagit VERSION {base} LANGUAGES CXX)",
+        "BUILD-INFO.txt": f"Version: {version}",
+        "README.md": f"v{version}",
+        "src/desktop/main.cpp": f'app.setApplicationVersion(QStringLiteral("{base}"))',
+        "src/desktop/main_window.cpp": f"Local workspace · {base} preview",
+    }
+    for rel, fragment in expected.items():
+        assert fragment in (ROOT / rel).read_text(encoding="utf-8"), f"Version mismatch: {rel}"
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert not re.search(r"CapSnagit-[0-9]+\.[0-9]+\.[0-9]+-preview", workflow), "Hardcoded CI artifact version"
+    for dynamic in ("steps.preview.outputs.version", "${CAPSNAGIT_PREVIEW_VERSION}", "${env:CAPSNAGIT_PREVIEW_VERSION}"):
+        assert dynamic in workflow, "Missing dynamic CI version: "+dynamic
+    print(f"PASS: preview version {version} consistent; CI artifact names resolve from packager")
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--render", action="store_true")
     args = parser.parse_args()
+    validate_version()
     rows = load()
     generated = render(rows)
     if args.render:

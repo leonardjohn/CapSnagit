@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 import zipfile
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.21.0-preview"
+VERSION = "0.21.1-preview"
 FILES = [
     ".agents/skills/capsnagit-development/SKILL.md",
     ".github/workflows/ci.yml", ".gitignore", "AGENTS.md", "BUILD-INFO.txt", "CHANGELOG.md",
@@ -43,6 +43,7 @@ FILES = [
 ]
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--version", action="version", version=VERSION)
     parser.add_argument("--output", type=Path, default=ROOT.parent / f"CapSnagit-v{VERSION}-source.zip")
     args = parser.parse_args()
     output = args.output.resolve()

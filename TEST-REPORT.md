@@ -1,4 +1,4 @@
-# CapSnagit v0.21.0-preview — development validation
+# CapSnagit v0.21.1-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -140,3 +140,8 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 ## v0.21.0-preview candidate
 - New synthetic grid CTest target: exact alpha-bearing 2×2, 3×3, 4×4 reconstructions; under-minimum overlap, wrong count/dimensions, ambiguous and repeated content, localized horizontal and vertical seam mismatch, unchanged inputs and previous workspace, fresh raster, and estimated aggregate storage/overflow safeguards. Native CI required before advancing.
 - Reuse explicit local image decoder and display-only preview; actual file selection, zoom, review and replacement UI on hardware still require user acceptance. No automated scroll or dynamic seam reconstruction. Local environment lacks Qt/CMake.
+
+## v0.21.0-preview initial gate — incomplete
+- Commit `5bd11bfbde895ced50a66b867385813bbc11009cd2e32b42429395715e4d6c53`; tree `11a0dc183406815fa1b1da04afbb2937f612d6f8bcf5d9aaea9348d96972485a`; run [52140818867](https://github.com/leonardjohn/CapSnagit/actions/runs/52140818867). Linux 22 pass/2 skip, Windows 24 pass/1 skip, Intel 23 pass/1 skip, including grid tests; total 69 passes and 4 explicit skips. ARM cancelled without any steps/logs; no ARM test or artifact evidence. Source signature scan 584 blobs / 6,153,781 bytes / 0 findings.
+- Local and CI source ZIP hash `35d70a0705717da02fe077fa8456b011e365c90c8bd90458161c840265eb37e6` (128 files). Exact-commit artifacts 17987604846 (source), 17988357517 (Windows), 17988048617 (Intel), but CI incorrectly named each v0.20.0 due to a hardcoded workflow label. Do not treat these as the accepted v0.21 package.
+- v0.21.1 corrective candidate keeps the same grid features and automatically derives artifact/archive names from the source identity. Traceability script checks version consistency and forbids hardcoded CI preview names. Full four-platform gate pending.
