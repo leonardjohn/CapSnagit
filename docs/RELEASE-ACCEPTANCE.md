@@ -1,4 +1,4 @@
-# CapSnagit v0.19.0-preview — local acceptance guide
+# CapSnagit v0.20.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -138,3 +138,7 @@ Full native capture adapters for window/region and Wayland, advanced editable tr
 ### Resource safeguards (v0.19)
 77. Run the resource suite locally with the declared OS/hardware/toolchain. Review four elapsed synthetic observations, 256 MiB raster cap (including padded/high-depth pixels), 100-object cap and bounded undo/redo. Confirm invalid image or edit preserves prior state; verify older undo entries expire without modifying the current document.
 78. Use nonsensitive actual displays for 100 repeated 1080p and 30 mixed-DPI 4K captures. Measure end-to-end selection-to-preview latency and OS-observed peak/retained memory; check focus, scrolling and p95 pointer-to-paint with 100 objects. Separately test 1080p30 recording for 30 minutes, dropped frames, actual A/V drift and storage/recovery failures. Record hardware specs and compare with NFR-03–07. Synthetic CI timing is not this acceptance.
+
+### Local integrity and redaction review (v0.20)
+79. On each real local filesystem, save a new image, project and guide/PDF. Test approved replacement, unapproved and late collision, read-only/inaccessible parent, symlink where supported, interrupted output, scarce disk space and POSIX permissions or Windows inherited ACLs. New outputs require same-volume atomic no-replace support. Verify prior bytes survive failed operations; inspect leftover staging after crash without treating deletion as secure erasure.
+80. With synthetic sensitive pixels, verify reviewed secure PNG export avoids exposed cover pixels and private source metadata, refuses hidden privacy layers, and retains private original only in the editable project. Use independent pixel/metadata tools and audit unselected/baked duplicate regions. Instrument actual launch/capture/edit/OCR/record/export for network behavior and audit third-party SDK/CLI dependencies; see SECURITY-REVIEW.md. CI suites are not a security certification.

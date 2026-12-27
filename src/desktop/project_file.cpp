@@ -1,5 +1,6 @@
 #include "desktop/project_file.hpp"
 #include "desktop/image_storage.hpp"
+#include "desktop/local_output.hpp"
 #include "desktop/editor_tools.hpp"
 #include "core/workspace.hpp"
 #include <QBuffer>
@@ -124,17 +125,16 @@ bool writeProjectFile(const QString& path,const ProjectData& p,bool replace,QStr
     QByteArray original,base;
     if(!encodePng(p.original,original,error)||(!shared&&!encodePng(p.base,base,error)))return false;
     if(headerBytes+manifest.size()+original.size()+base.size()>maxProjectBytes){error=QStringLiteral("Project exceeds 256 MiB file limit.");return false;}
-    QSaveFile file(path);file.setDirectWriteFallback(false);
-    if(!file.open(QIODevice::WriteOnly)){error=file.errorString();return false;}
-    QDataStream stream(&file);stream.setByteOrder(QDataStream::BigEndian);
-    if(file.write(magic)!=magic.size()){error=file.errorString();file.cancelWriting();return false;}
-    stream<<quint32(manifest.size())<<quint32(original.size())<<quint32(base.size());
-    if(stream.status()!=QDataStream::Ok||file.write(manifest)!=manifest.size()||file.write(original)!=original.size()||
-       file.write(base)!=base.size()){
-        error=QStringLiteral("Could not write complete project.");file.cancelWriting();return false;
-    }
-    if(!file.commit()){error=file.errorString();return false;}
-    return true;
+    return writeLocalOutput(path,replace,[&](QSaveFile& file,QString& failure){
+        QDataStream stream(&file);stream.setByteOrder(QDataStream::BigEndian);
+        if(file.write(magic)!=magic.size()){failure=file.errorString();return false;}
+        stream<<quint32(manifest.size())<<quint32(original.size())<<quint32(base.size());
+        if(stream.status()!=QDataStream::Ok||file.write(manifest)!=manifest.size()||file.write(original)!=original.size()||
+           file.write(base)!=base.size()){
+            failure=QStringLiteral("Could not write complete project.");return false;
+        }
+        return true;
+    },error);
 }
 bool readProjectFile(const QString& path,ProjectData& project,QString& error){
     error.clear();if(!validPath(path,false,false,error))return false;

@@ -1,4 +1,4 @@
-# CapSnagit v0.19.0-preview — development validation
+# CapSnagit v0.20.0-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -113,3 +113,19 @@ Exact commit 17b0cc715570640366b4ea7fd1d549728e24ae26ca595d40abd56f14e175e538, t
 - Local portable checks: 36 checks (including 5,000 differential overlap cases), media planner and matrix validation PASS. Qt/CMake not installed in local workspace; native resource suite and native packaging pending CI.
 - Bounds actual raster bytes with depth, stride and byte-count checks, 256 MiB max individual and combined original/base or display inputs. History usage estimates and count/byte trimming; no process-RSS claim. Existing decoder allocation caps still apply, temporary allocations can exceed accepted-buffer limits.
 - Native suite allocates actual synthetic image buffers, runs 100 1080p and 30 4K replacements, 100 shape objects on 4K, count/byte-limited history and invalid input/state preservation. CI logs four elapsed observations. No throughput or latency hardware certification, capture permissions, actual long-recording, disk-full or RSS measurement.
+
+## Verified v0.19.0-preview baseline
+Exact commit ecc32e91c3a485074cd49b6e95b20e21f60f0760a078fc2d8900e51e200db07f, tree fe0ad95034b83abb1b32af611cc324b0c58a5ec638fc51b72912b6001c6aadfa, [run 52136127369](https://github.com/leonardjohn/CapSnagit/actions/runs/52136127369) SUCCESS. Windows 22 pass/1 skip, Linux 20 pass/2 skips, macOS Intel and ARM each 21 pass/1 skip; 84 passed, 5 explicit skips, zero failures. Resource suite passed all targets. Artifacts Intel 17987476804, ARM 17986616760, Windows 17985909326, source 17987415268; exact 121-file source SHA-256 f2d41258b6e1f595288f7bc6ae2782c347aaf7354240387530902f52b7f79785 matches local and Linux job.
+
+Observed elapsed synthetic operation totals (milliseconds, not live hardware performance thresholds):
+| Target | 100×1080p replacements | 30×4K replacements | 4K 100-object commit | 7 raster edits + history |
+|---|---:|---:|---:|---:|
+| Windows x64 | 133 | 170 | 5 | 39 |
+| Linux x64 | 45 | 136 | 3 | 58 |
+| macOS ARM | 107 | 137 | 3 | 30 |
+| macOS Intel | 54 | 175 | 6 | 106 |
+
+## v0.20.0-preview candidate
+- Portable core 36 checks, media planner, 95-ID traceability and isolated staged/history signature detector fixture PASS locally. Local mirror reachable history scanned before push (384 unique blobs / 4,378,098 bytes, zero matches for six signatures); index scan also required. Full remote HEAD ancestry Linux CI pending. No entropy or all-ref audit claim.
+- Native security suite for new-file publication/collision, explicit replacement and failed writes, normal staging cleanup, POSIX modes and links, PNG pixels/metadata/trailing bytes and private original preservation pending native CI. Windows ACL acceptance and runtime/dependency network audit not run. No guarantee of power-loss durability, all-filesystem support, hostile-directory race resistance or secure erasure.
+- Native Qt/CMake unavailable in local workspace; new CTest target and all four artifact gates required before next feature.

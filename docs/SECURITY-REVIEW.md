@@ -1,0 +1,24 @@
+# Preview security and local data integrity review (SYS-07)
+
+This is a bounded engineering review, not a penetration test, independent audit or security certification. Source is public; real user captures, recordings, private projects, transcripts and OCR results never belong in source or CI. All test inputs are synthetic.
+
+## Local output publication
+- New flattened image/secure PNG, editable .capsnap, .capguide and guide PDF files are staged in a random sibling directory. POSIX staging and output file permissions are owner-only; Windows uses inherited ACLs, which need real-machine review. A complete staged file is published via POSIX hard-link creation or Windows same-volume non-replacing move, refusing an existing or late-created destination. A filesystem that does not support the required publication operation fails closed. Explicitly approved replacement uses QSaveFile with no direct-write fallback and a destination check before commit.
+- No new capture or file writes without the existing explicit user commands. The app does not deliberately overwrite an unapproved output. Disk-full, power loss, permissions, hostile filesystem races (including swapped parent directories), remote/synced volumes, and Windows ACLs remain live acceptance or independent audit cases. Staging directory cleanup is best effort on ordinary exit, not crash-proof deletion or secure erasure. This improvement covers the listed paths; other media/catalog paths have separate existing publication and recovery mechanisms and require additional review.
+- Secure PNG output uses a fresh raster, solid redaction before sampling effects and final solid cover. The native synthetic audit fixture checks decoded fully covered pixels, no red sentinel pixels, zero transparent hidden RGB, no text/EXIF/ICC chunks or appended content, and private original preservation. It does not detect unselected sensitive regions, earlier baked duplicates, or guarantee secure deletion. Always review the separate redaction preview.
+
+## Source signature checks
+Run `python3 tests/test_secret_scan.py` for an isolated synthetic detection fixture and `python3 tests/scan_secrets.py --history --staged` before push. The bounded standard-library scanner inspects Git blobs from the local index and reachable HEAD ancestry. It detects six common signature families, refuses missing/oversized input and prints only finding class and blob hash, not content. Linux CI independently checks complete fetched HEAD ancestry and index after exact revision checkout. This is not an entropy scanner, all-ref remote history audit, dependency vulnerability scan or proof of no secrets.
+
+## Dependency and runtime boundary inventory
+| Component | Used for | Boundary / review |
+|---|---|---|
+| C++17, Qt 6.8.3 Core/Gui/Widgets/Sql/Multimedia (editor-only Qt 6.5+) | UI, image formats, QSQLITE, recorder, system input | Runtime/codec redistribution and complete SBOM/license vulnerability review pending |
+| CoreGraphics/Carbon, Win32 UI Automation/GDI/User32, libxcb | Explicit selected capture, shortcuts, accessible-object geometry | OS permissions and platform behavior require hardware verification |
+| Qt Multimedia FFmpeg backend | Local H.264/AAC encoding and capture where available | Codec/SDK dependency audit; format availability has explicit CI skips |
+| Trusted installed FFmpeg/FFprobe, Tesseract + trained data, whisper-cli + selected model | Local media edits, OCR and speech-to-text | User approval and bounded local process arguments; no download or bundled CLI/model; executable/model trust outside app's control |
+| OS associated viewer | Explicitly open local media file | Viewer behavior outside app control |
+
+A source-level search for Qt network/socket APIs and external URLs found only the Apple plist DTD declaration and explicit local-file viewer handoffs. This is a limited static check, not a runtime network or indirect dependency proof. Perform instrumented capture/edit/OCR/recording/export on real hardware with trusted tools and synthetic data before certifying NFR-01. The preview does not claim encryption at rest, secure erasure, signing/notarization, full dependency audit or production readiness.
+
+Native security fixture results are recorded only after CI completes; portable signature scanner tests are independent of the Qt suite.

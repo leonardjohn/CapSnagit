@@ -38,7 +38,7 @@
 6. On Wayland capture button disabled with explanation; local import/copy/export remains usable.
 7. Close app; no image project automatically persisted by CapSnagit (explicit flattened library saves persist). Any system clipboard content remains subject to OS behavior.
 
-Additional live tests are listed in RELEASE-ACCEPTANCE.md (cases 10–78).
+Additional live tests are listed in RELEASE-ACCEPTANCE.md (cases 10–80).
 
 A test is PASS only when observed. Record OS, architecture, SDK/tool versions, command, fixture, result and exact revision. Report SKIP/NOT RUN separately. CI matrix builds are not live acceptance. Never capture private customer or credential data in test evidence.
 
@@ -67,3 +67,6 @@ Offscreen Qt Widgets keyboard event tests: exact image-pixel anchors, clamped bo
 
 ### Resource safeguards (v0.19)
 Portable arithmetic: 32-bit 256 MiB exact boundary, high-depth rejection, packed/padded rows, invalid depth, overflow and inconsistent byte counts. Native offscreen resource suite allocates 100 1080p and 30 alternating 4K portrait/landscape images, verifies exact pixels and no retained history after replacement, rejects invalid source/edit without changing the document, preserves a valid RGBA64 original, atomically renders 100 shapes to 4K, rejects a 101st layer, checks undo/redo, distinct raster byte-cap eviction, 20-state cap and new-image reset. Test has a 90-second harness timeout; four observed elapsed totals are printed in the CI log, without latency acceptance thresholds. Real display and mixed-DPI capture, pointer-to-paint and process RSS, actual 30-minute recording drops/sync, disk exhaustion and recovery remain device tests.
+
+### Local output integrity and security regression (v0.20)
+Offscreen test: new publication, existing refusal, approved replacement, injected write failure (new and existing paths), late collision preserves bytes, non-file destination, POSIX existing/dangling link refusal and owner-only mode, private stage cleanup. Secure PNG tests cover a synthetic red region, magnification, hidden RGB under transparency, visible opaque cover and hidden-cover refusal; re-decode and inspect every pixel/coverage, source metadata chunk absence, no trailing bytes, and original data preserved. Native Windows ACL and actual disk-full/crash/remote filesystems remain live tests. Source signature scanner synthetic fixture tests clean index/history, staged token detection and removed token detection in reachable history, with matched content withheld. Linux CI checks index and exact fetched HEAD ancestry. Existing parser, library recovery and malformed data regression suites still run. Static source search and manual dependency inventory are not runtime network or independent security proof.

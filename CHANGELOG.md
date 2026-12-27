@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0-preview — local new-file integrity and redaction audit fixtures
+
+- Shared staged publication for new image/secure PNG, editable project and guide/PDF output, with atomic no-replace operation and explicit approved replacement path; POSIX permissions and fail-closed filesystem checks.
+- Native synthetic late-collision, failure, link, mode and PNG pixel/chunk regression tests; additional painter and guide raster validation.
+- Bounded Git signature scan for staged and reachable HEAD blobs, isolated synthetic detection test, exact-history Linux CI gate, and security/dependency review. Independent audit and real-device acceptance are still pending.
+
 ## 0.19.0-preview — raster resource safeguards and synthetic benchmark
 
 - Added overflow-safe actual decoded raster storage validation at key document, project, capture/composition, annotation and batch boundaries, plus combined project/display limits. Valid high-depth originals stay in their existing format.

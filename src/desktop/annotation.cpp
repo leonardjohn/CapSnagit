@@ -109,7 +109,10 @@ QImage renderSecureRedaction(const QImage& base,const std::vector<Annotation>& l
     QImage sanitized(base.size(),QImage::Format_ARGB32_Premultiplied);
     if(sanitized.isNull()){error=QStringLiteral("Not enough image memory.");return {};}
     sanitized.fill(Qt::transparent);
-    {QPainter painter(&sanitized);painter.setCompositionMode(QPainter::CompositionMode_Source);painter.drawImage(QPoint(0,0),base);}
+    {QPainter painter(&sanitized);
+     if(!painter.isActive()){error=QStringLiteral("Could not prepare redaction buffer.");return {};}
+     painter.setCompositionMode(QPainter::CompositionMode_Source);painter.drawImage(QPoint(0,0),base);
+     if(!painter.end()){error=QStringLiteral("Could not finalize redaction buffer.");return {};}}
     const auto applyCovers=[&](QImage& target){
         for(const auto& layer:layers)if(layer.visible&&layer.tool==EditTool::Redact)
             if(!paintAnnotation(target,layer.tool,layer.from,layer.to,layer.color,layer.thickness,layer.text))return false;

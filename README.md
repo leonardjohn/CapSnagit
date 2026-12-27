@@ -1,5 +1,5 @@
 # CapSnagit
-**Offline-first cross-platform screen capture project** · Acceptance development preview · v0.19.0-preview
+**Offline-first cross-platform screen capture project** · Acceptance development preview · v0.20.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
@@ -117,6 +117,7 @@ Actions workflow builds Linux x64 (compile/test only), macOS x86_64, macOS arm64
 - [Feature matrix](docs/FEATURE-PARITY-MATRIX.md) / [CSV](docs/FEATURE-PARITY-MATRIX.csv)
 - [Architecture & decisions](docs/ARCHITECTURE.md)
 - [Test plan](docs/TEST-PLAN.md)
+- [Bounded security review](docs/SECURITY-REVIEW.md)
 - [Project format](docs/PROJECT-FORMAT.md)
 - [Public technical sources](docs/SOURCES.md)
 - [Phase 0 validation](TEST-REPORT.md)
@@ -152,3 +153,6 @@ Tab to the canvas. Use arrows to position the contrasting crosshair one image pi
 ### Image storage safeguards and resource checks
 
 The editor accepts images within 64 Mi pixels, 32,768 pixels per side and 256 MiB of actual decoded row storage. This includes higher bit depths and row padding; too-large images or combined project/display buffers are refused rather than silently converted by the guard. Undo and redo retain estimated history payloads within 20 states and 96 MiB each; old entries can be evicted. The resource test measures synthetic 1080p/4K replacements, a 4K 100-object render and bounded history. CI timings are observations of synthetic operations on hosted machines, not real-display performance certification, process memory limits or recording synchronization guarantees.
+
+### New-file integrity and security checks
+Image exports (including reviewed secure PNG), editable project saves and guide/PDF exports stage new files privately in the selected destination directory. A complete payload is published with a non-replacing filesystem operation; if another file appears before publication, no unapproved overwrite occurs. Unsupported filesystems report an error. On POSIX files are owner-only; on Windows verify inherited ACLs. Explicitly approved replacement remains a distinct atomic-save path. Temporary data can persist after abrupt interruption; neither this mechanism nor redaction is an independent security certification or secure erasure guarantee. See the [security review](docs/SECURITY-REVIEW.md), including limits of source signature scanning and the dependency/runtime review.

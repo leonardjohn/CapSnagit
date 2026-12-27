@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.19.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.20.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; public source repository (owner changed visibility on 2026-12-27 for standard CI); local-only processing and private application data.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -109,3 +109,5 @@ v0.16 adds an explicit Windows accessible-object geometry lookup with timeout, v
 v0.17 provides optional offline speech-to-caption integration via separately installed trusted FFmpeg/FFprobe/whisper-cli and selected local model, plus local SRT import and reviewed SRT/WebVTT exports. Chapter suggestions are extractive interval-based cue excerpts, editable and exported as plaintext; real model accuracy, performance and synchronization remain acceptance requirements.
 
 v0.19 synthetic resource regression uses actual allocated 1080p/4K image buffers, a 4K document with 100 original editable shape layers, count/byte-limited history and atomic rejection checks. It records elapsed milliseconds without imposing hardware latency thresholds on CI. Storage includes high-bit-depth and padded rows; individual rasters and combined original/base project or display inputs are capped at 256 MiB. These limits apply to accepted pixel buffers, not process RSS, transient codec allocations, annotations' heap capacity, or total app memory. Live 100-display-capture/30-mixed-DPI-4K workflow, 95th percentile interaction/presentation latency, real recording performance and disk/recovery tests remain mandatory.
+
+v0.20 adds same-directory private staging and atomic no-replace publication for flattened image/secure PNG, .capsnap, .capguide and guide PDF new outputs. An unsupported filesystem or collision fails closed; approved replacements remain QSaveFile transactions. POSIX permissions, failure and collision behavior, raw PNG chunk/pixel review and bounded Git-signature scans have automated fixtures. See SECURITY-REVIEW.md for scope, outstanding native/runtime/ACL and hostile-directory/crash limitations; no independent security certification.

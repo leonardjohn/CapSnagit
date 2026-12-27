@@ -1,4 +1,6 @@
 #include "desktop/guide_document.hpp"
+#include "desktop/local_output.hpp"
+#include "desktop/image_storage.hpp"
 #include "core/workspace.hpp"
 #include <QBuffer>
 #include <QDataStream>
@@ -48,12 +50,7 @@ QImage freshOpaque(const QImage& source){
     auto copy=source;copy.setDevicePixelRatio(1);
     p.drawImage(QPoint(0,0),copy);p.end();return image;
 }
-bool finish(QSaveFile& file,const QString& path,bool replace,QString& error){
-    if(QFileInfo(path).isSymLink()||(!replace&&QFileInfo::exists(path))){
-        file.cancelWriting();error=QStringLiteral("Destination changed while writing; no replacement performed.");return false;
-    }
-    if(!file.commit()){error=file.errorString();return false;}return true;
-}
+
 }
 bool SequenceGate::start(int maximum){
     if(running_||maximum<1||maximum>maxGuideSteps)return false;
@@ -80,7 +77,7 @@ bool validateGuide(const GuideDocument& guide,QString& error,bool allowEmpty){
     }
     quint64 total=0;
     for(const auto& step:guide.steps){
-        if(step.image.isNull()||!acceptableDimensions(step.image.width(),step.image.height())||
+        if(!validRasterStorage(step.image)||
            step.image.format()!=QImage::Format_RGB32||!validGuideText(step.description,maxGuideDescription,false)||
            !validMarker(step.marker,step.image.size())){
             error=QStringLiteral("Invalid guide image, description or marker.");return false;
@@ -93,7 +90,7 @@ bool validateGuide(const GuideDocument& guide,QString& error,bool allowEmpty){
 bool appendGuideStep(GuideDocument& guide,const QImage& image,const QString& description,QString& error){
     error.clear();
     if(!validateGuide(guide,error,true))return false;
-    if(image.isNull()||!acceptableDimensions(image.width(),image.height())||
+    if(!validRasterStorage(image)||
        guide.steps.size()>=maxGuideSteps||pixels(image.size())>maxGuidePixels-guidePixels(guide)||
        !validGuideText(description,maxGuideDescription,false)){
         error=QStringLiteral("Step is invalid or exceeds the guide's count, text or combined pixel limit.");return false;
@@ -130,18 +127,18 @@ bool writeGuideFile(const QString& path,const GuideDocument& guide,bool replace,
     if(manifest.isEmpty()||manifest.size()>maxManifestBytes||manifest.size()>maxFileBytes-total){
         error=QStringLiteral("Guide metadata or file exceeds limit.");return false;
     }
-    QSaveFile file(path);file.setDirectWriteFallback(false);
-    if(!file.open(QIODevice::WriteOnly)){error=file.errorString();return false;}
-    QDataStream stream(&file);stream.setByteOrder(QDataStream::BigEndian);
-    if(file.write(magic)!=magic.size()){file.cancelWriting();error=QStringLiteral("Could not write guide header.");return false;}
-    stream<<quint32(manifest.size());
-    if(stream.status()!=QDataStream::Ok||file.write(manifest)!=manifest.size()){
-        file.cancelWriting();error=QStringLiteral("Could not write guide manifest.");return false;
-    }
-    for(const auto& bytes:data)if(file.write(bytes)!=bytes.size()){
-        file.cancelWriting();error=QStringLiteral("Could not write complete guide image.");return false;
-    }
-    return finish(file,path,replace,error);
+    return writeLocalOutput(path,replace,[&](QSaveFile& file,QString& failure){
+        QDataStream stream(&file);stream.setByteOrder(QDataStream::BigEndian);
+        if(file.write(magic)!=magic.size()){failure=QStringLiteral("Could not write guide header.");return false;}
+        stream<<quint32(manifest.size());
+        if(stream.status()!=QDataStream::Ok||file.write(manifest)!=manifest.size()){
+            failure=QStringLiteral("Could not write guide manifest.");return false;
+        }
+        for(const auto& bytes:data)if(file.write(bytes)!=bytes.size()){
+            failure=QStringLiteral("Could not write complete guide image.");return false;
+        }
+        return true;
+    },error);
 }
 bool readGuideFile(const QString& path,GuideDocument& guide,QString& error){
     error.clear();if(!validPath(path,QStringLiteral("capguide"),false,false,error))return false;
@@ -188,53 +185,53 @@ bool readGuideFile(const QString& path,GuideDocument& guide,QString& error){
 }
 bool exportGuidePdf(const QString& path,const GuideDocument& guide,bool replace,QString& error){
     error.clear();if(!validPath(path,QStringLiteral("pdf"),true,replace,error)||!validateGuide(guide,error))return false;
-    QSaveFile file(path);file.setDirectWriteFallback(false);
-    if(!file.open(QIODevice::WriteOnly)){error=file.errorString();return false;}
-    bool painted=true;
-    {
-        QPdfWriter pdf(&file);pdf.setResolution(96);pdf.setPageSize(QPageSize(QPageSize::A4));
-        pdf.setPageMargins(QMarginsF(15,15,15,15),QPageLayout::Millimeter);
-        pdf.setTitle(QStringLiteral("CapSnagit guide"));pdf.setCreator(QStringLiteral("CapSnagit"));
-        QPainter p(&pdf);if(!p.isActive()){file.cancelWriting();error=QStringLiteral("Could not create PDF painter.");return false;}
-        const int width=pdf.width(),height=pdf.height();
-        const int wrap=Qt::AlignLeft|Qt::AlignTop|Qt::TextWordWrap|Qt::TextWrapAnywhere;
-        auto font=[&](int size,bool bold=false){QFont f;f.setPixelSize(size);f.setBold(bold);p.setFont(f);};
-        for(std::size_t i=0;i<guide.steps.size();++i){
-            if(i&&!pdf.newPage()){painted=false;break;}
-            const auto& step=guide.steps[i];
-            p.setPen(QColor(QStringLiteral("#182839")));font(24,true);
-            const int titleH=p.boundingRect(QRect(0,0,width,200),wrap,guide.title).height();
-            const int labelY=titleH+12;
-            p.drawText(QRect(0,0,width,titleH+2),wrap,guide.title);
-            font(16,true);p.setPen(QColor(QStringLiteral("#23566B")));
-            p.drawText(QRect(0,labelY,width,28),Qt::AlignLeft|Qt::AlignVCenter,QStringLiteral("Step %1 of %2").arg(i+1).arg(guide.steps.size()));
-            const int top=labelY+40,bottom=height-32;
-            font(16);p.setPen(QColor(QStringLiteral("#182839")));
-            const int descH=step.description.isEmpty()?0:p.boundingRect(QRect(0,0,width,height),wrap,step.description).height()+8;
-            const int gap=descH?14:0,imageH=bottom-top-descH-gap;
-            if(titleH>150||imageH<120){painted=false;error=QStringLiteral("Guide text is too long for the page layout; shorten the title or description.");break;}
-            const bool first=guide.layout==GuideLayout::InstructionFirst;
-            const int imageY=top+(first?descH+gap:0);
-            if(descH)p.drawText(QRect(0,first?top:top+imageH+gap,width,descH),wrap,step.description);
-            const QSize fitted=step.image.size().scaled(QSize(width,imageH),Qt::KeepAspectRatio);
-            if(fitted.isEmpty()){painted=false;break;}
-            const QRect imageRect((width-fitted.width())/2,imageY,fitted.width(),fitted.height());
-            p.setRenderHint(QPainter::SmoothPixmapTransform);
-            const auto clean=freshOpaque(step.image);if(clean.isNull()){painted=false;break;}
-            p.drawImage(imageRect,clean);
-            if(step.marker!=QPoint(-1,-1)){
-                const QPointF at(imageRect.x()+(step.marker.x()+.5)*imageRect.width()/step.image.width(),
-                    imageRect.y()+(step.marker.y()+.5)*imageRect.height()/step.image.height());
-                p.save();p.setClipRect(imageRect);p.setRenderHint(QPainter::Antialiasing);
-                p.setBrush(Qt::NoBrush);p.setPen(QPen(Qt::white,5));p.drawEllipse(at,10,10);
-                p.setPen(QPen(QColor(QStringLiteral("#B73B2E")),3));p.drawEllipse(at,10,10);p.restore();
+    return writeLocalOutput(path,replace,[&](QSaveFile& file,QString& failure){
+        bool painted=true;
+        {
+            QPdfWriter pdf(&file);pdf.setResolution(96);pdf.setPageSize(QPageSize(QPageSize::A4));
+            pdf.setPageMargins(QMarginsF(15,15,15,15),QPageLayout::Millimeter);
+            pdf.setTitle(QStringLiteral("CapSnagit guide"));pdf.setCreator(QStringLiteral("CapSnagit"));
+            QPainter p(&pdf);if(!p.isActive()){failure=QStringLiteral("Could not create PDF painter.");return false;}
+            const int width=pdf.width(),height=pdf.height();
+            const int wrap=Qt::AlignLeft|Qt::AlignTop|Qt::TextWordWrap|Qt::TextWrapAnywhere;
+            auto font=[&](int size,bool bold=false){QFont f;f.setPixelSize(size);f.setBold(bold);p.setFont(f);};
+            for(std::size_t i=0;i<guide.steps.size();++i){
+                if(i&&!pdf.newPage()){painted=false;break;}
+                const auto& step=guide.steps[i];
+                p.setPen(QColor(QStringLiteral("#182839")));font(24,true);
+                const int titleH=p.boundingRect(QRect(0,0,width,200),wrap,guide.title).height();
+                const int labelY=titleH+12;
+                p.drawText(QRect(0,0,width,titleH+2),wrap,guide.title);
+                font(16,true);p.setPen(QColor(QStringLiteral("#23566B")));
+                p.drawText(QRect(0,labelY,width,28),Qt::AlignLeft|Qt::AlignVCenter,QStringLiteral("Step %1 of %2").arg(i+1).arg(guide.steps.size()));
+                const int top=labelY+40,bottom=height-32;
+                font(16);p.setPen(QColor(QStringLiteral("#182839")));
+                const int descH=step.description.isEmpty()?0:p.boundingRect(QRect(0,0,width,height),wrap,step.description).height()+8;
+                const int gap=descH?14:0,imageH=bottom-top-descH-gap;
+                if(titleH>150||imageH<120){painted=false;failure=QStringLiteral("Guide text is too long for the page layout; shorten the title or description.");break;}
+                const bool first=guide.layout==GuideLayout::InstructionFirst;
+                const int imageY=top+(first?descH+gap:0);
+                if(descH)p.drawText(QRect(0,first?top:top+imageH+gap,width,descH),wrap,step.description);
+                const QSize fitted=step.image.size().scaled(QSize(width,imageH),Qt::KeepAspectRatio);
+                if(fitted.isEmpty()){painted=false;break;}
+                const QRect imageRect((width-fitted.width())/2,imageY,fitted.width(),fitted.height());
+                p.setRenderHint(QPainter::SmoothPixmapTransform);
+                const auto clean=freshOpaque(step.image);if(clean.isNull()){painted=false;break;}
+                p.drawImage(imageRect,clean);
+                if(step.marker!=QPoint(-1,-1)){
+                    const QPointF at(imageRect.x()+(step.marker.x()+.5)*imageRect.width()/step.image.width(),
+                        imageRect.y()+(step.marker.y()+.5)*imageRect.height()/step.image.height());
+                    p.save();p.setClipRect(imageRect);p.setRenderHint(QPainter::Antialiasing);
+                    p.setBrush(Qt::NoBrush);p.setPen(QPen(Qt::white,5));p.drawEllipse(at,10,10);
+                    p.setPen(QPen(QColor(QStringLiteral("#B73B2E")),3));p.drawEllipse(at,10,10);p.restore();
+                }
+                p.setPen(QColor(QStringLiteral("#52636C")));font(12);
+                p.drawText(QRect(0,height-22,width,20),Qt::AlignRight|Qt::AlignVCenter,QStringLiteral("%1 / %2").arg(i+1).arg(guide.steps.size()));
             }
-            p.setPen(QColor(QStringLiteral("#52636C")));font(12);
-            p.drawText(QRect(0,height-22,width,20),Qt::AlignRight|Qt::AlignVCenter,QStringLiteral("%1 / %2").arg(i+1).arg(guide.steps.size()));
+            if(!p.end())painted=false;
         }
-        if(!p.end())painted=false;
-    }
-    if(!painted){file.cancelWriting();if(error.isEmpty())error=QStringLiteral("Could not render all guide pages.");return false;}
-    return finish(file,path,replace,error);
+        if(!painted){if(failure.isEmpty())failure=QStringLiteral("Could not render all guide pages.");return false;}
+        return true;
+    },error);
 }
 }

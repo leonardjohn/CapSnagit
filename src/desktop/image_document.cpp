@@ -1,6 +1,7 @@
 #include "desktop/image_document.hpp"
 #include "desktop/project_file.hpp"
 #include "desktop/image_storage.hpp"
+#include "desktop/local_output.hpp"
 #include <algorithm>
 #include <set>
 #include <QFileInfo>
@@ -25,16 +26,15 @@ bool writeFlattenedImage(const QImage& image,const QString& path,const QByteArra
     if (flattened.isNull()) { error=QStringLiteral("Not enough image memory."); return false; }
     flattened.fill(Qt::transparent);
     QPainter painter(&flattened);
+    if(!painter.isActive()){error=QStringLiteral("Could not prepare flattened export.");return false;}
     painter.setCompositionMode(QPainter::CompositionMode_Source);
     painter.drawImage(QPoint(0,0),image);
-    painter.end();
-    QSaveFile file(path);
-    file.setDirectWriteFallback(false);
-    if (!file.open(QIODevice::WriteOnly)) { error=file.errorString(); return false; }
-    QImageWriter writer(&file,format);
-    if (!writer.write(flattened)) { error=writer.errorString(); file.cancelWriting(); return false; }
-    if (!file.commit()) { error=file.errorString(); return false; }
-    return true;
+    if(!painter.end()){error=QStringLiteral("Could not finalize flattened export.");return false;}
+    return writeLocalOutput(path,allowReplace,[&](QSaveFile& file,QString& failure){
+        QImageWriter writer(&file,format);
+        if(!writer.write(flattened)){failure=writer.errorString();return false;}
+        return true;
+    },error);
 }
 }
 bool ImageDocument::setImage(QImage image, QString& error) {
