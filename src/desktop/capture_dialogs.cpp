@@ -61,7 +61,8 @@ bool chooseRegion(QWidget* parent,const QImage& source,QRect& region) {
     region=QRect(x->value(),y->value(),w->value(),h->value());
     return source.rect().contains(region)&&region.isValid();
 }
-QImage chooseMultipleRegions(QWidget* parent,const QImage& source,QString& error){
+QImage chooseMultipleRegions(QWidget* parent,const QImage& source,QString& error,std::vector<QRect>* selected){
+    if(selected)selected->clear();
     error.clear();if(source.isNull())return {};
     QDialog dialog(parent);dialog.setWindowTitle(QObject::tr("Compose selected areas"));dialog.resize(1050,700);
     auto* layout=new QVBoxLayout(&dialog);
@@ -103,7 +104,8 @@ QImage chooseMultipleRegions(QWidget* parent,const QImage& source,QString& error
         dialog.accept();
     });
     QObject::connect(cancel,&QPushButton::clicked,&dialog,&QDialog::reject);
-    refresh();return dialog.exec()==QDialog::Accepted?result:QImage{};
+    refresh();if(dialog.exec()!=QDialog::Accepted)return {};
+    if(selected)*selected=regions;return result;
 }
 bool waitCaptureDelay(QWidget* parent,int seconds) {
     if(seconds<=0)return true;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0-preview — original editable sampled pointer marker
+
+- Per-session off-by-default toggle for selected display, region and multi-display still captures.
+- Stable samples mapped into approved physical/logical coordinates; reject gaps, overlap, outside or too-small edge. Editable marker supports move, hide, color, resize, remove, undo and schema-3 project.
+- Does not extract or remove native composited cursor, track inputs continuously or apply to window, video or guided append.
+
 ## 0.14.0-preview — verified local catalog backup
 
 - Export a new private catalog snapshot directory with a SHA-256 manifest, exact typed media and trash.

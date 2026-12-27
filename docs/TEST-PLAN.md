@@ -52,3 +52,6 @@ Library storage suite: schema 1/2 migration, image/project/MP4 typed entries, ex
 
 ### Backup and recovery (v0.14)
 Synthetic library with image/OCR metadata, trashed editable project and header-only recording. Check byte-exact backup and restore, typed rows, original and trash preservation; reject traversal, tampered checksum, unexpected file, link (POSIX), orphan, cancellation and collisions. CI native Qt/SQLite suite required on the four targets. Local device acceptance: disk-full, crash and stale staging review, large-volume copy, Windows inherited ACL, actual local interchange, cancellation responsiveness and existing-library isolation; backup has no signature or encryption.
+
+### Still-capture pointer marker (v0.15)
+Pure coordinate fixtures: display with negative origin and 2x physical ratio, fractional scale, second display and virtual gap, cropped union with actual selected-pixel bounds, overlap and wrong-output rejection, edge shrink/omit, moved sample. Original marker render/hide/move/remove, undo and schema-3 roundtrip. Real-device pointer motion, backend compositing, mixed-DPI visual review, opt-in default and no pointer sampling on disabled mode remain local acceptance checks.

@@ -1,5 +1,5 @@
 # CapSnagit
-**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.14.0-preview
+**Private, offline-first cross-platform screen capture project** · Acceptance development preview · v0.15.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
@@ -132,3 +132,7 @@ Live desktop selection overlay, native window adapter verification, automatic sc
 ### Local catalog backup and restore
 
 From **File → Browse local library**, choose **Export verified local backup**. Select a parent and a new directory name. The backup contains the SQLite snapshot, all catalog-owned media (including trash and hidden project originals), and a SHA-256 manifest. Resolve missing, orphan, staged and unknown files first. This is plaintext, not encryption or authenticated signing. Restore only trusted backups using **File → Restore backup to new library**, then browse the restored copy. The default library remains unchanged and the backup is not modified. Use **Browse alternate local library** to reopen a restored copy; new saves still use the default library. On interruption or failure, no completed destination should be published; inspect staging after a crash. Local-disk and permissions acceptance remains required.
+
+### Editable still-capture pointer marker
+
+In the Capture menu enable **Include editable pointer marker in still captures (this session)**. The default is off on every restart. It uses two samples of the pointer position immediately around the display grab and an original high-contrast marker, not the operating system cursor image. It works with selected displays, logical multi-display compositions, and selected physical regions. If samples differ, the cursor is outside selected content, or too little space remains at the edge, no separate marker is added. Move, hide, recolor or remove the marker through editable Layers or Select/move; undo it or save as .capsnap. Original pixels never change. A backend may already composite a native cursor, which the toggle cannot remove. Separate pointer markers are not applied to selected-window or video capture; disable the toggle before guided scrolling. Device sampling, scaling and permissions still require acceptance.

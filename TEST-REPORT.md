@@ -1,4 +1,4 @@
-# CapSnagit v0.14.0-preview — development validation
+# CapSnagit v0.15.0-preview — development validation
 Private repository; this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -72,3 +72,11 @@ Exact commit 32b41ee5526c561ed051f916cdb7d28165631a453f8bc22a48f4da73c4f0ec0b, t
 - Backup suite: exact typed media, reviewed OCR and metadata, editable original and trash, canceled export/restore, existing target, traversal, tampering, unexpected file, POSIX link and orphan refusal; no source replacement.
 - Real-device UI, disk-full/crash, ACL, large-volume latency and cross-host interchange remain untested. Plaintext and unauthenticated backups; restore only trusted sources. No hostile concurrent-file writer guarantee.
 - Exact source tree and archive hash, four native CI jobs, three packages required before next milestone.
+
+## Verified v0.14.0-preview baseline
+Exact commit 7456d1c8f5e01a351a9f484e39c82252f9fdd5e2969fc44fa5695e01f08e0058, tree 7cfa5751ea3d59eab01c0f7d33e8b290c656e65d1994d724f81fa948b659a930, [run 52088949365](https://github.com/leonardjohn/CapSnagit/actions/runs/52088949365). Four jobs SUCCESS; 63 suites passed, five explicit skips (2 Linux Qt H.264 encoder unavailable, 3 native external CLI tools unavailable). Backup suite passed all four; actual Linux FFmpeg adapter passed. Artifacts Intel 17967459696, ARM 17967761743, Windows 17967669050, source 17968350676 (104 files; SHA-256 187a08304b2bbdc160b7637463e0ff10b859f41cd108f0c7393d68512fa1917b matches local). Hardware, UI, crash, ACL and large-volume backup acceptance pending.
+
+## v0.15.0-preview candidate
+- Portable core/planner, matrix and source package validation required. Dedicated cursor overlay tests: physical scale and negative origin, logical union and gap, crop/region bounds, movement, overlap, edge shrink, editing, hide/delete, undo, original preservation and project reload. Native tests PENDING.
+- Actual pointer sampling, native cursor inclusion, compositor/driver behavior and interactive visual acceptance pending. Toggle does not alter native cursor compositing or sample when disabled; only display stills support the separate marker.
+- Matrix: CAP-13 now preview partial; ED-01/EXP-01 updated from outdated starter status based on prior native image/PNG regression tests, not user hardware verification.

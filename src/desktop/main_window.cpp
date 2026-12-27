@@ -2,6 +2,8 @@
 #include "desktop/canvas.hpp"
 #include "desktop/capture_dialogs.hpp"
 #include "desktop/capture_support.hpp"
+#include "desktop/cursor_overlay.hpp"
+#include <QCursor>
 #include "desktop/capture_library.hpp"
 #include "desktop/library_dialog.hpp"
 #include "desktop/edit_operations.hpp"
@@ -178,6 +180,12 @@ MainWindow::MainWindow() {
 #ifdef CAPSNAGIT_RECORDING
     windowAction_=captureMenu->addAction(tr("Selected window…"),this,[this]{captureWindow();});
 #endif
+    pointerOverlay_=captureMenu->addAction(tr("Include editable pointer marker in still captures (this session)"));
+    pointerOverlay_->setCheckable(true);pointerOverlay_->setChecked(false);
+    connect(pointerOverlay_,&QAction::toggled,this,[this](bool enabled){
+        if(enabled)statusBar()->showMessage(tr("Adds an original marker at a stable sampled pointer position on display captures; cannot remove a native cursor already in pixels. Turn off for guided scroll."),15000);
+        else statusBar()->showMessage(tr("Separate pointer marker disabled; native cursor visibility depends on the capture backend."),10000);
+    });
     captureMenu->addSeparator();
     scrollDown_=captureMenu->addAction(tr("Append next region down (guided scroll)…"),this,[this]{captureScreen(CaptureMode::AppendDown);});
     scrollRight_=captureMenu->addAction(tr("Append next region right (guided scroll)…"),this,[this]{captureScreen(CaptureMode::AppendRight);});
@@ -228,7 +236,7 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.14.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.15.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -263,7 +271,7 @@ void MainWindow::updateWorkspace(const QString& message) {
     scrollRight_->setEnabled(repeat&&has&&scrollAnchorValid_&&document_.image().height()==lastRegion_.height());
     presetMenu_->setEnabled(canCapture);
     managePresets_->setEnabled(idle);guideAction_->setEnabled(idle&&!ocrBusy_);
-    hotkeysAction_->setEnabled(canCapture);
+    hotkeysAction_->setEnabled(canCapture);pointerOverlay_->setEnabled(canCapture);
     saveProject_->setEnabled(has);openProject_->setEnabled(idle);layers_->setEnabled(has&&!document_.annotations().empty());
     saveLibrary_->setEnabled(has);saveProjectLibrary_->setEnabled(has);importRecordingLibrary_->setEnabled(idle&&!ocrBusy_);openLibrary_->setEnabled(idle);restoreLibrary_->setEnabled(idle&&!ocrBusy_);alternateLibrary_->setEnabled(idle&&!ocrBusy_);
     copy_->setEnabled(has); export_->setEnabled(has); secureExport_->setEnabled(has);tool_->setEnabled(has); stroke_->setEnabled(has);
@@ -467,9 +475,11 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
     updateWorkspace(tr("Preparing capture…"));hide();
     const int seconds=append?qMax(3,delay_->value()):(presetDelay>=0?presetDelay:delay_->value());
     if(!waitCaptureDelay(this,seconds)){document_.workspace().endCapture();show();updateWorkspace(tr("Capture canceled"));return;}
-    QTimer::singleShot(350,this,[this,sources,mode,fixed,output,append,reuse]{
+    const bool withMarker=pointerOverlay_->isChecked()&&!append;
+    QTimer::singleShot(350,this,[this,sources,mode,fixed,output,append,reuse,withMarker]{
         QString reason;QImage result;std::vector<DisplayFrame> frames;quint64 accumulated=0;
         bool valid=screenPermissionStillGranted(reason);
+        const QPoint pointerBefore=withMarker&&valid?QCursor::pos():QPoint{};
         if(valid&&mode==CaptureMode::AllDisplays&&QGuiApplication::screens().size()!=int(sources.size())){reason=tr("Display topology changed. Capture again.");valid=false;}
         if(valid)for(const auto& source:sources){
             if(!source.screen||source.screen->geometry()!=source.geometry||!qFuzzyCompare(source.screen->devicePixelRatio(),source.dpr)){
@@ -484,21 +494,23 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
             pixels.setDevicePixelRatio(1);
             frames.push_back({source.geometry,pixels});
         }
+        const QPoint pointerAfter=withMarker&&valid?QCursor::pos():QPoint{};
         if(valid)result=mode==CaptureMode::AllDisplays?composeLogicalDisplays(frames,reason):frames.front().pixels;
+        std::vector<QRect> selectedRegions;
         show();raise();activateWindow();
         if(!result.isNull()&&(mode==CaptureMode::Region||mode==CaptureMode::FixedRegion)){
             QRect chosen=fixed;
             if(mode==CaptureMode::Region&&!chooseRegion(this,result,chosen)){document_.workspace().endCapture();updateWorkspace(tr("Region capture canceled"));return;}
-            const auto size=result.size();
+            const auto size=result.size();selectedRegions.push_back(chosen);
             auto cropped=cropExactRegion(result,chosen,reason);
             if(!cropped.isNull()){lastRegionScreen_=sources.front().screen;lastRegion_=chosen;lastScreenGeometry_=sources.front().geometry;lastFrameSize_=size;lastDpr_=sources.front().dpr;}
             result=cropped;
         }else if(!result.isNull()&&mode==CaptureMode::MultipleRegions){
-            result=chooseMultipleRegions(this,result,reason);
+            result=chooseMultipleRegions(this,result,reason,&selectedRegions);
             if(result.isNull()&&reason.isEmpty()){document_.workspace().endCapture();updateWorkspace(tr("Multiple region capture canceled"));return;}
         }else if(!result.isNull()&&reuse){
             if(result.size()!=lastFrameSize_){result=QImage{};reason=tr("Physical frame size changed. Select a new region.");}
-            else result=cropExactRegion(result,lastRegion_,reason);
+            else {selectedRegions.push_back(lastRegion_);result=cropExactRegion(result,lastRegion_,reason);}
         }
         if(append&&!result.isNull())result=appendScrollFrame(document_.image(),result,reason,mode==CaptureMode::AppendDown?StitchAxis::Vertical:StitchAxis::Horizontal);
         const bool success=!result.isNull()&&(append?document_.apply(result,reason):document_.setImage(result,reason));
@@ -508,7 +520,14 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
         if(append){updateWorkspace(tr("Exact scrolling frame appended — review seam"));return;}
         projectWorkspace_=false;
         scrollAnchorValid_=mode==CaptureMode::Region||mode==CaptureMode::FixedRegion||mode==CaptureMode::RepeatRegion;
-        updateWorkspace(mode==CaptureMode::AllDisplays?tr("Logical-scale display composite — review before sharing"):tr("Capture complete — review before sharing"));
+        QString status=mode==CaptureMode::AllDisplays?tr("Logical-scale display composite — review before sharing"):tr("Capture complete — review before sharing");
+        if(withMarker){
+            const auto layer=sampledPointerMarker(pointerBefore,pointerAfter,frames,mode==CaptureMode::AllDisplays,selectedRegions,document_.image().size());
+            if(layer&&document_.addAnnotation(*layer,reason)){
+                scrollAnchorValid_=false;status=tr("Editable pointer marker added — move or remove in Layers; turn off for guided scroll");
+            }else status=tr("Capture complete without separate pointer marker (unstable, outside selection, edge, or resource limit); review native pixels");
+        }
+        updateWorkspace(status);
         captureOutput(output);
     });
 }
@@ -520,7 +539,7 @@ void MainWindow::captureWindow(int presetDelay,PresetOutput output){
     const auto image=chooseWindowSnapshot(this,presetDelay>=0?presetDelay:delay_->value(),reason);
     const bool success=!image.isNull()&&document_.setImage(image,reason);
     document_.workspace().endCapture();
-    if(success){scrollAnchorValid_=false;unsaved_=true;projectWorkspace_=false;updateWorkspace(tr("Window snapshot — review before sharing"));captureOutput(output);}
+    if(success){scrollAnchorValid_=false;unsaved_=true;projectWorkspace_=false;updateWorkspace(pointerOverlay_->isChecked()?tr("Window snapshot — separate pointer marker unavailable for window capture; review native pixels"):tr("Window snapshot — review before sharing"));captureOutput(output);}
     else{updateWorkspace(reason.isEmpty()?tr("Window capture canceled"):tr("Window capture failed"));if(!reason.isEmpty())error(reason);}
 #else
     Q_UNUSED(presetDelay);Q_UNUSED(output);error(tr("Window capture is not available in this build."));

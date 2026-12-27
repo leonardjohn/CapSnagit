@@ -1,4 +1,4 @@
-# CapSnagit v0.14.0-preview — local acceptance guide
+# CapSnagit v0.15.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Private GitHub Actions artifacts expire; the repository owner can access them from Actions. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -114,3 +114,8 @@ Full native capture adapters for window/region and Wayland, advanced editable tr
 62. Restore to a new local library; browse it and reopen each type. Check metadata, original pixels, editable layers and trash; default library and backup unchanged. Restart and browse restored directory again; new saves still go to default library.
 63. Cancel during large-file copying and try existing/mixed-case/nested targets, orphan/missing/unrecognized media, tampered entries, extra and linked files, and a broken catalog. Verify no complete new destination is published or previous target replaced. Only restore trusted backups.
 64. Simulate disk-full and interruption in controlled disposable local folders, review incomplete staging, and measure copy responsiveness and memory usage. No secure erasure, authenticated signature or hostile filesystem race guarantee.
+
+## Still pointer marker
+65. Restart with default marker disabled. Enable the session toggle; during a delayed capture hold the pointer over a synthetic target. Confirm marker anchor at the sampled position on one display, including mixed DPI, all-display logical compositions and negative origins. The marker is original and may coexist with a backend-composited native cursor.
+66. Capture a crop and disjoint areas: place pointer inside, outside, in a gap and near a boundary. It must never be added outside chosen pixels. Try moving the pointer during capture; samples may omit marker, and two matching samples do not guarantee motionless capture.
+67. Change color, move, hide, delete, undo, save and reopen the layer; compare original pixels. Turn off marker for guided scrolling; window/recording capture does not use this separate still marker. Verify UI and keyboard on actual macOS Intel/ARM, Windows and supported Linux sessions.

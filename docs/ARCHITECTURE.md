@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.14.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.15.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -154,3 +154,7 @@ Catalog paths are UUID plus kind-derived PNG/CAPSNAP/MP4 suffix, not original fi
 ### Verified local catalog backup (v0.14)
 
 The catalog instance lock prevents a second app instance mutating the library while backing up. A SQLite snapshot via VACUUM INTO and streamed owned media are staged in a private sibling temporary directory. A bounded schema-1 manifest records exact relative UUID paths, byte sizes and SHA-256 hashes. Verify rejects missing, extra, linked, duplicated or mismatched files, and checks the catalog read-only for SQLite integrity, version and matching media rows. Restore validates and streams into a fresh staged catalog with an empty pending-purge folder, then renames it into a new destination only; no merge, replacement or automatic default change. Existing backups and the active library stay separate. Hashes detect accidental corruption, not an attacker who can replace data and manifest. No encryption, secure erasure, authenticated provenance, network filesystem support or hostile concurrent-writer guarantee. Only open trusted catalog backups.
+
+### Sampled editable cursor marker (v0.15)
+
+An opt-in session flag samples the global pointer position immediately before and after a still-display grab, without event hooks, logs or persisted position history. A pure geometry helper checks stability and display geometry, maps into the actual physical frame or logical desktop union, subtracts the confirmed crop/region union origin, and constrains the marker footprint to the selected rectangle. Desktop gaps and non-selected regions reject the marker; near a selected edge the marker shrinks or is omitted. Its position is independent of the editor becoming visible after the grab. A high-contrast original vector cursor-marker stamp is added as one editable layer, retaining base/original pixels. Existing .capsnap schema 3 includes the marker's explicit ID; older readers may reject the new ID. It is not a native cursor bitmap or a guarantee of pointer state at every instant. No removal of a cursor already in the captured bitmap. Selected windows, guided append and recording do not use this still marker.

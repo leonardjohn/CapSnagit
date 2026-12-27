@@ -171,6 +171,13 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
             else if(text=="warning"){QPolygonF p;p<<xy(.50,.10)<<xy(.91,.88)<<xy(.09,.88);painter.drawPolygon(p);painter.drawLine(xy(.5,.36),xy(.5,.61));painter.drawPoint(xy(.5,.73));}
             else if(text=="star"){QPolygonF p;for(int n=0;n<10;++n){const double a=n*3.141592653589793/5-3.141592653589793/2,rad=n%2?.20:.43;p<<xy(.5+std::cos(a)*rad,.5+std::sin(a)*rad);}painter.setBrush(ink);painter.drawPolygon(p);}
             else if(text=="pointer"){QPolygonF p;p<<xy(.18,.08)<<xy(.84,.56)<<xy(.52,.61)<<xy(.61,.91)<<xy(.42,.94)<<xy(.33,.66)<<xy(.14,.81);painter.setBrush(ink);painter.drawPolygon(p);}
+            else if(text=="cursor-marker"){
+                // Original high-contrast marker; its top-left anchor denotes the sampled position.
+                // No native cursor imagery is extracted or reconstructed.
+                QPolygonF p;p<<xy(0,0)<<xy(.90,.52)<<xy(.56,.58)<<xy(.74,.89)<<xy(.53,.98)<<xy(.35,.65)<<xy(.12,.84);
+                painter.setPen(QPen(Qt::white,std::clamp(double(thickness),1.0,std::max(1.0,std::min(rect.width(),rect.height())/4)),Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+                painter.setBrush(ink);painter.drawPolygon(p);
+            }
             painter.restore();
         }
         break;

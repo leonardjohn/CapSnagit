@@ -19,7 +19,7 @@
 #include <algorithm>
 #include <cmath>
 namespace capsnag {
-QStringList originalStampIds(){return {"check","cross","warning","star","pointer"};}
+QStringList originalStampIds(){return {"check","cross","warning","star","pointer","cursor-marker"};}
 QImage decodeStamp(const QByteArray& bytes){
     if(bytes.isEmpty()||bytes.size()>maxStampPngBytes)return {};
     QBuffer buffer;buffer.setData(bytes);if(!buffer.open(QIODevice::ReadOnly))return {};

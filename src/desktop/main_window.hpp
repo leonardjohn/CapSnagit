@@ -109,6 +109,7 @@ private:
     QAction* regionAction_=nullptr;
     QAction* multiRegionAction_=nullptr;
     QAction* menuCaptureAction_=nullptr;
+    QAction* pointerOverlay_=nullptr;
     QAction* guideAction_=nullptr;
     QAction* displayAction_=nullptr;
     QAction* allAction_=nullptr;
