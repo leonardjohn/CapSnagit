@@ -1,4 +1,5 @@
 #include "desktop/image_document.hpp"
+#include "desktop/editor_tools.hpp"
 #include "desktop/project_file.hpp"
 #include "desktop/image_storage.hpp"
 #include "desktop/local_output.hpp"
@@ -121,6 +122,16 @@ bool ImageDocument::addAnnotations(std::vector<Annotation> additions,QString& er
 bool ImageDocument::updateAnnotation(int index,Annotation a,QString& error){
     if(!indexValid(index,state_.layers.size())){error=QStringLiteral("Invalid annotation index.");return false;}
     auto next=state_;next.layers[std::size_t(index)]=std::move(a);return commit(std::move(next),error);
+}
+bool ImageDocument::translateAnnotations(const std::vector<int>& selection,QPoint delta,int grid,QString& error){
+    auto next=state_;
+    if(!translateAnnotationGroup(next.layers,selection,next.base.size(),delta,grid,error))return false;
+    return commit(std::move(next),error);
+}
+bool ImageDocument::alignAnnotations(const std::vector<int>& selection,LayerAlign align,QString& error){
+    auto next=state_;
+    if(!alignAnnotationGroup(next.layers,selection,next.base.size(),align,error))return false;
+    return commit(std::move(next),error);
 }
 bool ImageDocument::removeAnnotation(int index,QString& error){
     if(!indexValid(index,state_.layers.size())){error=QStringLiteral("Invalid annotation index.");return false;}

@@ -1,4 +1,4 @@
-# CapSnagit v0.22.0-preview — development validation
+# CapSnagit v0.23.0-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -155,3 +155,13 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 ## v0.22.0-preview candidate
 - New isolated stamp catalog CTest covers import/alpha, hidden RGB, source path/metadata absence, strict validation and combined budget, POSIX permissions, lock and stale digest rejection, rename, removal and independent project copy, malformed-file fail closed. Four-platform native CI required.
 - No encrypted storage, secure erasure or adversarial filesystem guarantee. UI thumbnail review, placement, persistent catalog, actual OS ACL and concurrent process behavior require local acceptance.
+
+## v0.22.0-preview exact gate — PASS
+- Commit `6901c4c43942e021a8311def45ade3cdf3db02a15a9e431aed5746e29b5617de`; tree `ef8daa4c6b9741bed73e178b6808db1e02ac26a32f0fbb79b7d746306022a90b`. Actions run [52147303031](https://github.com/leonardjohn/CapSnagit/actions/runs/52147303031), first attempt success: Windows 25 pass/1 skip, Linux 23 pass/2 skips, Intel and ARM 24 pass/1 skip each; 96 pass/5 skips and zero failures. All stamp catalog tests passed.
+- Linux H.264 media encoding/video-only encoding skipped; Windows and both Macs external CLI integration skipped. Linux exact HEAD/index signature scan: 617 blobs / 6,745,748 bytes / 0 findings. Static bounded signatures only.
+- All exact-commit artifact labels confirmed: Intel 17991577627, Windows 17991436879, source 17991158261, ARM 17990948914. Local/CI deterministic source ZIP SHA-256 `5a826cd544453c6b7dc2aa96151f9df4ff2cda874f6ec513310eb9af5d460b31` (133 files).
+- Native hardware, real-user workflow and filesystem ACL acceptance remain pending.
+
+## v0.23.0-preview candidate
+- Group editing native CTest includes common translation/clamp/snap, six selection-union alignments, stroke and unaffected layer preservation, invalid indices/hidden/privacy refusal, no-op history, extreme inputs, project persistence and exact single-state undo/redo. Native four-platform gate pending.
+- Numeric group commands are layer-manager only. Bounds concern model anchors rather than rendered pixels. Hidden covers, other privacy effects and text patches are intentionally excluded from batch movement.

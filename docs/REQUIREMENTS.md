@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.22.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.23.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; public source repository (owner changed visibility on 2026-12-27 for standard CI); local-only processing and private application data.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -113,3 +113,5 @@ v0.19 synthetic resource regression uses actual allocated 1080p/4K image buffers
 v0.20 adds same-directory private staging and atomic no-replace publication for flattened image/secure PNG, .capsnap, .capguide and guide PDF new outputs. An unsupported filesystem or collision fails closed; approved replacements remain QSaveFile transactions. POSIX permissions, failure and collision behavior, raw PNG chunk/pixel review and bounded Git-signature scans have automated fixtures. See SECURITY-REVIEW.md for scope, outstanding native/runtime/ACL and hostile-directory/crash limitations; no independent security certification.
 
 Reusable stamp catalog: explicit import and local persistence of up to 24 named, normalized user assets; thumbnail review, rename/remove, unique names and bounded aggregate bytes; stale edits fail without overwrite. Never retain original file paths or modify embedded project copies.
+
+Group editing: select multiple visible eligible layers from the layer manager, show their anchor union, apply one clamped common offset with optional snap or align the anchors within the union, preserve layer order and shape, and commit atomically with one undo. Hidden/privacy/text-patch layers require individual review.

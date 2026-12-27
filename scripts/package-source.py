@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 import zipfile
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.22.0-preview"
+VERSION = "0.23.0-preview"
 FILES = [
     ".agents/skills/capsnagit-development/SKILL.md",
     ".github/workflows/ci.yml", ".gitignore", "AGENTS.md", "BUILD-INFO.txt", "CHANGELOG.md",
@@ -19,7 +19,7 @@ FILES = [
     "src/core/workspace.cpp", "src/core/workspace.hpp", "src/core/stitch.cpp", "src/core/stitch.hpp",
     "src/desktop/batch_image.cpp", "src/desktop/batch_image.hpp", "src/desktop/batch_dialog.cpp", "src/desktop/batch_dialog.hpp", "tests/batch_image_tests.cpp",
     "src/desktop/local_image_ops.cpp", "src/desktop/local_image_ops.hpp", "src/desktop/local_image_dialog.cpp", "src/desktop/local_image_dialog.hpp", "tests/local_image_ops_tests.cpp",
-    "src/desktop/editor_tools.cpp", "src/desktop/editor_tools.hpp", "tests/editor_tests.cpp",
+    "src/desktop/editor_tools.cpp", "src/desktop/editor_tools.hpp", "tests/editor_tests.cpp", "tests/group_editor_tests.cpp",
     "src/desktop/stamp_catalog.cpp", "src/desktop/stamp_catalog.hpp", "src/desktop/stamp_catalog_dialog.cpp", "src/desktop/stamp_catalog_dialog.hpp", "tests/stamp_catalog_tests.cpp",
     "src/desktop/image_document.cpp", "src/desktop/image_document.hpp",
     "src/desktop/main.cpp", "src/desktop/main_window.cpp", "src/desktop/main_window.hpp",

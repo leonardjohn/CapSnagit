@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.23.0-preview — multi-layer anchor editing
+
+- Extended selection in the editable layer manager. Move two or more visible layers together with one bounded offset and optional common snap; align selected anchors against their union on six axes.
+- Single atomic render/history entry for group operations; preserve unselected layers, shape/stroke geometry, order and embedded assets. Refuse hidden layers, privacy effects and text patches, invalid/duplicate selections and no-op commands.
+- Synthetic geometry, clamp/overflow, project roundtrip and undo/redo fixtures. Direct multi-selection on canvas, exact rendered-shape bounds and live acceptance pending.
+
 ## 0.22.0-preview — reusable local stamp catalog
 
 - Explicit add/rename/remove and thumbnail review for up to 24 user-provided reusable stamps. Saved stamps can be picked when creating an editable stamp; project copies embed their pixels independently.

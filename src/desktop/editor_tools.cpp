@@ -128,6 +128,64 @@ bool alignAnnotation(Annotation& layer,QSize canvas,LayerAlign align,QString& er
     }
     return translateAnnotation(layer,canvas,delta,0,error);
 }
+namespace {
+bool groupBounds(const std::vector<Annotation>& layers,const std::vector<int>& selection,QSize canvas,QRect& bounds,QString& error){
+    error.clear();
+    if(selection.size()<2||selection.size()>layers.size()||selection.size()>maxAnnotations){
+        error=QStringLiteral("Select at least two distinct visible layers.");return false;
+    }
+    QSet<int> seen;
+    for(int index:selection){
+        if(index<0||std::size_t(index)>=layers.size()||seen.contains(index)){
+            error=QStringLiteral("Invalid or duplicate layer selection.");return false;
+        }
+        const auto& layer=layers[std::size_t(index)];
+        if(!validAnnotation(layer,canvas,error))return false;
+        if(!layer.visible||isPrivacyTool(layer.tool)||layer.tool==EditTool::TextPatch){
+            error=QStringLiteral("Hidden layers, privacy effects and text patches cannot be moved or aligned as a group. Review them individually.");return false;
+        }
+        const auto anchors=annotationAnchors(layer);
+        bounds=seen.isEmpty()?anchors:bounds.united(anchors);seen.insert(index);
+    }
+    return true;
+}
+}
+bool translateAnnotationGroup(std::vector<Annotation>& layers,const std::vector<int>& selection,QSize canvas,QPoint delta,int grid,QString& error){
+    QRect bounds;
+    if(!groupBounds(layers,selection,canvas,bounds,error))return false;
+    if(grid!=0&&grid!=8&&grid!=16){error=QStringLiteral("Unsupported group snap grid.");return false;}
+    qint64 dx=delta.x(),dy=delta.y();
+    if(grid){
+        dx=std::llround(double(qint64(bounds.left())+dx)/grid)*grid-bounds.left();
+        dy=std::llround(double(qint64(bounds.top())+dy)/grid)*grid-bounds.top();
+    }
+    const QPoint move{int(std::clamp(dx,qint64(-bounds.left()),qint64(canvas.width()-1-bounds.right()))),
+                      int(std::clamp(dy,qint64(-bounds.top()),qint64(canvas.height()-1-bounds.bottom())))};
+    if(move.isNull()){error=QStringLiteral("Group anchors would not move.");return false;}
+    auto candidate=layers;
+    for(int index:selection)if(!translateAnnotation(candidate[std::size_t(index)],canvas,move,0,error))return false;
+    layers=std::move(candidate);return true;
+}
+bool alignAnnotationGroup(std::vector<Annotation>& layers,const std::vector<int>& selection,QSize canvas,LayerAlign align,QString& error){
+    QRect bounds;
+    if(!groupBounds(layers,selection,canvas,bounds,error))return false;
+    auto candidate=layers;bool changed=false;
+    for(int index:selection){
+        auto& layer=candidate[std::size_t(index)];const auto b=annotationAnchors(layer);QPoint delta;
+        switch(align){
+        case LayerAlign::Left:delta.setX(bounds.left()-b.left());break;
+        case LayerAlign::HorizontalCenter:delta.setX(bounds.left()+(bounds.width()-b.width())/2-b.left());break;
+        case LayerAlign::Right:delta.setX(bounds.right()-b.right());break;
+        case LayerAlign::Top:delta.setY(bounds.top()-b.top());break;
+        case LayerAlign::VerticalCenter:delta.setY(bounds.top()+(bounds.height()-b.height())/2-b.top());break;
+        case LayerAlign::Bottom:delta.setY(bounds.bottom()-b.bottom());break;
+        default:error=QStringLiteral("Unsupported group alignment.");return false;
+        }
+        if(!delta.isNull()){if(!translateAnnotation(layer,canvas,delta,0,error))return false;changed=true;}
+    }
+    if(!changed){error=QStringLiteral("Selected anchors already align.");return false;}
+    layers=std::move(candidate);return true;
+}
 bool styleable(EditTool t){return t==EditTool::Arrow||t==EditTool::Line||t==EditTool::Rectangle||t==EditTool::Ellipse||
     t==EditTool::FilledRectangle||t==EditTool::FilledEllipse||t==EditTool::Pen||t==EditTool::Marker||t==EditTool::Highlight||
     t==EditTool::Text||t==EditTool::Callout||t==EditTool::Step||t==EditTool::Stamp;}

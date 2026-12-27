@@ -1,4 +1,4 @@
-# CapSnagit v0.22.0-preview — local acceptance guide
+# CapSnagit v0.23.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -148,3 +148,6 @@ Full native capture adapters for window/region and Wayland, advanced editable tr
 
 ## Reusable local stamps
 80. Open Edit > Manage reusable stamps…, add a nonsensitive local PNG/JPEG, review thumbnail and name, rename/remove in the dialog, cancel to verify nothing changed; then save and restart. Place a stamp by selecting the Stamp tool, dragging a rectangle and choosing the saved name. Save/reopen the project, remove the catalog entry, restart and reopen the project; embedded pixels must remain. Try duplicate names, over-limit images/count/combined bytes, and two simultaneous catalog editors; the stale writer must refuse instead of replacing another edit. Confirm stored catalog has only reviewed names and PNG pixels, no original file paths. Check OS settings permissions and backup behavior. Deletion is not secure erasure.
+
+## Multi-layer editing
+81. Create visible rectangle, pen and line layers, open Edit > Manage annotation layers…, select two with Ctrl/Command or Shift and confirm group anchor highlight. Move by a numeric offset with 8/16-pixel snap; near edges ensure all selected layers move the same distance and unselected layers stay. Try all six selected-bounds alignments and undo/redo each operation as a single change. Save and reopen the project. Include a hidden layer, solid cover, blur, pixelation or text patch; group actions must be disabled or refuse. Single-layer actions remain available only for an individual selection. Inspect text and stroke clipping; anchors rather than exact rendered outlines define the bounds.

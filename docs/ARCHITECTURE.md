@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.22.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.23.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -183,3 +183,6 @@ The user chooses 2–4 rows and 2–4 columns and assigns a distinct local file 
 
 ## Reusable stamp catalog (v0.22 preview)
 Explicit local still-image import normalizes pixels to a fresh bounded PNG with no source path, textual metadata or hidden RGB for fully transparent pixels. The app config catalog stores at most 24 named PNGs (96px per side, 48 KiB each, 512 KiB aggregate) in schema-1 JSON with strict canonical base64, framed pixel PNG checks and no text/EXIF/ICC/trailing payload. Updates use one cooperative lock and SHA-256 revision comparison before the local output helper writes a complete new version, owner-only on POSIX; stale/invalid catalog or unsupported new-file publication refuses safely. The catalog manager reviews thumbnails and stages changes until Save. Placement embeds the selected PNG into existing schema-3 projects, not an external link. Renaming/deleting catalog entries does not change projects or erase backups; the catalog is not encrypted and Windows ACL/hardware acceptance remains pending.
+
+## Multi-layer anchor editing (v0.23 preview)
+The layer manager supports explicit extended row selection; single-layer property/reorder/visibility/delete commands remain single-selection only. The group engine validates all unique indices and layer geometry, refuses hidden layers, blur/pixelate/solid covers and text patches, computes a union of anchor and stroke-point bounds, and clamps one requested and optionally snapped offset against the whole group. Group alignment moves each layer to the left/center/right or top/center/bottom of the selected union. The candidate layer vector is processed off-state, rendered once through ImageDocument commit, and recorded as one bounded undo state; failure/no-op preserves state and redo. Rendered glyph and effect bounds can differ from anchors. Direct canvas multi-select, scaling/rotation and live UI acceptance remain pending.

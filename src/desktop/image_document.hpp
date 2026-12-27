@@ -5,6 +5,7 @@
 #include <QString>
 #include <vector>
 namespace capsnag {
+enum class LayerAlign;
 constexpr std::size_t maxHistoryStates=20;
 constexpr std::uint64_t maxHistoryBytes=96ULL*1024*1024;
 struct HistoryUsage {
@@ -22,6 +23,8 @@ public:
     bool addAnnotations(std::vector<Annotation> annotations,QString& error);
     bool updateAnnotation(int index,Annotation annotation,QString& error);
     bool removeAnnotation(int index,QString& error);
+    bool translateAnnotations(const std::vector<int>& selection,QPoint delta,int snapGrid,QString& error);
+    bool alignAnnotations(const std::vector<int>& selection,LayerAlign align,QString& error);
     bool moveAnnotation(int index,int destination,QString& error);
     bool renumberSteps(QString& error);
     QImage secureRedactionImage(QString& error) const;
