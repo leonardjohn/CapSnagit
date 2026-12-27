@@ -1,4 +1,5 @@
 #include "desktop/editor_tools.hpp"
+#include "desktop/image_storage.hpp"
 #include "core/workspace.hpp"
 #include <QBuffer>
 #include <QDir>
@@ -42,10 +43,19 @@ bool importStamp(const QString& path,QByteArray& png,QString& error){
         error=QStringLiteral("Choose a bounded PNG, JPEG, BMP or WebP still image.");return false;
     }
     const auto image=reader.read();
-    if(image.isNull()||image.width()>4096||image.height()>4096){error=QStringLiteral("Could not decode stamp image.");return false;}
+    if(!validRasterStorage(image)||image.width()>4096||image.height()>4096){error=QStringLiteral("Could not decode stamp image.");return false;}
     const auto scaled=(image.width()>maxStampSide||image.height()>maxStampSide)?image.scaled(maxStampSide,maxStampSide,Qt::KeepAspectRatio,Qt::SmoothTransformation):image;
     QImage clean(scaled.size(),QImage::Format_ARGB32);if(clean.isNull()){error=QStringLiteral("Could not allocate stamp.");return false;}
-    clean.fill(Qt::transparent);{QPainter p(&clean);p.setCompositionMode(QPainter::CompositionMode_Source);p.drawImage(0,0,scaled);}
+    clean.fill(Qt::transparent);
+    {QPainter p(&clean);
+        if(scaled.isNull()||!p.isActive()){error=QStringLiteral("Could not prepare stamp pixels.");return false;}
+        p.setCompositionMode(QPainter::CompositionMode_Source);p.drawImage(0,0,scaled);
+        if(!p.end()){error=QStringLiteral("Could not finalize stamp pixels.");return false;}
+    }
+    for(int y=0;y<clean.height();++y){
+        auto* pixels=reinterpret_cast<QRgb*>(clean.scanLine(y));
+        for(int x=0;x<clean.width();++x)if(!qAlpha(pixels[x]))pixels[x]=0;
+    }
     QByteArray encoded;QBuffer out(&encoded);out.open(QIODevice::WriteOnly);QImageWriter writer(&out,"png");
     if(!writer.write(clean)||encoded.size()>maxStampPngBytes||!validStamp("custom",encoded)){
         error=QStringLiteral("Custom stamp exceeds the 48 KiB limit or failed to encode.");return false;

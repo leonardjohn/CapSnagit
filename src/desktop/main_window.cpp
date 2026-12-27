@@ -9,6 +9,8 @@
 #include "desktop/library_dialog.hpp"
 #include "desktop/edit_operations.hpp"
 #include "desktop/layer_dialog.hpp"
+#include "desktop/stamp_catalog.hpp"
+#include "desktop/stamp_catalog_dialog.hpp"
 #include "desktop/preset_dialog.hpp"
 #include "desktop/ocr.hpp"
 #include "desktop/ocr_dialog.hpp"
@@ -228,6 +230,7 @@ MainWindow::MainWindow() {
     for(const auto entry:{std::pair<LayerAlign,const char*>{LayerAlign::Left,"Left"}, {LayerAlign::HorizontalCenter,"Horizontal center"}, {LayerAlign::Right,"Right"}, {LayerAlign::Top,"Top"}, {LayerAlign::VerticalCenter,"Vertical center"}, {LayerAlign::Bottom,"Bottom"}})
         align->addAction(tr(entry.second),this,[this,entry]{alignSelected(entry.first);});
     edit->addAction(tr("Duplicate selected layer"),this,&MainWindow::duplicateSelected);
+    edit->addAction(tr("Manage reusable stamps…"),this,[this]{if(!document_.workspace().busy()&&!ocrBusy_)manageReusableStamps(this);});
     edit->addAction(tr("Copy image"),this,&MainWindow::copyImage,QKeySequence::Copy);
     rotate_=edit->addAction(tr("Rotate 90°"),this,&MainWindow::rotate);
     frame_=edit->addAction(tr("Add border and shadow…"),this,&MainWindow::addFrame);
@@ -249,7 +252,7 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.21.1 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.22.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -589,13 +592,21 @@ void MainWindow::applySelection(QPoint from,QPoint to) {
     QString text;QByteArray asset;
     if(tool==EditTool::Stamp){
         if(from==to)return;
-        auto ids=originalStampIds();ids<<tr("Custom local image…");
-        bool ok=false;const auto choice=QInputDialog::getItem(this,tr("Stamp"),tr("Original symbol or local image"),ids,0,false,&ok);
+        auto ids=originalStampIds();const int originalCount=int(ids.size());ids<<tr("Custom local image…");
+        StampCatalog catalog;QString catalogError;
+        if(loadStampCatalog(defaultStampCatalogPath(),catalog,catalogError)){
+            for(const auto& stamp:catalog.entries)ids<<tr("Saved: %1").arg(stamp.name);
+        }else statusBar()->showMessage(tr("Reusable catalog unavailable; one-time stamps still work: %1").arg(catalogError),10000);
+        bool ok=false;const auto choice=QInputDialog::getItem(this,tr("Stamp"),tr("Original symbol, saved stamp or local image"),ids,0,false,&ok);
         if(!ok)return;
-        if(choice==ids.last()){
+        const int index=int(ids.indexOf(choice));
+        if(index==originalCount){
             const auto path=QFileDialog::getOpenFileName(this,tr("Choose custom stamp"),{},tr("Still images (*.png *.jpg *.jpeg *.bmp *.webp)"));
             if(path.isEmpty())return;QString reason;if(!importStamp(path,asset,reason)){error(reason);return;}text=QStringLiteral("custom");
-        }else text=choice;
+        }else if(index>originalCount&&std::size_t(index-originalCount-1)<catalog.entries.size()){
+            text=QStringLiteral("custom");asset=catalog.entries[std::size_t(index-originalCount-1)].png;
+        }else if(index>=0&&index<originalCount)text=choice;
+        else return;
     }
     if(tool==EditTool::TextPatch){if(from==to)return;text=informationOverlay();if(text.isEmpty())return;}
     if(tool==EditTool::Text||tool==EditTool::Callout){

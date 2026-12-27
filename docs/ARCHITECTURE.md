@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.21.1-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.22.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -180,3 +180,6 @@ New flattened image, project and guide outputs share a staged publication servic
 
 ## Two-axis file assembly (v0.21 preview)
 The user chooses 2–4 rows and 2–4 columns and assigns a distinct local file explicitly to each cell. The existing raster decoder limits each input; the grid also rejects cumulative estimated input storage plus three ARGB32 working copies above 256 MiB. Row strips join left-to-right, then complete rows join top-to-bottom, using the existing unique line-hash overlap search and byte-for-byte comparison (minimum 16 pixels). Unequal dimensions along a seam, nonunique or full overlap, mismatch, invalid raster or allocation failure refuse the entire result. The estimate is not a process RSS limit; single-file decoder and existing workspace allocations are separate. The fresh result is reviewed at fit or 100% and committed as a new unsaved workspace only after replacement approval. No scroll injection, coordinate guessing, resampling or network use; dynamic pages and live seam corrections remain unsupported.
+
+## Reusable stamp catalog (v0.22 preview)
+Explicit local still-image import normalizes pixels to a fresh bounded PNG with no source path, textual metadata or hidden RGB for fully transparent pixels. The app config catalog stores at most 24 named PNGs (96px per side, 48 KiB each, 512 KiB aggregate) in schema-1 JSON with strict canonical base64, framed pixel PNG checks and no text/EXIF/ICC/trailing payload. Updates use one cooperative lock and SHA-256 revision comparison before the local output helper writes a complete new version, owner-only on POSIX; stale/invalid catalog or unsupported new-file publication refuses safely. The catalog manager reviews thumbnails and stages changes until Save. Placement embeds the selected PNG into existing schema-3 projects, not an external link. Renaming/deleting catalog entries does not change projects or erase backups; the catalog is not encrypted and Windows ACL/hardware acceptance remains pending.

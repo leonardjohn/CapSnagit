@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.0-preview — reusable local stamp catalog
+
+- Explicit add/rename/remove and thumbnail review for up to 24 user-provided reusable stamps. Saved stamps can be picked when creating an editable stamp; project copies embed their pixels independently.
+- Bounded pixel-only PNG normalization (96px per side, 48 KiB each, 512 KiB total), strict schema/base64/framing checks, atomic private local catalog writes, cooperative revision/lock conflict handling, no original paths or metadata stored.
+- Catalog validation, security and project-independence fixtures; hardware/UI and secure-erasure acceptance remain pending.
+
 ## 0.21.1-preview — CI package identity correction
 
 - Resolve artifact/archive names from the source packager version on all runners, and validate CMake, app, status bar, build metadata and README versions before building. Refuse stale hardcoded CI preview filenames.

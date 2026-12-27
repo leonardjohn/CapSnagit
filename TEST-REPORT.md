@@ -1,4 +1,4 @@
-# CapSnagit v0.21.1-preview — development validation
+# CapSnagit v0.22.0-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -145,3 +145,13 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 - Commit `5bd11bfbde895ced50a66b867385813bbc11009cd2e32b42429395715e4d6c53`; tree `11a0dc183406815fa1b1da04afbb2937f612d6f8bcf5d9aaea9348d96972485a`; run [52140818867](https://github.com/leonardjohn/CapSnagit/actions/runs/52140818867). Linux 22 pass/2 skip, Windows 24 pass/1 skip, Intel 23 pass/1 skip, including grid tests; total 69 passes and 4 explicit skips. ARM cancelled without any steps/logs; no ARM test or artifact evidence. Source signature scan 584 blobs / 6,153,781 bytes / 0 findings.
 - Local and CI source ZIP hash `35d70a0705717da02fe077fa8456b011e365c90c8bd90458161c840265eb37e6` (128 files). Exact-commit artifacts 17987604846 (source), 17988357517 (Windows), 17988048617 (Intel), but CI incorrectly named each v0.20.0 due to a hardcoded workflow label. Do not treat these as the accepted v0.21 package.
 - v0.21.1 corrective candidate keeps the same grid features and automatically derives artifact/archive names from the source identity. Traceability script checks version consistency and forbids hardcoded CI preview names. Full four-platform gate pending.
+
+## v0.21.1-preview exact corrective gate — PASS
+- Commit `078a002a1ea41130abf1e1577bdb1d88dc7c1b9f0b6e482c577704a5f1699a5b`; tree `9bdf6cd319051e896b1e3f08756016035069c89a3051f81bf0f5344ac97b67fb`.
+- Actions [52143015377](https://github.com/leonardjohn/CapSnagit/actions/runs/52143015377) attempt 2 success after one retry of the Apple Silicon job (initially cancelled without steps or logs). Windows 24/1 skip, Linux 22/2 skips, Intel and ARM 23/1 skip each; 92 pass/5 skips and zero failures. All tile grid and resource/security suites passed; Linux H.264 media encoding and video-only encoding skipped; Windows and both Macs external CLI integration skipped.
+- Exact HEAD/index signature scan: 597 unique blobs, 6,405,700 bytes, 0 findings (six bounded signatures, not comprehensive). Source local/CI SHA-256 `1925f6b11a3776401671be0e1f6683e194ffc67922bf2c036a512b5534b54b0c`, 128 files; exact source artifact 17989900959, Windows 17988449997, Intel 17989654696, ARM 17989419954. All four names corrected to v0.21.1, exact head SHA confirmed, unexpired at verification.
+- No native hardware acceptance or parity claim.
+
+## v0.22.0-preview candidate
+- New isolated stamp catalog CTest covers import/alpha, hidden RGB, source path/metadata absence, strict validation and combined budget, POSIX permissions, lock and stale digest rejection, rename, removal and independent project copy, malformed-file fail closed. Four-platform native CI required.
+- No encrypted storage, secure erasure or adversarial filesystem guarantee. UI thumbnail review, placement, persistent catalog, actual OS ACL and concurrent process behavior require local acceptance.

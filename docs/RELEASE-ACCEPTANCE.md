@@ -1,4 +1,4 @@
-# CapSnagit v0.21.1-preview — local acceptance guide
+# CapSnagit v0.22.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -145,3 +145,6 @@ Full native capture adapters for window/region and Wayland, advanced editable tr
 
 ## Two-axis screenshot grid
 79. Prepare a nonsensitive static image with distinct coordinates and deliberately overlapping screenshot tiles (at least 16 identical pixels across each full seam). Use Edit > Assemble tiled screenshots…, choose 2×2, 3×3 or 4×4 and assign each cell. Verify dimensions and every seam at 100%, compare exported pixels with the source, then verify the new unsaved workspace is independent. Try canceling both selection and preview, or declining replacement of an unsaved project. Duplicate paths, reordered/mismatched frames, unequal strip widths/heights, full repeats, ambiguous patterns and over-budget inputs must fail without replacing the project. Validate modal focus and ordinary file selection on every native OS. Capture automation and changing/sticky content are still out of scope for this milestone.
+
+## Reusable local stamps
+80. Open Edit > Manage reusable stamps…, add a nonsensitive local PNG/JPEG, review thumbnail and name, rename/remove in the dialog, cancel to verify nothing changed; then save and restart. Place a stamp by selecting the Stamp tool, dragging a rectangle and choosing the saved name. Save/reopen the project, remove the catalog entry, restart and reopen the project; embedded pixels must remain. Try duplicate names, over-limit images/count/combined bytes, and two simultaneous catalog editors; the stale writer must refuse instead of replacing another edit. Confirm stored catalog has only reviewed names and PNG pixels, no original file paths. Check OS settings permissions and backup behavior. Deletion is not secure erasure.
