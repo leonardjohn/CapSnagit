@@ -74,3 +74,5 @@ Offscreen test: new publication, existing refusal, approved replacement, injecte
 Reusable stamp catalog: isolated temporary local JSON, normalized alpha and zero hidden RGB, source metadata/path absence, strict name/count/base64/PNG framing and aggregate bytes, owner-only POSIX permissions, lock/stale writer rejection, rename/remove, malformed-file preservation and embedded project independence. UI/hardware and actual filesystem/ACL acceptance pending.
 
 Group editing synthetic cases: union-bound clamping, common grid snap, six anchor alignments, stroke translation, unaffected layers and order, invalid/duplicate indices, privacy/hidden/text-patch refusal, no-op no history, extreme integer requests, single-step undo/redo and project roundtrip. Native extended selection and actual visual alignment acceptance pending.
+
+Manual seam fixtures: exact and dynamic mismatched vertical/horizontal joins, RGBA mismatch counts, both seam endpoints, explicit zero overlap, malformed geometry/axis, aggregate budget, fresh raster, failure preservation and accepted edit undo. Actual review controls, cancellation and privacy-layer refusal require native user acceptance.

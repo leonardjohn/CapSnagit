@@ -1,4 +1,4 @@
-# CapSnagit v0.23.0-preview — local acceptance guide
+# CapSnagit v0.24.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -42,7 +42,7 @@ Use synthetic data only. Record OS/version/architecture, git commit, exact artif
 
 18. Create fixed-region preset with exact pixels, delay and export prompt, restart, invoke preset on selected display and verify dimensions; cancel invalid selection and output prompt. Create duplicate name/key and verify refusal. Check read-only or malformed settings behavior.
 19. Native hotkeys: assign and enable F-key presets per session; verify Command+Shift on both Macs, Ctrl+Shift on Windows and X11. Confirm dialog appears from another app; cancel preserves workspace; test native conflict, disabled key, held key, editing presets, shutdown cleanup, Wayland refusal. Do not use private content.
-20. Capture known static image region and append live down/right with overlap; verify complete exact geometry, confirm no change after ambiguous/failing append, disconnect or scale change, cancellation, wrong axis and repeat/full frame. Confirm no capture beyond explicit commands. Automatic scrolling and dynamic seams are not yet implemented.
+20. Capture known static image region and append live down/right with overlap; verify complete exact geometry, confirm no change after ambiguous/failing append, disconnect or scale change, cancellation, wrong axis and repeat/full frame. Confirm no capture beyond explicit commands. Automatic scrolling and confidence-based dynamic seam matching are not yet implemented.
 
 ## Advanced editor and redaction cases
 
@@ -151,3 +151,6 @@ Full native capture adapters for window/region and Wayland, advanced editable tr
 
 ## Multi-layer editing
 81. Create visible rectangle, pen and line layers, open Edit > Manage annotation layers…, select two with Ctrl/Command or Shift and confirm group anchor highlight. Move by a numeric offset with 8/16-pixel snap; near edges ensure all selected layers move the same distance and unselected layers stay. Try all six selected-bounds alignments and undo/redo each operation as a single change. Save and reopen the project. Include a hidden layer, solid cover, blur, pixelation or text patch; group actions must be disabled or refuse. Single-layer actions remain available only for an individual selection. Inspect text and stroke clipping; anchors rather than exact rendered outlines define the bounds.
+
+## Manual screenshot seam
+82. Use Edit > Manually join screenshot seam… on nonsensitive overlapping screenshots. Choose down/right, set overlap and the portion to keep from the current image, generate a preview and inspect at 100%. Compare exact static input first, then change a pixel in the overlap and verify the mismatch count and cutoff. Change any seam setting and confirm Apply is disabled until regenerating. Cancel and verify the workspace stays unchanged; apply and verify undo. Try no overlap, wrong cross-axis dimensions, over-budget input and existing privacy/text-patch layers. This is deliberate manual composition and may omit or duplicate changing content; apply secure redaction after stitching, not before.

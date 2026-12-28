@@ -269,6 +269,52 @@ bool addTileGridInputCost(const QImage& tile,std::uint64_t& cost,QString& error)
     cost+=needed;
     return true;
 }
+bool composeManualSeam(const QImage& base,const QImage& frame,StitchAxis axis,int overlap,int seam,ManualSeamResult& result,QString& error){
+    error.clear();
+    if(axis!=StitchAxis::Vertical&&axis!=StitchAxis::Horizontal){
+        error=QStringLiteral("Invalid seam axis.");return false;
+    }
+    const bool vertical=axis==StitchAxis::Vertical;
+    if(!validRasterStorage(base)||!validRasterStorage(frame)||(vertical?base.width()!=frame.width():base.height()!=frame.height())){
+        error=QStringLiteral("Manual joins require valid inputs with equal cross-axis dimensions.");return false;
+    }
+    const int aLength=vertical?base.height():base.width(),bLength=vertical?frame.height():frame.width();
+    if(overlap<0||overlap>=std::min(aLength,bLength)||seam<0||seam>overlap){
+        error=QStringLiteral("Choose an overlap smaller than both frames and a seam within that overlap.");return false;
+    }
+    const int outW=vertical?base.width():aLength+bLength-overlap,outH=vertical?aLength+bLength-overlap:base.height();
+    if(!acceptableDimensions(outW,outH)){error=QStringLiteral("Manual join exceeds output bounds.");return false;}
+    std::uint64_t cost=0;
+    if(!addTileGridInputCost(base,cost,error)||!addTileGridInputCost(frame,cost,error)){
+        error=QStringLiteral("Manual join exceeds the estimated 256 MiB working-raster budget.");return false;
+    }
+    const auto a=base.convertToFormat(QImage::Format_ARGB32),b=frame.convertToFormat(QImage::Format_ARGB32);
+    if(a.isNull()||b.isNull()){error=QStringLiteral("Could not normalize seam pixels.");return false;}
+    ManualSeamResult candidate;
+    candidate.image=QImage(outW,outH,QImage::Format_ARGB32);
+    if(candidate.image.isNull()){error=QStringLiteral("Could not allocate seam preview.");return false;}
+    const int keep=aLength-overlap+seam;
+    if(vertical){
+        candidate.comparedPixels=std::uint64_t(overlap)*a.width();
+        for(int y=0;y<overlap;++y){
+            const auto* from=reinterpret_cast<const QRgb*>(a.constScanLine(aLength-overlap+y));
+            const auto* to=reinterpret_cast<const QRgb*>(b.constScanLine(y));
+            for(int x=0;x<a.width();++x)candidate.differentPixels+=from[x]!=to[x];
+        }
+        for(int y=0;y<keep;++y)std::memcpy(candidate.image.scanLine(y),a.constScanLine(y),std::size_t(outW)*4);
+        for(int y=seam;y<bLength;++y)std::memcpy(candidate.image.scanLine(keep+y-seam),b.constScanLine(y),std::size_t(outW)*4);
+    }else{
+        candidate.comparedPixels=std::uint64_t(overlap)*a.height();
+        for(int y=0;y<a.height();++y){
+            const auto* from=reinterpret_cast<const QRgb*>(a.constScanLine(y));
+            const auto* to=reinterpret_cast<const QRgb*>(b.constScanLine(y));
+            for(int x=0;x<overlap;++x)candidate.differentPixels+=from[aLength-overlap+x]!=to[x];
+            std::memcpy(candidate.image.scanLine(y),from,std::size_t(keep)*4);
+            std::memcpy(candidate.image.scanLine(y)+std::size_t(keep)*4,to+seam,std::size_t(bLength-seam)*4);
+        }
+    }
+    result=std::move(candidate);return true;
+}
 QImage assembleScrollGrid(const std::vector<QImage>& tiles,int rows,int columns,QString& error){
     error.clear();
     if(rows<2||rows>4||columns<2||columns>4||tiles.size()!=std::size_t(rows*columns)){

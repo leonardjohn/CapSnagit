@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.0-preview — explicit manual screenshot seams
+
+- Manually join local screenshots down/right with a user-entered overlap and seam cutoff. The preview reports differing normalized pixels; choose how much overlap to retain from the current image. No automatic match claim or resampling.
+- Bounded input/output, exact ARGB copies, explicit refresh and fit/100% review, prior workspace preserved until approval with one raster undo. Privacy effects/text patches block manual join to avoid replacing covered pixels.
+- Vertical/horizontal exact, dynamic mismatch, seam endpoints, no-overlap, invalid inputs, memory and undo regression fixtures. Automatic scroll and confidence-based dynamic alignment remain pending.
+
 ## 0.23.0-preview — multi-layer anchor editing
 
 - Extended selection in the editable layer manager. Move two or more visible layers together with one bounded offset and optional common snap; align selected anchors against their union on six axes.

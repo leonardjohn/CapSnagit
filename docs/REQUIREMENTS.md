@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.23.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.24.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; public source repository (owner changed visibility on 2026-12-27 for standard CI); local-only processing and private application data.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -115,3 +115,5 @@ v0.20 adds same-directory private staging and atomic no-replace publication for 
 Reusable stamp catalog: explicit import and local persistence of up to 24 named, normalized user assets; thumbnail review, rename/remove, unique names and bounded aggregate bytes; stale edits fail without overwrite. Never retain original file paths or modify embedded project copies.
 
 Group editing: select multiple visible eligible layers from the layer manager, show their anchor union, apply one clamped common offset with optional snap or align the anchors within the union, preserve layer order and shape, and commit atomically with one undo. Hidden/privacy/text-patch layers require individual review.
+
+Manual seam correction: explicit axis, local screenshot, overlap and cutoff; mismatch count and read-only review, no inferred registration; refuse over-budget/invalid inputs and existing privacy/text-patch layers, invalidate stale previews, require approval before one undoable raster edit.

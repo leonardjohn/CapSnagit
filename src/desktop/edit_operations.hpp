@@ -22,6 +22,13 @@ QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
 QImage addImageFrame(const QImage& source,int border,int shadow,const QColor& color,QString& error);
 enum class StitchAxis { Vertical, Horizontal };
 QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,StitchAxis axis=StitchAxis::Vertical);
+struct ManualSeamResult {
+    QImage image;
+    std::uint64_t comparedPixels=0,differentPixels=0;
+};
+// Explicit overlap and seam offset (base retains [0,seam) of overlap).
+// Never auto-applies or infers a match: caller must review the resulting pixels.
+bool composeManualSeam(const QImage& base,const QImage& frame,StitchAxis axis,int overlap,int seam,ManualSeamResult& result,QString& error);
 // 2–4 rows by 2–4 columns. Caller supplies tiles in explicit row-major order.
 // Conservative raster budget covers input storage plus three normalized working copies.
 bool addTileGridInputCost(const QImage& tile,std::uint64_t& cost,QString& error);

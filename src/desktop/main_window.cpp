@@ -51,6 +51,7 @@
 #include <QFont>
 #include <QHBoxLayout>
 #include <QGridLayout>
+#include <QFormLayout>
 #include <QFontMetrics>
 #include <QInputDialog>
 #include <QLineEdit>
@@ -243,6 +244,7 @@ MainWindow::MainWindow() {
     append_=edit->addAction(tr("Append overlapping file down…"),this,[this]{appendFrame(StitchAxis::Vertical);});
     appendRight_=edit->addAction(tr("Append overlapping file right…"),this,[this]{appendFrame(StitchAxis::Horizontal);});
     tileGrid_=edit->addAction(tr("Assemble tiled screenshots…"),this,&MainWindow::assembleGrid);
+    manualSeam_=edit->addAction(tr("Manually join screenshot seam…"),this,&MainWindow::manualSeam);
     edit->addAction(tr("Local image operations…"),this,[this]{
         if(document_.workspace().busy()||ocrBusy_||document_.image().isNull())return;
         LocalImageResult result;
@@ -252,7 +254,7 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.23.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.24.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -294,7 +296,7 @@ void MainWindow::updateWorkspace(const QString& message) {
     frame_->setEnabled(has);renumber_->setEnabled(has&&std::any_of(document_.annotations().begin(),document_.annotations().end(),[](const Annotation& a){return a.tool==EditTool::Step;}));
     undo_->setEnabled(has&&document_.canUndo()); redo_->setEnabled(has&&document_.canRedo());
     for(auto* action:{rotate_,resize_,restore_,append_,appendRight_})action->setEnabled(has);
-    ocr_->setEnabled(has&&!ocrBusy_);tileGrid_->setEnabled(idle&&!ocrBusy_);
+    ocr_->setEnabled(has&&!ocrBusy_);tileGrid_->setEnabled(idle&&!ocrBusy_);manualSeam_->setEnabled(has&&!ocrBusy_);
     details_->setText(state.hasImage()?tr("%1 × %2 pixels · %3 layers · %4").arg(state.width()).arg(state.height()).arg(document_.annotations().size()).arg(unsaved_?tr("Unsaved changes"):tr("Saved / opened")):tr("No image loaded"));
     if(availability_==CaptureAvailability::PortalRequired)details_->setText(details_->text()+tr(" · Wayland display capture unavailable"));
     preview_->setEnabled(has);preview_->setImage(document_.image());selectedLayer_=-1;zoom_->setEnabled(has);snap_->setEnabled(has);statusBar()->showMessage(message,8000);
@@ -745,6 +747,55 @@ void MainWindow::appendFrame(StitchAxis axis){
     const auto merged=appendScrollFrame(document_.image(),frame.image(),reason,axis);
     if(merged.isNull()){error(reason);return;}
     editResult(merged,tr("Exact overlapping frame appended"));
+}
+void MainWindow::manualSeam(){
+    if(document_.workspace().busy()||ocrBusy_||document_.image().isNull())return;
+    if(std::any_of(document_.annotations().begin(),document_.annotations().end(),[](const Annotation& a){return isPrivacyTool(a.tool)||a.tool==EditTool::TextPatch;})){
+        error(tr("Manual seam changes may replace covered pixels. Use a separate unannotated approved screenshot and apply privacy effects after the join."));return;
+    }
+    bool ok=false;const QStringList directions={tr("Down"),tr("Right")};
+    const auto direction=QInputDialog::getItem(this,tr("Manual seam"),tr("Append next local screenshot"),directions,0,false,&ok);if(!ok)return;
+    const bool vertical=direction==directions[0];const auto axis=vertical?StitchAxis::Vertical:StitchAxis::Horizontal;
+    const auto path=QFileDialog::getOpenFileName(this,tr("Choose next screenshot"),{},tr("Images (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)"));if(path.isEmpty())return;
+    const auto base=document_.image();ImageDocument frame;QString reason;
+    if(!frame.load(path,reason)){error(reason);return;}
+    const auto pixels=frame.image();
+    if(vertical?base.width()!=pixels.width():base.height()!=pixels.height()){
+        error(tr("Both screenshots must have equal cross-axis dimensions; no rescaling is performed."));return;
+    }
+    const int maxOverlap=std::min(vertical?base.height():base.width(),vertical?pixels.height():pixels.width())-1;
+    ManualSeamResult merged;
+    QDialog review(this);review.setWindowTitle(tr("Review manual screenshot seam"));review.resize(900,650);
+    auto* layout=new QVBoxLayout(&review);
+    auto* info=new QLabel(tr("Choose the number of overlapping rows/columns and how much of that overlap to keep from the current image. Different pixels may indicate changing content or incorrect alignment. This is a manual composition, not a verified match or a redacted export."));
+    info->setWordWrap(true);layout->addWidget(info);
+    auto* form=new QFormLayout;layout->addLayout(form);
+    auto* overlap=new QSpinBox;overlap->setRange(0,maxOverlap);overlap->setValue(std::min(16,maxOverlap));form->addRow(tr("Overlap (pixels, 0 = none)"),overlap);
+    auto* seam=new QSpinBox;seam->setRange(0,overlap->value());seam->setValue(overlap->value());form->addRow(tr("Keep current image's overlap (pixels)"),seam);
+    auto* zoom=new QComboBox;zoom->addItem(tr("Fit"),0);zoom->addItem(tr("100%"),100);form->addRow(tr("Preview zoom"),zoom);
+    auto* generate=new QPushButton(tr("Generate preview"));form->addRow(generate);
+    auto* summary=new QLabel(tr("Generate a preview before applying."));summary->setWordWrap(true);layout->addWidget(summary);
+    auto* canvas=new Canvas;auto* scroll=new QScrollArea(&review);scroll->setWidgetResizable(true);scroll->setWidget(canvas);layout->addWidget(scroll,1);
+    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);layout->addWidget(buttons);
+    auto* apply=buttons->button(QDialogButtonBox::Ok);apply->setText(tr("Apply reviewed join"));apply->setEnabled(false);
+    auto invalidate=[&]{merged={};canvas->setImage({});apply->setEnabled(false);summary->setText(tr("Settings changed. Generate a fresh preview before applying."));};
+    connect(overlap,&QSpinBox::valueChanged,&review,[&](int value){seam->setMaximum(value);invalidate();});
+    connect(seam,&QSpinBox::valueChanged,&review,[&](int){invalidate();});
+    connect(zoom,&QComboBox::currentIndexChanged,&review,[&](int){canvas->setZoomPercent(zoom->currentData().toInt());});
+    connect(generate,&QPushButton::clicked,&review,[&]{
+        invalidate();
+        if(!composeManualSeam(base,pixels,axis,overlap->value(),seam->value(),merged,reason)){
+            summary->setText(reason);return;
+        }
+        canvas->setImage(merged.image);
+        const auto seamPosition=(vertical?base.height():base.width())-overlap->value()+seam->value();
+        summary->setText(tr("%1 × %2 pixels. %3 of %4 compared overlap pixels differ. Seam at %5 on the chosen axis. Inspect at 100% before applying.").arg(merged.image.width()).arg(merged.image.height()).arg(merged.differentPixels).arg(merged.comparedPixels).arg(seamPosition));
+        apply->setEnabled(true);
+    });
+    connect(buttons,&QDialogButtonBox::accepted,&review,[&]{if(!merged.image.isNull())review.accept();});
+    connect(buttons,&QDialogButtonBox::rejected,&review,&QDialog::reject);
+    if(review.exec()!=QDialog::Accepted||merged.image.isNull())return;
+    editResult(std::move(merged.image),tr("Manually reviewed seam joined; alignment is not automatically certified"));
 }
 void MainWindow::assembleGrid(){
     if(document_.workspace().busy()||ocrBusy_)return;

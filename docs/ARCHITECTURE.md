@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.23.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.24.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -186,3 +186,6 @@ Explicit local still-image import normalizes pixels to a fresh bounded PNG with 
 
 ## Multi-layer anchor editing (v0.23 preview)
 The layer manager supports explicit extended row selection; single-layer property/reorder/visibility/delete commands remain single-selection only. The group engine validates all unique indices and layer geometry, refuses hidden layers, blur/pixelate/solid covers and text patches, computes a union of anchor and stroke-point bounds, and clamps one requested and optionally snapped offset against the whole group. Group alignment moves each layer to the left/center/right or top/center/bottom of the selected union. The candidate layer vector is processed off-state, rendered once through ImageDocument commit, and recorded as one bounded undo state; failure/no-op preserves state and redo. Rendered glyph and effect bounds can differ from anchors. Direct canvas multi-select, scaling/rotation and live UI acceptance remain pending.
+
+## Manual screenshot seam (v0.24 preview)
+A separate manual command joins a local screenshot to the current flat visible raster down/right. Inputs must have equal cross-axis dimensions and bounded storage. The user supplies an overlap less than both axis lengths (zero explicitly joins without overlap) and a cutoff within that overlap. The result copies the current prefix and next suffix exactly, comparing all normalized ARGB32 overlap pixels and reporting differences, without claiming inferred registration. The preflight estimates input plus three normalized working copies against 256 MiB, separate from existing app/decoder memory. Changing settings invalidates the preview; only a newly generated reviewed result may be applied. Existing privacy effects or text patches refuse the operation because replacement could expose covered content; apply redaction after stitching. Layers are explicitly baked with undo within the history limit. No automatic scroll, confidence matcher, color correction or secure export guarantee.

@@ -1,4 +1,4 @@
-# CapSnagit v0.23.0-preview — development validation
+# CapSnagit v0.24.0-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -165,3 +165,13 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 ## v0.23.0-preview candidate
 - Group editing native CTest includes common translation/clamp/snap, six selection-union alignments, stroke and unaffected layer preservation, invalid indices/hidden/privacy refusal, no-op history, extreme inputs, project persistence and exact single-state undo/redo. Native four-platform gate pending.
 - Numeric group commands are layer-manager only. Bounds concern model anchors rather than rendered pixels. Hidden covers, other privacy effects and text patches are intentionally excluded from batch movement.
+
+## v0.23.0-preview exact gate — PASS
+- Commit `8b7a2dc51a9d4ff53eb4889a3f252f1dd7469637078ef5b06b2c576ca910079b`; tree `1faa609be29d5960d656d1bb52cb789dee762c0168b18d00e31b41d17db9d25c`; Actions [52149021680](https://github.com/leonardjohn/CapSnagit/actions/runs/52149021680). First attempt success: Windows 26 pass/1 skip, Linux 24 pass/2 skip, Intel and ARM 25 pass/1 skip each; 100 pass/5 skips and zero failures. Group editor suite passed everywhere.
+- With Linux H.264 AV/video-only encoding skipped, external CLI integration skipped on Windows and both Macs. Linux exact HEAD/index signature scan 637 blobs / 7,108,128 bytes / 0 findings (bounded signatures only).
+- Verified exact source 17991278774, Windows 17991348625, ARM 17991589514, Intel 17992167362, all correct names and unexpired at gate; 134-file deterministic source local/CI SHA-256 `4f6d55b6c39d4cf8d6d2d3349821c34d28b36166b75dedb680db3abb8906664e`.
+- No full parity or hardware acceptance claim.
+
+## v0.24.0-preview candidate
+- Manual seam synthetic CTest validates exact and mismatched vertical/horizontal RGBA, cutoff endpoints, zero overlap, failed previews preserving inputs, malformed dimensions/axis and resource cap, fresh raster and undo. Four target native gate pending.
+- UI review is deliberate with regenerated preview and mismatch evidence, not automatic confidence-based alignment or a secure redacted export. Unverified native interaction remains acceptance work.
