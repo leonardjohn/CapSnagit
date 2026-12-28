@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.0-preview — compact illustrated guide layout
+
+- Add an original compact A4 layout with up to two consecutive steps per page, a repeated title, ordered step numbers and page footer. Long instructions or extreme aspect ratio fall back to a full page when possible; impossible page fit fails rather than clipping or omitting content.
+- Preserve legacy one-step layouts and schema-1 files; the compact layout uses strictly validated schema 2 with the same bounded flattened image payload.
+- Native compact guide fixtures cover pairing, fallback, page count, limits, ordered markers/pixels, old/new schema and failure safety. Visual PDF and hardware acceptance remain pending.
+
 ## 0.25.1-preview — macOS deployment correction
 
 - Deploy only the SQLite SQL plugin used by the local catalog. Temporarily hold other SQL plugins in the disposable Qt SDK, restore them on completion or failure, and withhold packages on any macdeployqt error or missing Cocoa/SQLite plugin.

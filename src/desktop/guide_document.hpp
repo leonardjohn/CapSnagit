@@ -8,7 +8,7 @@ constexpr int maxGuideSteps=32;
 constexpr quint64 maxGuidePixels=32ULL*1024*1024;
 constexpr int maxGuideTitle=120;
 constexpr int maxGuideDescription=1000;
-enum class GuideLayout { Illustrated=0, InstructionFirst=1 };
+enum class GuideLayout { Illustrated=0, InstructionFirst=1, Compact=2 };
 struct GuideStep {
     QImage image; // Fresh, opaque flattened pixels; never the private editable source.
     QString description;

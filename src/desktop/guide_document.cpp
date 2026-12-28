@@ -71,7 +71,7 @@ bool validGuideText(const QString& text,int maximum,bool singleLine){
 bool validateGuide(const GuideDocument& guide,QString& error,bool allowEmpty){
     error.clear();
     if(!validGuideText(guide.title,maxGuideTitle,true)||
-       (guide.layout!=GuideLayout::Illustrated&&guide.layout!=GuideLayout::InstructionFirst)||
+       (guide.layout!=GuideLayout::Illustrated&&guide.layout!=GuideLayout::InstructionFirst&&guide.layout!=GuideLayout::Compact)||
        (!allowEmpty&&guide.steps.empty())||guide.steps.size()>maxGuideSteps){
         error=QStringLiteral("Guide needs a valid title, layout and 1–32 steps.");return false;
     }
@@ -122,7 +122,7 @@ bool writeGuideFile(const QString& path,const GuideDocument& guide,bool replace,
             {QStringLiteral("markerX"),step.marker.x()},{QStringLiteral("markerY"),step.marker.y()}});
         data.push_back(std::move(bytes));
     }
-    const auto manifest=QJsonDocument(QJsonObject{{QStringLiteral("schema"),1},{QStringLiteral("title"),guide.title},
+    const auto manifest=QJsonDocument(QJsonObject{{QStringLiteral("schema"),guide.layout==GuideLayout::Compact?2:1},{QStringLiteral("title"),guide.title},
         {QStringLiteral("layout"),int(guide.layout)},{QStringLiteral("steps"),steps}}).toJson(QJsonDocument::Compact);
     if(manifest.isEmpty()||manifest.size()>maxManifestBytes||manifest.size()>maxFileBytes-total){
         error=QStringLiteral("Guide metadata or file exceeds limit.");return false;
@@ -152,8 +152,9 @@ bool readGuideFile(const QString& path,GuideDocument& guide,QString& error){
     if(manifest.size()!=length||parse.error!=QJsonParseError::NoError||!json.isObject())return bad();
     const auto object=json.object();int schema=0,layout=0;
     const auto title=object.value(QStringLiteral("title")),steps=object.value(QStringLiteral("steps"));
-    if(object.size()!=4||!integer(object,QStringLiteral("schema"),1,1,schema)||
-       !integer(object,QStringLiteral("layout"),0,1,layout)||!title.isString()||
+    if(object.size()!=4||!integer(object,QStringLiteral("schema"),1,2,schema)||
+       !integer(object,QStringLiteral("layout"),0,2,layout)||
+       (schema==1&&layout==2)||(schema==2&&layout!=2)||!title.isString()||
        !validGuideText(title.toString(),maxGuideTitle,true)||!steps.isArray()||
        steps.toArray().isEmpty()||steps.toArray().size()>maxGuideSteps)return bad();
     struct Record {QString description;QSize size;int length;QPoint marker;};
@@ -195,28 +196,43 @@ bool exportGuidePdf(const QString& path,const GuideDocument& guide,bool replace,
             const int width=pdf.width(),height=pdf.height();
             const int wrap=Qt::AlignLeft|Qt::AlignTop|Qt::TextWordWrap|Qt::TextWrapAnywhere;
             auto font=[&](int size,bool bold=false){QFont f;f.setPixelSize(size);f.setBold(bold);p.setFont(f);};
-            for(std::size_t i=0;i<guide.steps.size();++i){
-                if(i&&!pdf.newPage()){painted=false;break;}
+            // Use the actual PDF painter's font metrics for both fit checks and rendering.
+            // Existing layouts remain one step per page. Compact pairs consecutive steps only
+            // when *both* fit, otherwise a single step receives the full page.
+            const bool compact=guide.layout==GuideLayout::Compact;
+            const int footerY=height-22,bottom=height-32;
+            font(24,true);
+            const int titleH=p.boundingRect(QRect(0,0,width,200),wrap,guide.title).height();
+            const int top=titleH+12;
+            const int splitGap=16;
+            const int halfHeight=(bottom-top-splitGap)/2;
+            auto descriptionHeight=[&](const GuideStep& step){
+                font(16);
+                return step.description.isEmpty()?0:p.boundingRect(QRect(0,0,width,height),wrap,step.description).height()+8;
+            };
+            auto canFit=[&](const GuideStep& step,int sectionHeight){
+                const int descH=descriptionHeight(step);
+                const int imageH=sectionHeight-40-descH-(descH?14:0);
+                return titleH<=150&&imageH>=120&&!step.image.size().scaled(QSize(width,imageH),Qt::KeepAspectRatio).isEmpty();
+            };
+            auto drawStep=[&](std::size_t i,int sectionY,int sectionHeight){
                 const auto& step=guide.steps[i];
-                p.setPen(QColor(QStringLiteral("#182839")));font(24,true);
-                const int titleH=p.boundingRect(QRect(0,0,width,200),wrap,guide.title).height();
-                const int labelY=titleH+12;
-                p.drawText(QRect(0,0,width,titleH+2),wrap,guide.title);
+                const int descH=descriptionHeight(step);
+                const int gap=descH?14:0, imageH=sectionHeight-40-descH-gap;
+                if(!canFit(step,sectionHeight))return false;
                 font(16,true);p.setPen(QColor(QStringLiteral("#23566B")));
-                p.drawText(QRect(0,labelY,width,28),Qt::AlignLeft|Qt::AlignVCenter,QStringLiteral("Step %1 of %2").arg(i+1).arg(guide.steps.size()));
-                const int top=labelY+40,bottom=height-32;
-                font(16);p.setPen(QColor(QStringLiteral("#182839")));
-                const int descH=step.description.isEmpty()?0:p.boundingRect(QRect(0,0,width,height),wrap,step.description).height()+8;
-                const int gap=descH?14:0,imageH=bottom-top-descH-gap;
-                if(titleH>150||imageH<120){painted=false;failure=QStringLiteral("Guide text is too long for the page layout; shorten the title or description.");break;}
+                p.drawText(QRect(0,sectionY,width,28),Qt::AlignLeft|Qt::AlignVCenter,
+                    QStringLiteral("Step %1 of %2").arg(i+1).arg(guide.steps.size()));
                 const bool first=guide.layout==GuideLayout::InstructionFirst;
-                const int imageY=top+(first?descH+gap:0);
-                if(descH)p.drawText(QRect(0,first?top:top+imageH+gap,width,descH),wrap,step.description);
+                const int contentY=sectionY+40;
+                const int imageY=contentY+(first?descH+gap:0);
+                font(16);p.setPen(QColor(QStringLiteral("#182839")));
+                if(descH)p.drawText(QRect(0,first?contentY:contentY+imageH+gap,width,descH),wrap,step.description);
                 const QSize fitted=step.image.size().scaled(QSize(width,imageH),Qt::KeepAspectRatio);
-                if(fitted.isEmpty()){painted=false;break;}
+                if(fitted.isEmpty())return false;
                 const QRect imageRect((width-fitted.width())/2,imageY,fitted.width(),fitted.height());
                 p.setRenderHint(QPainter::SmoothPixmapTransform);
-                const auto clean=freshOpaque(step.image);if(clean.isNull()){painted=false;break;}
+                const auto clean=freshOpaque(step.image);if(clean.isNull())return false;
                 p.drawImage(imageRect,clean);
                 if(step.marker!=QPoint(-1,-1)){
                     const QPointF at(imageRect.x()+(step.marker.x()+.5)*imageRect.width()/step.image.width(),
@@ -225,8 +241,30 @@ bool exportGuidePdf(const QString& path,const GuideDocument& guide,bool replace,
                     p.setBrush(Qt::NoBrush);p.setPen(QPen(Qt::white,5));p.drawEllipse(at,10,10);
                     p.setPen(QPen(QColor(QStringLiteral("#B73B2E")),3));p.drawEllipse(at,10,10);p.restore();
                 }
+                return true;
+            };
+            // Preflight every page before writing any page content. A single oversized
+            // step is still an error, never clipped or silently omitted.
+            struct Page {std::size_t first;bool pair;};
+            std::vector<Page> pages;
+            for(std::size_t i=0;i<guide.steps.size();){
+                if(!canFit(guide.steps[i],bottom-top)){
+                    painted=false;failure=QStringLiteral("Guide content cannot fit the page layout; shorten the title or description, or use an image with a less extreme aspect ratio.");break;
+                }
+                const bool pair=compact&&i+1<guide.steps.size()&&canFit(guide.steps[i],halfHeight)&&canFit(guide.steps[i+1],halfHeight);
+                pages.push_back({i,pair});i+=pair?2:1;
+            }
+            if(painted)for(std::size_t page=0;page<pages.size();++page){
+                if(page&&!pdf.newPage()){painted=false;break;}
+                const auto spec=pages[page];
+                p.setPen(QColor(QStringLiteral("#182839")));font(24,true);
+                p.drawText(QRect(0,0,width,titleH+2),wrap,guide.title);
+                const int sectionHeight=spec.pair?halfHeight:bottom-top;
+                if(!drawStep(spec.first,top,sectionHeight)){painted=false;break;}
+                if(spec.pair&&!drawStep(spec.first+1,top+halfHeight+splitGap,halfHeight)){painted=false;break;}
                 p.setPen(QColor(QStringLiteral("#52636C")));font(12);
-                p.drawText(QRect(0,height-22,width,20),Qt::AlignRight|Qt::AlignVCenter,QStringLiteral("%1 / %2").arg(i+1).arg(guide.steps.size()));
+                p.drawText(QRect(0,footerY,width,20),Qt::AlignRight|Qt::AlignVCenter,
+                    QStringLiteral("%1 / %2").arg(page+1).arg(pages.size()));
             }
             if(!p.end())painted=false;
         }

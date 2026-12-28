@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.25.1-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.26.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -62,7 +62,7 @@ There are no remote services within this architecture. OS clipboard/sync policie
 | Editing engine (preview) | Ordered annotations, capped stroke paths, callouts/steps/effects, composite renderer, band cut and frame; view transform, approximate visible-layer selection, anchor movement/alignment, original and embedded custom stamps, local named brush styles; bounded local color-mask and approximate component simplification; full reversible geometry command graph planned | Core + Qt image/graphics |
 | Scroll/steps engine (preview) | Linear unique overlap matching, exact pixel comparison, guided region and file append down/right, explicit manual tile grid; explicit manual/timed guide steps; dynamic alignment and auto click trigger planned | Core + Qt Gui |
 | OCR/intelligence (preview) | Bounded local TSV word boxes/confidence, text review, sensitive suggestions and text patches; segmentation/reconstruction planned | Trusted separately installed Tesseract; advanced engine evaluation |
-| Guide (preview) | Count/pixel-bounded visible capture sessions, flattened local steps, title/instructions/marker, two layouts, CAPGUID1 and PDF; no input hooks | Qt Gui/Widgets, QPdfWriter |
+| Guide (preview) | Count/pixel-bounded visible capture sessions, flattened local steps, title/instructions/marker, three layouts (compact with full-page fallback), CAPGUID1 schemas 1/2 and PDF; no input hooks | Qt Gui/Widgets, QPdfWriter |
 | Media engine (preview) | Qt custom video/audio recorder; typed trim/remove/join/GIF/still/noise/slideshow planner, guarded local process, output validation, explicit viewer | Qt Multimedia; optional separately installed FFmpeg/FFprobe CLI, audited before production redistribution |
 | Catalog (preview) | Explicit PNG snapshots, title/tags/date and optional reviewed OCR search, favorites, reversible trash, index clearing and schema 2 migration; thumbnails/backup planned | Qt SQL / SQLite and filesystem |
 | Export (preview) | Compose, encode fresh pixels; reviewed PNG solid-cover pre-mask and final overlay; bounded local batch image conversion | Renderer/media; platform codec capabilities |

@@ -133,6 +133,7 @@ void editGuide(QWidget* parent,const ImageDocument& current,CaptureAvailability 
     auto* title=new QLineEdit(guide.title);title->setMaxLength(maxGuideTitle);title->setAccessibleName(QObject::tr("Guide title"));
     auto* templates=new QComboBox;templates->setAccessibleName(QObject::tr("Guide layout"));
     templates->addItem(QObject::tr("Illustrated — image first"));templates->addItem(QObject::tr("Instruction first"));
+    templates->addItem(QObject::tr("Compact — up to two steps per page"));
     header->addWidget(new QLabel(QObject::tr("Title")));header->addWidget(title,2);header->addWidget(templates,1);
     auto* content=new QHBoxLayout;layout->addLayout(content,1);
     auto* left=new QVBoxLayout;content->addLayout(left,1);

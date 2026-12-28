@@ -1,9 +1,9 @@
 Project: CapSnagit
-Version: 0.25.1-preview
+Version: 0.26.0-preview
 Scope: incomplete development candidate, no production parity certification
 Repository: leonardjohn/CapSnagit (public; owner changed visibility 2026-12-27)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture disabled
 Toolchain: C++17; CMake 3.21+; Qt 6.8.3 reference with Multimedia (6.5+ editor-only); Python 3.9+
-Local test: exact v0.25.0 CI 52226161997 SUCCESS, 108 passed/5 skips and four artifacts; macOS optional SQL deployment error messages identified; v0.25.1 corrective packaging gate pending; actual hardware/security acceptance unverified
+Local test: exact v0.25.1 four-platform CI 52227832378 SUCCESS, 108 passed/5 skips and four artifacts, both macOS deployment logs clean; v0.26 compact guide candidate native gate pending; actual hardware/security acceptance unverified
 Third-party binary inclusion: SDK deployment only in CI; public CI artifacts include deployed SDK runtime; distribution license review pending

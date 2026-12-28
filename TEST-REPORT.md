@@ -1,4 +1,4 @@
-# CapSnagit v0.25.1-preview — development validation
+# CapSnagit v0.26.0-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -194,3 +194,12 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 
 ## v0.25.1-preview candidate
 - Portable five-test fixture: non-SQLite plugins held only during deployment, SDK restored on success/error/exception, unwanted or missing deployed SQL drivers refused. macdeployqt errors, missing Cocoa and missing SQLite block artifact publication. Native runtime launch, signing and hardware acceptance remain unverified. Four-platform gate pending.
+
+## v0.25.1-preview exact corrective gate — PASS
+- Commit `76582a3a73891750e63c44727befada18b3586371969525747c78f94ec8fc978`; tree `73d615b9d8626de1adca622ba9556562498d4c2ab5d2b6811f8979d7cc6175c4`; Actions [52227832378](https://github.com/leonardjohn/CapSnagit/actions/runs/52227832378). All four SUCCESS: Windows 28 pass/1 skip, Linux 26 pass/2 skips, Intel/ARM each 27 pass/1 skip, 108 passed/5 skips, zero CTest failures. Five mocked deployment-filter tests passed separately on Linux.
+- Both macOS logs contain explicit Cocoa/SQLite-only check and no macdeployqt ERROR diagnostics. Linux Qt H.264 AV and video-only encode skipped; optional external CLI integration skipped elsewhere; Linux exact HEAD/index scan 687 blobs / 8,105,496 bytes / 0 findings (limited signatures).
+- Exact correctly labeled artifacts: Windows 18023496298, Intel 18023317035, ARM 18023830653, source 18022338519. Local/CI matching 138-file source ZIP SHA-256 `d9561e68ddb689ca959305913b7471294994b3c2368446353bf2318b3ee176bf`. Clean-machine launch, signing and hardware acceptance still required.
+
+## v0.26.0-preview candidate
+- New native compact guide CTest: five short steps create three PDF pages, adjacent long-text fallback, final singleton, 32-step limit, schema 1/2 compatibility and mismatch refusal, order/text/marker/pixel roundtrip, no source metadata, overwrite/error preservation. Native CI pending; PDF page-object counts are not visual acceptance.
+- Actual glyph fit, image/marker presentation, cross-host font variation and clean-machine launch require local review. Compact CAPGUID1 schema 2 is intentionally unsupported by old builds.
