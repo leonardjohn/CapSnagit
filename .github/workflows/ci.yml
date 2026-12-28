@@ -62,6 +62,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           python tests/test_secret_scan.py
+          python tests/test_macos_deploy.py
           python tests/scan_secrets.py --history --staged
       - uses: jurplel/install-qt-action@v4
         with:
@@ -117,7 +118,7 @@ jobs:
           cp -R build/CapSnagit.app stage/
           archs="$(lipo -archs stage/CapSnagit.app/Contents/MacOS/CapSnagit)"
           test "$archs" = "${TARGET#macos-}"
-          macdeployqt stage/CapSnagit.app -verbose=1
+          python scripts/deploy-macos.py stage/CapSnagit.app
           plutil -lint stage/CapSnagit.app/Contents/Info.plist
           test -n "$(/usr/libexec/PlistBuddy -c 'Print :NSCameraUsageDescription' stage/CapSnagit.app/Contents/Info.plist)"
           test -n "$(/usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' stage/CapSnagit.app/Contents/Info.plist)"

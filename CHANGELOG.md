@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.1-preview — macOS deployment correction
+
+- Deploy only the SQLite SQL plugin used by the local catalog. Temporarily hold other SQL plugins in the disposable Qt SDK, restore them on completion or failure, and withhold packages on any macdeployqt error or missing Cocoa/SQLite plugin.
+- Portable mock deployment tests cover success, nonfatal diagnostic error, exceptions, missing and unwanted drivers. No feature changes; exact four-target CI required.
+
 ## 0.25.0-preview — literal OCR find and reviewed covers
 
 - Find literal substrings or phrases within one recognized OCR line, with case toggle, padded whole-word union boxes and minimum confidence. Unicode and regex metacharacters are treated as literal text; no regex input.

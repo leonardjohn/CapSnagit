@@ -5,14 +5,14 @@ import hashlib
 from pathlib import Path
 import zipfile
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.25.0-preview"
+VERSION = "0.25.1-preview"
 FILES = [
     ".agents/skills/capsnagit-development/SKILL.md",
     ".github/workflows/ci.yml", ".gitignore", "AGENTS.md", "BUILD-INFO.txt", "CHANGELOG.md",
     "CMakeLists.txt", "CMakePresets.json", "LICENSE", "LICENSE-NOTICE.md", "README.md", "TEST-REPORT.md",
     "docs/SECURITY-REVIEW.md", "docs/ARCHITECTURE.md", "docs/FEATURE-PARITY-MATRIX.csv", "docs/FEATURE-PARITY-MATRIX.md",
     "docs/REQUIREMENTS.md", "docs/PROJECT-FORMAT.md", "docs/architecture.svg", "docs/RELEASE-ACCEPTANCE.md", "docs/SOURCES.md", "docs/TEST-PLAN.md",
-    "scripts/test-core.sh", "scripts/package-source.py",
+    "scripts/test-core.sh", "scripts/package-source.py", "scripts/deploy-macos.py", "tests/test_macos_deploy.py",
     "src/core/media_plan.hpp", "src/core/media_plan.cpp", "tests/media_plan_tests.cpp", "tests/media_cli_integration.py",
     "src/desktop/media_edit.hpp", "src/desktop/media_edit.cpp", "src/desktop/media_edit_dialog.hpp", "src/desktop/media_edit_dialog.cpp", "tests/media_edit_tests.cpp",
     "src/desktop/captions.hpp", "src/desktop/captions.cpp", "src/desktop/caption_dialog.hpp", "src/desktop/caption_dialog.cpp", "tests/caption_tests.cpp", "tests/caption_fixture_cli.cpp",

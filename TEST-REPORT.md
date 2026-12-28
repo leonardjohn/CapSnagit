@@ -1,4 +1,4 @@
-# CapSnagit v0.25.0-preview — development validation
+# CapSnagit v0.25.1-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -185,3 +185,12 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 ## v0.25.0-preview candidate
 - Literal OCR CTest covers same-line substring/phrase, case, punctuation, Unicode, overlapping and duplicate geometry, invalid query/geometry, two bounded count guards and failure preservation. Explicit geometry-only reviewed cover, secure raster and undo fixture included. Full native CI pending.
 - Search does not correct recognition errors or cover text automatically; all region results must be reviewed, and separate secure export is required. UI and real Tesseract accuracy remain hardware acceptance.
+
+## v0.25.0-preview exact gate — PASS (packaging diagnostic follow-up)
+- Commit `b3d6a3475c7eebfbd6e50f114b909b167bd8868e7e0a8031c6d2b8f1dafd9cc2`; tree `434b986993df5336e438bc066f78d7f6e358503e9a3f69db35458875bd46befb`; Actions [52226161997](https://github.com/leonardjohn/CapSnagit/actions/runs/52226161997). All four success: Windows 28 pass/1 skip, Linux 26 pass/2 skips, Intel and ARM 27 pass/1 skip each; 108 pass/5 skips, zero CTest failures. Literal OCR suite passed everywhere.
+- Linux Qt H.264 AV and video-only encodes skipped; other targets optional external CLI integration skipped. Exact HEAD/index signature scan 673 blobs / 7,825,818 bytes / 0 findings (bounded signatures only).
+- Artifacts Windows 18021044417, source 18022108077, Intel 18021778385, ARM 18022197327, exact labels and commit, unexpired at gate. 136-file local/CI deterministic source ZIP SHA-256 `19c4ce32ad352018775ee6dfdd37d7130418a76adfc9fb406f4d27a0a9edad80`.
+- Despite successful package steps, macdeployqt logged missing Mimer, ODBC and PostgreSQL client dependencies. The app only requests QSQLITE. Prefer the corrective package, not a claim that the earlier app bundle is fully self-contained.
+
+## v0.25.1-preview candidate
+- Portable five-test fixture: non-SQLite plugins held only during deployment, SDK restored on success/error/exception, unwanted or missing deployed SQL drivers refused. macdeployqt errors, missing Cocoa and missing SQLite block artifact publication. Native runtime launch, signing and hardware acceptance remain unverified. Four-platform gate pending.
