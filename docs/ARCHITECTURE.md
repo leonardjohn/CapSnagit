@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.24.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.25.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -189,3 +189,6 @@ The layer manager supports explicit extended row selection; single-layer propert
 
 ## Manual screenshot seam (v0.24 preview)
 A separate manual command joins a local screenshot to the current flat visible raster down/right. Inputs must have equal cross-axis dimensions and bounded storage. The user supplies an overlap less than both axis lengths (zero explicitly joins without overlap) and a cutoff within that overlap. The result copies the current prefix and next suffix exactly, comparing all normalized ARGB32 overlap pixels and reporting differences, without claiming inferred registration. The preflight estimates input plus three normalized working copies against 256 MiB, separate from existing app/decoder memory. Changing settings invalidates the preview; only a newly generated reviewed result may be applied. Existing privacy effects or text patches refuse the operation because replacement could expose covered content; apply redaction after stitching. Layers are explicitly baked with undo within the history limit. No automatic scroll, confidence matcher, color correction or secure export guarantee.
+
+## Literal OCR find (v0.25 preview)
+A separate transient Find text tab searches reconstructed individual OCR lines with literal case-sensitive or insensitive substring matching, not executable regex. The 1–256-character query is trimmed; word spans map each match to a padded pixel union and minimum word confidence, including multiword or overlapping occurrences. Inputs stay bounded at 4,096 OCR words, 65,536 characters per line, 8,192 raw occurrences and 128 distinct boxes; budget or malformed inputs refuse rather than silently truncate. The original OCR recognition remains authoritative for word boundaries; phrases crossing lines, OCR mistakes and character-level boxes are not supported. Changes clear stale results and checks. Explicit reviewed checked boxes become a single batch of solid cover annotations storing no searched text. No query history, automatic clipboard, persistence or network use; secure PNG still requires separate visual review.

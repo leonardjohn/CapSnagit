@@ -76,3 +76,5 @@ Reusable stamp catalog: isolated temporary local JSON, normalized alpha and zero
 Group editing synthetic cases: union-bound clamping, common grid snap, six anchor alignments, stroke translation, unaffected layers and order, invalid/duplicate indices, privacy/hidden/text-patch refusal, no-op no history, extreme integer requests, single-step undo/redo and project roundtrip. Native extended selection and actual visual alignment acceptance pending.
 
 Manual seam fixtures: exact and dynamic mismatched vertical/horizontal joins, RGBA mismatch counts, both seam endpoints, explicit zero overlap, malformed geometry/axis, aggregate budget, fresh raster, failure preservation and accepted edit undo. Actual review controls, cancellation and privacy-layer refusal require native user acceptance.
+
+Literal OCR search synthetic tests: case, Unicode, literal metacharacters, partial words, multiword union/minimum confidence, overlapping and duplicate regions, line boundary, empty/oversized query, invalid geometry, candidate/raw occurrence caps, unchanged model on failure, reviewed geometry-only covers and secure raster/undo. Real OCR and UI acceptance pending.

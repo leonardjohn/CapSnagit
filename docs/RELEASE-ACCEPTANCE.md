@@ -1,4 +1,4 @@
-# CapSnagit v0.24.0-preview — local acceptance guide
+# CapSnagit v0.25.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -154,3 +154,6 @@ Full native capture adapters for window/region and Wayland, advanced editable tr
 
 ## Manual screenshot seam
 82. Use Edit > Manually join screenshot seam… on nonsensitive overlapping screenshots. Choose down/right, set overlap and the portion to keep from the current image, generate a preview and inspect at 100%. Compare exact static input first, then change a pixel in the overlap and verify the mismatch count and cutoff. Change any seam setting and confirm Apply is disabled until regenerating. Cancel and verify the workspace stays unchanged; apply and verify undo. Try no overlap, wrong cross-axis dimensions, over-budget input and existing privacy/text-patch layers. This is deliberate manual composition and may omit or duplicate changing content; apply secure redaction after stitching, not before.
+
+## Local OCR literal find
+83. On a nonsensitive screenshot containing repeated names, punctuation and multiword labels, run local OCR with trusted installed language data. Open Find text, search a substring, multiword phrase, punctuation and a non-Latin phrase; toggle Match case. Select matches to inspect whole padded word regions and confidence; ensure nothing happens automatically. Change query after checking boxes and verify the selection clears. Check only intended regions and apply covers; one undo restores all. Review missed/misrecognized text, then use the separate secure PNG review. Confirm the project contains geometry rather than searched strings for new covers, and no query history is stored. Phrases crossing lines and character-level bounding boxes are not supported.

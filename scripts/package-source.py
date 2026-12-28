@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 import zipfile
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.24.0-preview"
+VERSION = "0.25.0-preview"
 FILES = [
     ".agents/skills/capsnagit-development/SKILL.md",
     ".github/workflows/ci.yml", ".gitignore", "AGENTS.md", "BUILD-INFO.txt", "CHANGELOG.md",
@@ -31,7 +31,7 @@ FILES = [
     "src/desktop/capture_library.hpp", "src/desktop/capture_library.cpp", "src/desktop/library_backup.cpp",
     "src/desktop/library_dialog.hpp", "src/desktop/library_dialog.cpp",
     "src/desktop/annotation.hpp", "src/desktop/annotation.cpp",
-    "src/desktop/ocr.hpp", "src/desktop/ocr.cpp", "src/desktop/ocr_dialog.hpp", "src/desktop/ocr_dialog.cpp", "tests/ocr_tests.cpp",
+    "src/desktop/ocr.hpp", "src/desktop/ocr.cpp", "src/desktop/ocr_dialog.hpp", "src/desktop/ocr_dialog.cpp", "tests/ocr_tests.cpp", "tests/ocr_literal_tests.cpp",
     "src/desktop/Info.plist.in", "src/desktop/recording_support.hpp", "src/desktop/recording_support.cpp",
     "src/desktop/recording_audio.hpp", "src/desktop/recording_audio.cpp", "tests/recording_tests.cpp", "tests/media_encoding_tests.cpp",
     "src/desktop/guide_document.hpp", "src/desktop/guide_document.cpp", "src/desktop/guide_dialog.hpp", "src/desktop/guide_dialog.cpp", "tests/guide_tests.cpp",

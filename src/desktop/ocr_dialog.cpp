@@ -2,6 +2,7 @@
 #include "desktop/canvas.hpp"
 #include <QApplication>
 #include <QClipboard>
+#include <QCheckBox>
 #include <QColorDialog>
 #include <QDialog>
 #include <QHBoxLayout>
@@ -52,22 +53,56 @@ OcrReviewResult reviewOcr(QWidget* parent,const QImage& image,const std::vector<
     }
     matchLayout->addWidget(suggestions,1);
     auto* selectedCovers=new QPushButton(QObject::tr("Apply checked solid covers"));matchLayout->addWidget(selectedCovers);tabs->addTab(matchTab,QObject::tr("Sensitive review"));
+    auto* findTab=new QWidget;auto* findLayout=new QVBoxLayout(findTab);
+    auto* findNote=new QLabel(QObject::tr("Find literal text within individual OCR lines. A substring selects the whole recognized word box; phrases may span words on one line. Matches are estimates and are never automatically covered or stored."));
+    findNote->setWordWrap(true);findLayout->addWidget(findNote);
+    auto* query=new QLineEdit;query->setMaxLength(256);query->setPlaceholderText(QObject::tr("Enter text or a phrase"));query->setAccessibleName(QObject::tr("Literal OCR search"));findLayout->addWidget(query);
+    auto* exactCase=new QCheckBox(QObject::tr("Match case"));findLayout->addWidget(exactCase);
+    auto* findButton=new QPushButton(QObject::tr("Find text"));findButton->setEnabled(false);findLayout->addWidget(findButton);
+    auto* findStatus=new QLabel(QObject::tr("Search only in the recognized text."));findStatus->setWordWrap(true);findLayout->addWidget(findStatus);
+    auto* literalList=new QListWidget;literalList->setAccessibleName(QObject::tr("Literal search matches"));findLayout->addWidget(literalList,1);
+    auto* literalCovers=new QPushButton(QObject::tr("Apply checked solid covers"));literalCovers->setEnabled(false);findLayout->addWidget(literalCovers);
+    tabs->addTab(findTab,QObject::tr("Find text"));
+    std::vector<SensitiveMatch> literalMatches;
     auto* close=new QPushButton(QObject::tr("Close"));layout->addWidget(close);
     auto refreshButtons=[&]{
         const int index=wordList->currentRow();const bool hasWord=index>=0&&std::size_t(index)<words.size();
         coverWord->setEnabled(hasWord);patchWord->setEnabled(hasWord);
         bool checked=false;for(int i=0;i<suggestions->count();++i)if(suggestions->item(i)->checkState()==Qt::Checked){checked=true;break;}
         selectedCovers->setEnabled(checked);
+        bool literalChecked=false;for(int i=0;i<literalList->count();++i)if(literalList->item(i)->checkState()==Qt::Checked){literalChecked=true;break;}
+        literalCovers->setEnabled(literalChecked);
     };
     auto previewSelection=[&]{
         QRect box;
         if(tabs->currentWidget()==wordTab){const int i=wordList->currentRow();if(i>=0&&std::size_t(i)<words.size())box=words[std::size_t(i)].box;}
         else if(tabs->currentWidget()==matchTab){const int i=suggestions->currentRow();if(i>=0&&std::size_t(i)<matches.size())box=matches[std::size_t(i)].box;}
+        else if(tabs->currentWidget()==findTab){const int i=literalList->currentRow();if(i>=0&&std::size_t(i)<literalMatches.size())box=literalMatches[std::size_t(i)].box;}
         canvas->setSelectionRectangle(box);refreshButtons();
     };
     QObject::connect(wordList,&QListWidget::currentRowChanged,&dialog,[&](int){previewSelection();});
     QObject::connect(suggestions,&QListWidget::currentRowChanged,&dialog,[&](int){previewSelection();});
     QObject::connect(suggestions,&QListWidget::itemChanged,&dialog,[&](QListWidgetItem*){refreshButtons();});
+    QObject::connect(literalList,&QListWidget::currentRowChanged,&dialog,[&](int){previewSelection();});
+    QObject::connect(literalList,&QListWidget::itemChanged,&dialog,[&](QListWidgetItem*){refreshButtons();});
+    auto resetFind=[&]{
+        literalMatches.clear();literalList->clear();findButton->setEnabled(!query->text().trimmed().isEmpty());
+        findStatus->setText(QObject::tr("Search changed. Find again before applying covers."));previewSelection();
+    };
+    QObject::connect(query,&QLineEdit::textChanged,&dialog,[&](const QString&){resetFind();});
+    QObject::connect(exactCase,&QCheckBox::toggled,&dialog,[&](bool){resetFind();});
+    QObject::connect(findButton,&QPushButton::clicked,&dialog,[&]{
+        resetFind();QString reason;
+        if(!findLiteralOcrMatches(words,image.size(),query->text(),exactCase->isChecked(),literalMatches,reason)){
+            findStatus->setText(reason);return;
+        }
+        for(const auto& match:literalMatches){
+            auto* item=new QListWidgetItem(QObject::tr("%1 (%2%)").arg(match.text).arg(match.confidence,0,'f',1),literalList);
+            item->setFlags(item->flags()|Qt::ItemIsUserCheckable);item->setCheckState(Qt::Unchecked);
+        }
+        findStatus->setText(QObject::tr("%1 distinct word regions. Select a match to view its box, and check only those to cover.").arg(literalMatches.size()));
+        refreshButtons();
+    });
     QObject::connect(tabs,&QTabWidget::currentChanged,&dialog,[&](int){previewSelection();});
     QObject::connect(copy,&QPushButton::clicked,&dialog,[&]{QApplication::clipboard()->setText(reviewed->toPlainText());copy->setText(QObject::tr("Copy reviewed text again"));});
     QObject::connect(save,&QPushButton::clicked,&dialog,[&]{
@@ -89,6 +124,15 @@ OcrReviewResult reviewOcr(QWidget* parent,const QImage& image,const std::vector<
         result.additions.clear();
         for(int i=0;i<suggestions->count();++i)if(suggestions->item(i)->checkState()==Qt::Checked)
             if(!cover(matches[std::size_t(i)].box)){result.additions.clear();QMessageBox::warning(&dialog,QObject::tr("Review covers"),QObject::tr("A selected region is invalid."));return;}
+        if(!result.additions.empty())dialog.accept();
+    });
+    QObject::connect(literalCovers,&QPushButton::clicked,&dialog,[&]{
+        result.additions.clear();
+        for(int i=0;i<literalList->count();++i)if(literalList->item(i)->checkState()==Qt::Checked){
+            if(std::size_t(i)>=literalMatches.size()||!cover(literalMatches[std::size_t(i)].box)){
+                result.additions.clear();QMessageBox::warning(&dialog,QObject::tr("Review covers"),QObject::tr("A selected literal region is invalid."));return;
+            }
+        }
         if(!result.additions.empty())dialog.accept();
     });
     QObject::connect(patchWord,&QPushButton::clicked,&dialog,[&]{

@@ -25,5 +25,9 @@ bool validOcrLanguage(const QString& language);
 bool parseOcrTsv(const QByteArray& tsv,QSize imageSize,std::vector<OcrWord>& words,QString& error);
 QString ocrPlainText(const std::vector<OcrWord>& words);
 QRect paddedOcrBox(QRect box,QSize imageSize);
+// Local literal substring/phrase search over reconstructed individual OCR lines.
+// Returns padded union of all intersecting word boxes (not glyph rectangles).
+bool findLiteralOcrMatches(const std::vector<OcrWord>& words,QSize imageSize,const QString& query,bool caseSensitive,
+                           std::vector<SensitiveMatch>& matches,QString& error);
 bool findSensitiveMatches(const std::vector<OcrWord>& words,QSize imageSize,std::vector<SensitiveMatch>& matches,QString& error);
 }

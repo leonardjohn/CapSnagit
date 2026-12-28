@@ -1,4 +1,4 @@
-# CapSnagit v0.24.0-preview — development validation
+# CapSnagit v0.25.0-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -175,3 +175,13 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 ## v0.24.0-preview candidate
 - Manual seam synthetic CTest validates exact and mismatched vertical/horizontal RGBA, cutoff endpoints, zero overlap, failed previews preserving inputs, malformed dimensions/axis and resource cap, fresh raster and undo. Four target native gate pending.
 - UI review is deliberate with regenerated preview and mismatch evidence, not automatic confidence-based alignment or a secure redacted export. Unverified native interaction remains acceptance work.
+
+## v0.24.0-preview exact gate — PASS
+- Commit `d00ca09d93f11365e81c92bcb0348c0d4806b35c05a342703f17700ccf3ff8f4`; tree `58114b2dd904a8eb41b2a261c4d86cdf783c662d4d797ac73691ee4678761b9d`; Actions [52224459814](https://github.com/leonardjohn/CapSnagit/actions/runs/52224459814). First attempt success: Windows 27 pass/1 skip, Linux 25 pass/2 skips, Intel and ARM 26 pass/1 skip each; 104 pass/5 skips and zero failures. Manual seam suite passed across all four.
+- Linux Qt H.264 AV and video-only encoding skipped; optional external CLI integration skipped on other targets. Linux exact HEAD/index signature scan 655 blobs / 7,466,260 bytes / 0 findings, bounded signature scope.
+- Exact artifacts: Windows 18020968008, Linux source 18020039940, Intel 18021852766, ARM 18021338418. All correctly labeled and unexpired at gate; 135-file deterministic source ZIP local/CI SHA-256 `7c95632c37c7eb2935e52e205170fa33917299d75d7242a16e1619744fdc50f7`.
+- Hardware and parity acceptance not claimed.
+
+## v0.25.0-preview candidate
+- Literal OCR CTest covers same-line substring/phrase, case, punctuation, Unicode, overlapping and duplicate geometry, invalid query/geometry, two bounded count guards and failure preservation. Explicit geometry-only reviewed cover, secure raster and undo fixture included. Full native CI pending.
+- Search does not correct recognition errors or cover text automatically; all region results must be reviewed, and separate secure export is required. UI and real Tesseract accuracy remain hardware acceptance.

@@ -1,5 +1,5 @@
 # CapSnagit
-**Offline-first cross-platform screen capture project** · Acceptance development preview · v0.24.0-preview
+**Offline-first cross-platform screen capture project** · Acceptance development preview · v0.25.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
@@ -7,7 +7,7 @@ Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Indep
 - C++17 portable core for capture state, bounded image dimensions and platform capability gating.
 - Qt 6 desktop: local import/preview, explicit clipboard copy, selected-display, frozen-frame region, repeat region, logical multi-display composite and experimental selected-window capture with cancellable countdown on cocoa/windows/xcb; editable strokes/callouts/steps and other annotation layers, private project save/reopen, raster crop/resize/rotate/cut-out/border/shadow with explicit layer baking, bounded undo/redo/restore, local export PNG/JPEG/BMP/WebP/TIFF where available.
 - Separate reviewed solid-cover redacted PNG workflow; masks source before sampling effects and reapplies covers last. User visual review and security acceptance required.
-- Guided repeated-region and file-based vertical/horizontal stitch and manually ordered 2–4 by 2–4 screenshot grid assembly with exact unambiguous overlap and review; manual screenshot seam control with explicit overlap, mismatch counts and preview; optional local OCR word geometry/confidence via separately installed trusted Tesseract language data; experimental local recording studio using Qt Multimedia custom video and audio inputs.
+- Guided repeated-region and file-based vertical/horizontal stitch and manually ordered 2–4 by 2–4 screenshot grid assembly with exact unambiguous overlap and review; manual screenshot seam control with explicit overlap, mismatch counts and preview; optional local OCR word geometry/confidence via separately installed trusted Tesseract language data, case-sensitive/insensitive literal phrase find and reviewed cover suggestions; experimental local recording studio using Qt Multimedia custom video and audio inputs.
 - Named local capture presets with fixed pixel regions, delay, output prompts and opt-in global shortcuts on macOS, Windows and X11.
 - Explicit-save local SQLite schema-3 catalog for flattened image snapshots, private editable projects and approved local MP4 copies. Tags, favorites, manual source/collection, sorting, image thumbnails, reversible trash, selected purge, staged recovery and storage accounting. Optional reviewed OCR index; schema 1/2 migration. Recording playback requires explicit OS viewer; backup/restore pending.
 - Native Qt build and real-device validation remain acceptance gates; Wayland screen/window capture and recording intentionally disabled pending portal integration; camera-only workflows remain available if permitted.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0-preview — literal OCR find and reviewed covers
+
+- Find literal substrings or phrases within one recognized OCR line, with case toggle, padded whole-word union boxes and minimum confidence. Unicode and regex metacharacters are treated as literal text; no regex input.
+- Bounded phrase, line, occurrence and distinct match counts; overlapping occurrences detected, duplicate geometry collapsed. Changing the query invalidates old matches and checks.
+- Select and check candidate regions for explicit solid cover batch; query/matched text stays transient and new covers store geometry only. Actual OCR recognition, missed text and live UI acceptance remain pending.
+
 ## 0.24.0-preview — explicit manual screenshot seams
 
 - Manually join local screenshots down/right with a user-entered overlap and seam cutoff. The preview reports differing normalized pixels; choose how much overlap to retain from the current image. No automatic match claim or resampling.

@@ -81,6 +81,53 @@ QRect paddedOcrBox(QRect box,QSize imageSize){
     if(!validBox(box,imageSize))return {};
     return box.adjusted(-2,-2,2,2).intersected(QRect(QPoint(0,0),imageSize));
 }
+bool findLiteralOcrMatches(const std::vector<OcrWord>& words,QSize imageSize,const QString& query,bool caseSensitive,
+                           std::vector<SensitiveMatch>& matches,QString& error){
+    error.clear();
+    if(query.size()>256||query.trimmed().isEmpty()||query.contains(QChar(u'\0'))||query.contains(QChar(u'\n'))||
+       query.contains(QChar(u'\r'))||query.contains(QChar(u'\t'))){
+        error=QStringLiteral("Enter a single-line literal phrase of 1–256 characters.");return false;
+    }
+    if(!acceptableDimensions(imageSize.width(),imageSize.height())||words.size()>maxOcrWords||
+       !std::all_of(words.begin(),words.end(),[&](const OcrWord& w){return validWord(w,imageSize);})){
+        error=QStringLiteral("Invalid OCR word geometry.");return false;
+    }
+    const auto needle=query.trimmed();
+    const auto sensitivity=caseSensitive?Qt::CaseSensitive:Qt::CaseInsensitive;
+    std::vector<SensitiveMatch> result;
+    int occurrences=0;
+    for(std::size_t first=0;first<words.size();){
+        std::size_t last=first+1;
+        while(last<words.size()&&sameLine(words[first],words[last]))++last;
+        QString line;std::vector<std::pair<qsizetype,qsizetype>> spans;spans.reserve(last-first);
+        for(std::size_t i=first;i<last;++i){
+            if(i!=first)line+=QChar(u' ');
+            const auto begin=line.size();line+=words[i].text;spans.emplace_back(begin,line.size());
+            if(line.size()>65536){error=QStringLiteral("Recognized line exceeds the safe search length.");return false;}
+        }
+        for(qsizetype pos=line.indexOf(needle,0,sensitivity);pos>=0;pos=line.indexOf(needle,pos+1,sensitivity)){
+            if(++occurrences>8192){
+                error=QStringLiteral("Too many literal occurrences. Enter a more specific phrase.");return false;
+            }
+            const auto end=pos+needle.size();
+            auto it=std::upper_bound(spans.begin(),spans.end(),pos,[](qsizetype offset,const auto& span){return offset<span.second;});
+            QRect box;double confidence=100;bool any=false;
+            for(;it!=spans.end()&&it->first<end;++it){
+                const auto& w=words[first+std::size_t(it-spans.begin())];
+                box=any?box.united(w.box):w.box;confidence=std::min(confidence,w.confidence);any=true;
+            }
+            if(!any)continue;
+            box=paddedOcrBox(box,imageSize);
+            if(!box.isValid()||std::any_of(result.begin(),result.end(),[&](const SensitiveMatch& m){return m.box==box;}))continue;
+            if(result.size()>=maxOcrMatches){
+                error=QStringLiteral("Too many distinct match regions. Enter a more specific phrase.");return false;
+            }
+            result.push_back({QStringLiteral("Literal text"),box,confidence,line.mid(pos,needle.size())});
+        }
+        first=last;
+    }
+    matches=std::move(result);return true;
+}
 bool findSensitiveMatches(const std::vector<OcrWord>& words,QSize imageSize,std::vector<SensitiveMatch>& matches,QString& error){
     error.clear();
     if(!acceptableDimensions(imageSize.width(),imageSize.height())||words.size()>maxOcrWords||
