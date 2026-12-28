@@ -9,6 +9,9 @@ namespace capsnag {
 QString annotationName(EditTool tool){
     switch(tool){
     case EditTool::Arrow:return QStringLiteral("arrow");
+    case EditTool::ArrowOpen:return QStringLiteral("arrow-open");
+    case EditTool::ArrowDouble:return QStringLiteral("arrow-double");
+    case EditTool::DashedLine:return QStringLiteral("line-dashed");
     case EditTool::Rectangle:return QStringLiteral("rectangle");
     case EditTool::Ellipse:return QStringLiteral("ellipse");
     case EditTool::Line:return QStringLiteral("line");
@@ -35,7 +38,8 @@ QString annotationName(EditTool tool){
 bool parseAnnotationName(const QString& name,EditTool& tool){
     for(auto candidate:{EditTool::Arrow,EditTool::Rectangle,EditTool::Ellipse,EditTool::Line,EditTool::Highlight,EditTool::Text,EditTool::Pixelate,EditTool::Redact,
         EditTool::Pen,EditTool::Marker,EditTool::Callout,EditTool::Step,EditTool::Spotlight,
-        EditTool::Magnify,EditTool::Blur,EditTool::FilledRectangle,EditTool::FilledEllipse,EditTool::TextPatch,EditTool::Stamp}){
+        EditTool::Magnify,EditTool::Blur,EditTool::FilledRectangle,EditTool::FilledEllipse,EditTool::TextPatch,EditTool::Stamp,
+        EditTool::ArrowOpen,EditTool::ArrowDouble,EditTool::DashedLine}){
         if(name==annotationName(candidate)){tool=candidate;return true;}
     }
     return false;
@@ -44,6 +48,9 @@ bool usesLegacyAnnotationSchema(EditTool tool){
     return tool==EditTool::Arrow||tool==EditTool::Rectangle||tool==EditTool::Ellipse||
            tool==EditTool::Line||tool==EditTool::Highlight||tool==EditTool::Text||
            tool==EditTool::Pixelate||tool==EditTool::Redact;
+}
+bool usesLineStyleSchema(EditTool tool){
+    return tool==EditTool::ArrowOpen||tool==EditTool::ArrowDouble||tool==EditTool::DashedLine;
 }
 bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
     error.clear();

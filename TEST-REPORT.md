@@ -1,4 +1,4 @@
-# CapSnagit v0.26.0-preview — development validation
+# CapSnagit v0.27.0-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -203,3 +203,13 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 ## v0.26.0-preview candidate
 - New native compact guide CTest: five short steps create three PDF pages, adjacent long-text fallback, final singleton, 32-step limit, schema 1/2 compatibility and mismatch refusal, order/text/marker/pixel roundtrip, no source metadata, overwrite/error preservation. Native CI pending; PDF page-object counts are not visual acceptance.
 - Actual glyph fit, image/marker presentation, cross-host font variation and clean-machine launch require local review. Compact CAPGUID1 schema 2 is intentionally unsupported by old builds.
+
+## v0.26.0-preview exact gate — PASS
+- Commit `6d2342541ac447bfce230a97d781331a59efd8d2ac0a3669eb8fcdfa1ced4434`; tree `5542fafdbb2a1e954c025cfe9c0c81d3243771f7894d884460973c3e6ff875a6`; Actions [52229382815](https://github.com/leonardjohn/CapSnagit/actions/runs/52229382815). Windows 29 pass/1 skip, Linux 27 pass/2 skips, Intel/ARM 28 pass/1 skip each; 112 passed/5 skips, zero failures. Compact guide suite passed everywhere; both macOS deployment checks were clean.
+- Linux Qt H.264 AV/video-only encode skipped; optional external CLI integration skipped on other targets. Linux exact history/index signature scan 706 blobs / 8,495,736 bytes / 0 findings (limited signatures).
+- Exact artifacts Windows 18024021034, source 18023981739, Intel 18024595699, ARM 18023403188. Correct names, exact source commit, unexpired at gate; local/CI deterministic source ZIP SHA-256 `e161f0db19dccb4f8d93667988ef9307d8e285eaaa65a4f7ae18de0f7755eb9c` (139 files).
+- Native visual PDF and device acceptance remain unverified.
+
+## v0.27.0-preview candidate
+- New line-style native fixture covers distinctive pixel geometry, open/double arrowheads and dash gaps, bounded short/reversed/vertical lines, anchor and field validation, style/brush edits, undo, group movement, mixed schema-4/stamp roundtrip and legacy/downgraded/unknown schema cases. Four-platform CI pending.
+- Additional styles are original, not proprietary UI/assets. No direct endpoint handles, visual rendering or hardware acceptance claim.

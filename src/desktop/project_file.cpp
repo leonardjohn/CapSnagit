@@ -68,6 +68,7 @@ bool decodeLayer(const QJsonValue& v,QSize canvas,int schema,Annotation& out,QSt
        !parseAnnotationName(o.value(QStringLiteral("tool")).toString(),out.tool)||
        (schema==1&&!usesLegacyAnnotationSchema(out.tool))||
        (schema<3&&out.tool==EditTool::Stamp)||
+       (schema<4&&usesLineStyleSchema(out.tool))||
        !intField(o,QStringLiteral("x1"),0,canvas.width()-1,x1)||!intField(o,QStringLiteral("y1"),0,canvas.height()-1,y1)||
        !intField(o,QStringLiteral("x2"),0,canvas.width()-1,x2)||!intField(o,QStringLiteral("y2"),0,canvas.height()-1,y2)||
        !intField(o,QStringLiteral("width"),1,128,w)||!text.isString()||!color.isString()||
@@ -87,7 +88,7 @@ bool decodeLayer(const QJsonValue& v,QSize canvas,int schema,Annotation& out,QSt
             out.points.emplace_back(x,y);
         }
     }
-    if(schema==3){
+    if(schema>=3){
         const auto value=o.value(QStringLiteral("stampPng"));
         if(!value.isString()||value.toString().size()>((maxStampPngBytes+2)/3)*4){
             error=QStringLiteral("Invalid project stamp payload.");return false;
@@ -104,7 +105,7 @@ QJsonObject encodeLayer(const Annotation& a,int schema){
       {QStringLiteral("text"),a.text.isNull()?QStringLiteral(""):a.text},{QStringLiteral("visible"),a.visible}};
     if(schema>=2){QJsonArray points;for(auto p:a.points)points.append(QJsonObject{{QStringLiteral("x"),p.x()},{QStringLiteral("y"),p.y()}});
         object.insert(QStringLiteral("points"),points);}
-    if(schema==3)object.insert(QStringLiteral("stampPng"),QString::fromLatin1(a.asset.toBase64()));
+    if(schema>=3)object.insert(QStringLiteral("stampPng"),QString::fromLatin1(a.asset.toBase64()));
     return object;
 }
 }
@@ -114,7 +115,8 @@ bool writeProjectFile(const QString& path,const ProjectData& p,bool replace,QStr
     if(p.original.isNull()||p.base.isNull()||p.layers.size()>maxAnnotations){error=QStringLiteral("Invalid or empty project.");return false;}
     const bool shared=p.original.cacheKey()==p.base.cacheKey();
     if(!validImages(p.original.size(),p.base.size(),shared,error)||!validProjectStorage(p.original,p.base,shared,error))return false;
-    const int schema=std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return a.tool==EditTool::Stamp;})?3:std::all_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return usesLegacyAnnotationSchema(a.tool);})?1:2;
+    const int schema=std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return usesLineStyleSchema(a.tool);})?4:
+        std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return a.tool==EditTool::Stamp;})?3:std::all_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return usesLegacyAnnotationSchema(a.tool);})?1:2;
     QJsonArray layers;qsizetype assetBytes=0;for(const auto& a:p.layers){
         if(!validAnnotation(a,p.base.size(),error))return false;
         assetBytes+=a.asset.size();if(assetBytes>maxStampTotalBytes){error=QStringLiteral("Custom stamps exceed project asset limit.");return false;}
@@ -158,7 +160,7 @@ bool readProjectFile(const QString& path,ProjectData& project,QString& error){
     }
     auto meta=json.object();int schema=0;
     auto layers=meta.value(QStringLiteral("layers"));
-    if(meta.size()!=2||!intField(meta,QStringLiteral("schema"),1,3,schema)||!layers.isArray()||layers.toArray().size()>maxAnnotations){
+    if(meta.size()!=2||!intField(meta,QStringLiteral("schema"),1,4,schema)||!layers.isArray()||layers.toArray().size()>maxAnnotations){
         error=QStringLiteral("Unsupported project schema or too many annotations.");return false;
     }
     QByteArray originalBytes=file.read(originalLen),baseBytes=file.read(baseLen);

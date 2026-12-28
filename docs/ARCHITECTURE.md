@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.26.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.27.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -192,3 +192,5 @@ A separate manual command joins a local screenshot to the current flat visible r
 
 ## Literal OCR find (v0.25 preview)
 A separate transient Find text tab searches reconstructed individual OCR lines with literal case-sensitive or insensitive substring matching, not executable regex. The 1–256-character query is trimmed; word spans map each match to a padded pixel union and minimum word confidence, including multiword or overlapping occurrences. Inputs stay bounded at 4,096 OCR words, 65,536 characters per line, 8,192 raw occurrences and 128 distinct boxes; budget or malformed inputs refuse rather than silently truncate. The original OCR recognition remains authoritative for word boundaries; phrases crossing lines, OCR mistakes and character-level boxes are not supported. Changes clear stale results and checks. Explicit reviewed checked boxes become a single batch of solid cover annotations storing no searched text. No query history, automatic clipboard, persistence or network use; secure PNG still requires separate visual review.
+
+Editable line styles (v0.27): the tool enum and strict annotation-name parser distinguish open-head, double-ended and dashed variants. Existing geometry, brush controls, layer ordering, group movement and undo remain unchanged; CAPSNAP1 schema 4 uses the existing eleven fields and supports mixed embedded stamps. New identifiers are refused in older schemas. Visual rendering and live pointer interaction remain acceptance tasks.

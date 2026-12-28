@@ -19,6 +19,7 @@ constexpr int maxAnnotationText=2048;
 QString annotationName(EditTool tool);
 bool parseAnnotationName(const QString& name,EditTool& tool);
 bool usesLegacyAnnotationSchema(EditTool tool);
+bool usesLineStyleSchema(EditTool tool);
 bool validAnnotation(const Annotation& layer,QSize canvas,QString& error);
 QImage renderAnnotations(const QImage& base,const std::vector<Annotation>& layers,QString& error);
 // Sanitizes solid-covered pixels before sampling effects, and reapplies covers last.

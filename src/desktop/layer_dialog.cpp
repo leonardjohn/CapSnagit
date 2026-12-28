@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <QCheckBox>
 #include <QColorDialog>
+#include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -24,7 +25,18 @@ namespace {
 bool editLayer(QWidget* parent,Annotation& layer,QSize size){
     QDialog dialog(parent);dialog.setWindowTitle(QObject::tr("Annotation properties"));
     auto* layout=new QFormLayout(&dialog);
-    layout->addRow(QObject::tr("Tool"),new QLabel(annotationName(layer.tool)));
+    QComboBox* lineStyle=nullptr;
+    if(layer.tool==EditTool::Arrow||layer.tool==EditTool::Line||usesLineStyleSchema(layer.tool)){
+        lineStyle=new QComboBox(&dialog);
+        lineStyle->setAccessibleName(QObject::tr("Line or arrow style"));
+        lineStyle->addItem(QObject::tr("Solid line"),int(EditTool::Line));
+        lineStyle->addItem(QObject::tr("Dashed line"),int(EditTool::DashedLine));
+        lineStyle->addItem(QObject::tr("Filled arrow"),int(EditTool::Arrow));
+        lineStyle->addItem(QObject::tr("Open arrow"),int(EditTool::ArrowOpen));
+        lineStyle->addItem(QObject::tr("Double-ended arrow"),int(EditTool::ArrowDouble));
+        lineStyle->setCurrentIndex(lineStyle->findData(int(layer.tool)));
+        layout->addRow(QObject::tr("Tool"),lineStyle);
+    }else layout->addRow(QObject::tr("Tool"),new QLabel(annotationName(layer.tool)));
     auto spin=[&](const QString& label,int max,int value,int min=0){
         auto* box=new QSpinBox(&dialog);box->setRange(min,max);box->setValue(value);box->setAccessibleName(label);layout->addRow(label,box);return box;
     };
@@ -55,6 +67,7 @@ bool editLayer(QWidget* parent,Annotation& layer,QSize size){
     QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
     QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,[&]{
         auto candidate=layer;candidate.from=QPoint(x1->value(),y1->value());
+        if(lineStyle)candidate.tool=static_cast<EditTool>(lineStyle->currentData().toInt());
         if(isStrokeTool(layer.tool)){
             const QPoint delta=candidate.from-layer.from;
             candidate.to=layer.to+delta;for(auto& point:candidate.points)point+=delta;

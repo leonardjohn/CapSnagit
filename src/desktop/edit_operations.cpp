@@ -86,6 +86,29 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
         painter.drawPolyline(polygon);break;
     }
     case EditTool::Line: painter.drawLine(from,to); break;
+    case EditTool::DashedLine:{
+        // Flat caps preserve gaps even with thicker dashed strokes.
+        painter.setPen(QPen(ink,thickness,Qt::DashLine,Qt::FlatCap,Qt::RoundJoin));
+        painter.drawLine(from,to);break;
+    }
+    case EditTool::ArrowOpen:case EditTool::ArrowDouble:{
+        const double dx=double(to.x())-from.x(),dy=double(to.y())-from.y();
+        const double length=std::hypot(dx,dy);
+        // Heads stay proportional for short segments and do not consume the middle.
+        const double size=std::min(double(std::max(10,thickness*4)),length*0.45);
+        const double angle=std::atan2(dy,dx);
+        painter.drawLine(from,to);
+        const auto head=[&](QPoint tip,double direction){
+            const QPointF a(tip.x()-size*std::cos(direction-0.5),tip.y()-size*std::sin(direction-0.5));
+            const QPointF b(tip.x()-size*std::cos(direction+0.5),tip.y()-size*std::sin(direction+0.5));
+            QPolygonF shape;shape<<a<<QPointF(tip)<<b;
+            if(tool==EditTool::ArrowOpen){painter.setBrush(Qt::NoBrush);painter.drawPolyline(shape);}
+            else{painter.setBrush(ink);painter.drawPolygon(shape);}
+        };
+        head(to,angle);
+        if(tool==EditTool::ArrowDouble)head(from,angle+3.141592653589793);
+        break;
+    }
     case EditTool::Arrow: {
         painter.drawLine(from,to);
         const auto angle=std::atan2(double(to.y()-from.y()),double(to.x()-from.x()));

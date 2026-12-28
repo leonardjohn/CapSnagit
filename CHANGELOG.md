@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.0-preview — editable line and arrow styles
+
+- Add open-head and double-ended arrows and dashed lines to the drawing tools. Existing solid line/filled-arrow rendering is unchanged; short new heads scale with segment length.
+- Change style among the line/arrow family from annotation properties while retaining both pixel anchors, color, width and visibility; style changes participate in ordinary undo/redo and group movement.
+- CAPSNAP1 schema 4 marks projects containing new styles, retaining schema 1–3 compatibility and embedded stamps. Native pixel, geometry and mixed-format fixtures; actual visual/pointer acceptance pending.
+
 ## 0.26.0-preview — compact illustrated guide layout
 
 - Add an original compact A4 layout with up to two consecutive steps per page, a repeated title, ordered step numbers and page footer. Long instructions or extreme aspect ratio fall back to a full page when possible; impossible page fit fails rather than clipping or omitting content.

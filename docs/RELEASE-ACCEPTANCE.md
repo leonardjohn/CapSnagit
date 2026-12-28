@@ -1,4 +1,4 @@
-# CapSnagit v0.26.0-preview — local acceptance guide
+# CapSnagit v0.27.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -161,3 +161,5 @@ Full native capture adapters for window/region and Wayland, advanced editable tr
 For v0.25.1 and later macOS candidates, verify the bundled app launches on a clean local system with no Qt SDK installed; create/reopen a local catalog and confirm no external SQL driver is needed. CI filters unused SQL plugins and fails on macdeployqt errors, but a clean-machine runtime test and signing/notarization remain acceptance tasks.
 
 Compact guide (v0.26): export five short synthetic steps and inspect three A4 pages, marker positions, image aspect and complete text. Make the middle and adjacent steps long enough to require full pages: confirm continuous sequence, no overlap or clipping, and page footer. Save/reopen schema-2 compact guide, switch to either legacy layout and save schema-1 copy. Refuse unapproved replacement and invalid input; compare prior PDF bytes. Visual review is required; PDF is not a redaction certification.
+
+Line styles (v0.27): draw horizontal, vertical, diagonal and very short solid/dashed lines and filled/open/double-ended arrows; inspect wings, gaps and caps at several widths and zooms. Switch a selected line/arrow through all five styles in Editable annotations properties, verify unchanged anchors and color, undo/redo and group movement. Save mixed stamp/style schema-4 project, reopen on each target; remove new styles and save a schema-1/2/3 compatible copy. Verify existing legacy rendering.

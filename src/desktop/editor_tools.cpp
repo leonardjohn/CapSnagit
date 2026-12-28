@@ -186,7 +186,7 @@ bool alignAnnotationGroup(std::vector<Annotation>& layers,const std::vector<int>
     if(!changed){error=QStringLiteral("Selected anchors already align.");return false;}
     layers=std::move(candidate);return true;
 }
-bool styleable(EditTool t){return t==EditTool::Arrow||t==EditTool::Line||t==EditTool::Rectangle||t==EditTool::Ellipse||
+bool styleable(EditTool t){return usesLineStyleSchema(t)||t==EditTool::Arrow||t==EditTool::Line||t==EditTool::Rectangle||t==EditTool::Ellipse||
     t==EditTool::FilledRectangle||t==EditTool::FilledEllipse||t==EditTool::Pen||t==EditTool::Marker||t==EditTool::Highlight||
     t==EditTool::Text||t==EditTool::Callout||t==EditTool::Step||t==EditTool::Stamp;}
 QString defaultStylePath(){const auto root=QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);return root.isEmpty()?QString{}:QDir(root).filePath("editor-styles.json");}

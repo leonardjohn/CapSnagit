@@ -94,6 +94,7 @@ MainWindow::MainWindow() {
     auto* tools=new QHBoxLayout;
     tool_=new QComboBox; tool_->setAccessibleName(tr("Edit tool"));
     for (const auto entry: {std::pair<EditTool,const char*>{EditTool::Arrow,"Arrow"},
+          {EditTool::ArrowOpen,"Open arrow"},{EditTool::ArrowDouble,"Double-ended arrow"},{EditTool::DashedLine,"Dashed line"},
           {EditTool::Rectangle,"Rectangle"},{EditTool::Ellipse,"Ellipse"},{EditTool::Line,"Line"},
           {EditTool::FilledRectangle,"Filled rectangle"},{EditTool::FilledEllipse,"Filled ellipse"},
           {EditTool::Pen,"Pen"},{EditTool::Marker,"Marker"},{EditTool::Highlight,"Highlight"},{EditTool::Text,"Text"},
@@ -254,7 +255,7 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.26.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.27.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);

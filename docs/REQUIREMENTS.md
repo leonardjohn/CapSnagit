@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.26.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.27.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; public source repository (owner changed visibility on 2026-12-27 for standard CI); local-only processing and private application data.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -119,3 +119,5 @@ Group editing: select multiple visible eligible layers from the layer manager, s
 Manual seam correction: explicit axis, local screenshot, overlap and cutoff; mismatch count and read-only review, no inferred registration; refuse over-budget/invalid inputs and existing privacy/text-patch layers, invalidate stale previews, require approval before one undoable raster edit.
 
 Local OCR find: literal query within recognized lines with optional case sensitivity, bounded search and word-union review, stale results cleared on query changes, explicit checked geometry-only cover batch. No query persistence or automatic redaction; missed text requires manual review.
+
+The v0.27 preview extends ED-09 with editable open-head and double-ended arrows and dashed lines, bounded short-segment heads, explicit style conversion within the line/arrow family, undo and schema-4 interchange. Exact legacy rendering is retained; direct endpoint handles remain pending.
