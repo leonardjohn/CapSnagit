@@ -59,7 +59,10 @@ QString browseLibrary(QWidget* parent,const QString& root,QString& error){
     table->setSelectionBehavior(QAbstractItemView::SelectRows);table->setSelectionMode(QAbstractItemView::SingleSelection);table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);table->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch);
     auto* content=new QHBoxLayout;content->addWidget(table,1);
-    auto* thumb=new QLabel(QObject::tr("Select an image snapshot for preview"));thumb->setMinimumSize(200,160);thumb->setMaximumWidth(250);thumb->setWordWrap(true);thumb->setAlignment(Qt::AlignCenter);thumb->setAccessibleName(QObject::tr("Selected snapshot preview"));content->addWidget(thumb);
+    auto* previewPanel=new QVBoxLayout;content->addLayout(previewPanel);
+    auto* thumb=new QLabel(QObject::tr("Select an image snapshot or private project"));thumb->setMinimumSize(200,160);thumb->setMaximumWidth(250);thumb->setWordWrap(true);thumb->setAlignment(Qt::AlignCenter);thumb->setTextFormat(Qt::PlainText);thumb->setAccessibleName(QObject::tr("Selected local media preview"));previewPanel->addWidget(thumb,1);
+    auto* previewProject=new QPushButton(QObject::tr("Preview private project"));previewProject->setEnabled(false);previewPanel->addWidget(previewProject);
+    auto* previewNotice=new QLabel;previewNotice->setWordWrap(true);previewNotice->setMaximumWidth(250);previewPanel->addWidget(previewNotice);
     layout->addLayout(content,1);auto* message=new QLabel;message->setWordWrap(true);layout->addWidget(message);auto* storage=new QLabel;storage->setWordWrap(true);layout->addWidget(storage);
     auto* actions=new QHBoxLayout;auto* open=new QPushButton(QObject::tr("Open capture"));auto* edit=new QPushButton(QObject::tr("Edit title / tags"));auto* favorite=new QPushButton(QObject::tr("Toggle favorite"));auto* move=new QPushButton(QObject::tr("Move to trash"));auto* grouping=new QPushButton(QObject::tr("Source / collection…"));auto* close=new QPushButton(QObject::tr("Close"));
     for(auto* b:{open,edit,favorite,move,grouping,close})actions->addWidget(b);layout->addLayout(actions);
@@ -73,10 +76,11 @@ QString browseLibrary(QWidget* parent,const QString& root,QString& error){
         const bool chosen=table->currentRow()>=0&&table->currentRow()<entries.size();
         open->setEnabled(chosen&&!trash->isChecked());for(auto* b:{edit,favorite,move,grouping})b->setEnabled(chosen);
         clearIndex->setEnabled(chosen&&entries[table->currentRow()].indexed);purge->setEnabled(chosen&&trash->isChecked());
-        move->setText(trash->isChecked()?QObject::tr("Restore"):QObject::tr("Move to trash"));thumb->clear();
-        if(!chosen||trash->isChecked()){thumb->setText(QObject::tr("Select an active snapshot for preview"));return;}
+        move->setText(trash->isChecked()?QObject::tr("Restore"):QObject::tr("Move to trash"));thumb->clear();previewNotice->clear();
+        previewProject->setEnabled(chosen&&!trash->isChecked()&&entries[table->currentRow()].kind==LibraryKind::Project);
+        if(!chosen||trash->isChecked()){thumb->setText(QObject::tr("Select active local media for preview"));return;}
         const auto& e=entries[table->currentRow()];
-        if(e.kind!=LibraryKind::Image){thumb->setText(e.kind==LibraryKind::Project?QObject::tr("Private editable project\nOpen explicitly to view"):QObject::tr("Local recording\nOpen explicitly in viewer"));return;}
+        if(e.kind!=LibraryKind::Image){thumb->setText(e.kind==LibraryKind::Project?QObject::tr("Private editable project\nPreview explicitly or open capture"):QObject::tr("Local recording\nOpen explicitly in viewer"));return;}
         QString reason;const auto image=library.thumbnail(e.id,reason);
         if(image.isNull())thumb->setText(reason);else thumb->setPixmap(QPixmap::fromImage(image));
     };
@@ -96,6 +100,15 @@ QString browseLibrary(QWidget* parent,const QString& root,QString& error){
     QObject::connect(search,&QLineEdit::textChanged,&dialog,[&]{refresh();});QObject::connect(favorites,&QCheckBox::toggled,&dialog,[&]{refresh();});QObject::connect(trash,&QCheckBox::toggled,&dialog,[&]{refresh();});
     QObject::connect(searchOcr,&QCheckBox::toggled,&dialog,[&]{refresh();});QObject::connect(sort,&QComboBox::currentIndexChanged,&dialog,[&](int){refresh();});
     QObject::connect(table,&QTableWidget::itemSelectionChanged,&dialog,[&]{updateButtons();});
+    QObject::connect(previewProject,&QPushButton::clicked,&dialog,[&]{
+        const int r=useRow();
+        if(r<0||trash->isChecked()||entries[r].kind!=LibraryKind::Project)return;
+        thumb->clear();previewNotice->clear();
+        QString reason;const auto image=library.projectPreview(entries[r].id,reason);
+        if(image.isNull()){thumb->setText(reason);return;}
+        thumb->setPixmap(QPixmap::fromImage(image));
+        previewNotice->setText(QObject::tr("Visible layers only; not a secure-redaction check. No separate preview file is saved."));
+    });
     QObject::connect(open,&QPushButton::clicked,&dialog,[&]{int r=useRow();if(r<0)return;QString reason;selected=library.mediaPath(entries[r].id,reason);if(selected.isEmpty()){showError(reason);return;}dialog.accept();});
     QObject::connect(table,&QTableWidget::cellDoubleClicked,&dialog,[&](int,int){if(open->isEnabled())open->click();});
     QObject::connect(edit,&QPushButton::clicked,&dialog,[&]{int r=useRow();if(r<0)return;bool ok=false;auto e=entries[r];auto title=QInputDialog::getText(&dialog,QObject::tr("Title"),QObject::tr("Title"),QLineEdit::Normal,e.title,&ok);if(!ok)return;auto tags=QInputDialog::getText(&dialog,QObject::tr("Tags"),QObject::tr("Tags (comma separated)"),QLineEdit::Normal,e.tags,&ok);if(!ok)return;QString reason;if(!library.update(e.id,title,tags,e.favorite,reason)){showError(reason);return;}refresh();});

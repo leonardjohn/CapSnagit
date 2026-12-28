@@ -48,6 +48,8 @@ public:
     QString imagePath(const QString& id,QString& error) const;
     QString mediaPath(const QString& id,QString& error) const;
     QImage thumbnail(const QString& id,QString& error) const;
+    // Explicit preview of an active private project. Never changes the workspace or writes a thumbnail.
+    QImage projectPreview(const QString& id,QString& error) const;
     QString root() const{return root_;}
 private:
     bool validId(const QString& id) const;

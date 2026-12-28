@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.0-preview — explicit local project preview
+
+- In the local library, explicitly preview an active saved editable project without opening/replacing the current workspace. The isolated renderer shows visible layers in a fresh in-memory thumbnail at most 240 × 160; hidden annotations and source metadata are not rendered into the preview.
+- Preview refuses wrong media type, trash, invalid or missing/linked IDs, malformed files and projects larger than 64 MiB encoded. Larger trusted projects can still be opened normally. No separate thumbnail, catalog mutation or source modification; ordinary visible output is not secure redaction.
+- Synthetic native fixtures cover rendered cover and arrow pixels, hidden layers, schema 4, scaling, refusal and unchanged stored bytes/count. Actual UI acceptance and recording thumbnails remain pending.
+
 ## 0.27.0-preview — editable line and arrow styles
 
 - Add open-head and double-ended arrows and dashed lines to the drawing tools. Existing solid line/filled-arrow rendering is unchanged; short new heads scale with segment length.

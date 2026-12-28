@@ -1,4 +1,4 @@
-# CapSnagit v0.27.0-preview — development validation
+# CapSnagit v0.28.0-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -213,3 +213,13 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 ## v0.27.0-preview candidate
 - New line-style native fixture covers distinctive pixel geometry, open/double arrowheads and dash gaps, bounded short/reversed/vertical lines, anchor and field validation, style/brush edits, undo, group movement, mixed schema-4/stamp roundtrip and legacy/downgraded/unknown schema cases. Four-platform CI pending.
 - Additional styles are original, not proprietary UI/assets. No direct endpoint handles, visual rendering or hardware acceptance claim.
+
+## v0.27.0-preview exact gate — PASS
+- Commit `fb3e02198565896b386b5bdf1f86375351f3b42f0d5b6730b0f7daf71326d144`; tree `683ac0d07a66ae54270cc5c83488834d3f37bb5512544796b87c303931aad6b4`; Actions [52231857874](https://github.com/leonardjohn/CapSnagit/actions/runs/52231857874): Windows 30 pass/1 skip, Linux 28 pass/2 skips, Intel/ARM each 29 pass/1 skip, 116 pass/5 skips, zero failures. New line-style suite passed everywhere; both macOS deployment checks clean.
+- Linux Qt H.264 AV and video-only encoding skipped; optional external CLI integration skipped elsewhere. Exact history/index signature scan 730 blobs / 8,952,153 bytes / 0 findings (limited signatures).
+- Exact artifact IDs Windows 18025011002, source 18024232465, Intel 18025516264, ARM 18024628064. Names and commit match, unexpired at gate. Deterministic 140-file source ZIP local/CI SHA-256 `02f694d39af1f2a48d342471ebfb78145bd2ba2471e2fc658690fce08cecea70`.
+- Actual pointer/visual/device acceptance remains pending.
+
+## v0.28.0-preview candidate
+- New local project preview native fixture: isolated schema-4 rendering, visible cover/arrow and hidden layer, metadata omitted, exact saved bytes unchanged, no extra catalog row/file, wrong type and ID, trash, missing/symlink/truncated/oversized refusal and restored project, aspect cap. Native gate pending.
+- Explicit preview only, not secure redaction; 64 MiB encoded bound and existing project raster limits. Actual UI selection-clearing and native filesystem/hardware acceptance pending.

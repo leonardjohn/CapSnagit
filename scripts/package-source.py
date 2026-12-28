@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 import zipfile
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.27.0-preview"
+VERSION = "0.28.0-preview"
 FILES = [
     ".agents/skills/capsnagit-development/SKILL.md",
     ".github/workflows/ci.yml", ".gitignore", "AGENTS.md", "BUILD-INFO.txt", "CHANGELOG.md",
@@ -27,7 +27,7 @@ FILES = [
     "src/desktop/capture_support.hpp", "src/desktop/capture_support.cpp", "src/desktop/cursor_overlay.hpp", "src/desktop/cursor_overlay.cpp", "tests/cursor_overlay_tests.cpp",
     "src/desktop/object_capture.hpp", "src/desktop/object_capture.cpp", "src/desktop/object_capture_win.cpp", "tests/object_capture_tests.cpp", "tests/object_child_test.cmake",
     "src/desktop/capture_dialogs.hpp", "src/desktop/capture_dialogs.cpp",
-    "tests/library_storage_tests.cpp", "tests/library_backup_tests.cpp",
+    "tests/library_storage_tests.cpp", "tests/library_backup_tests.cpp", "tests/library_preview_tests.cpp",
     "src/desktop/capture_library.hpp", "src/desktop/capture_library.cpp", "src/desktop/library_backup.cpp",
     "src/desktop/library_dialog.hpp", "src/desktop/library_dialog.cpp",
     "src/desktop/annotation.hpp", "src/desktop/annotation.cpp",

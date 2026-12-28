@@ -1,5 +1,5 @@
 # CapSnagit
-**Offline-first cross-platform screen capture project** · Acceptance development preview · v0.27.0-preview
+**Offline-first cross-platform screen capture project** · Acceptance development preview · v0.28.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
@@ -78,6 +78,8 @@ Sensitive review proposes heuristic emails, Luhn card-like numbers, phone-like n
 Only explicit "Save snapshot + reviewed text to library" and separate consent persist reviewed OCR text (65,536 characters maximum). It may contain sensitive content even when the image is covered; not encrypted, search opt-in, clearing not secure deletion. Local OCR scratch PNG removal checked after completion; OS storage policies and executable trust remain the owner's responsibility.
 
 Use the edit-tool selector for solid line, dashed line, filled arrow, open arrow or double-ended arrow. Change the line/arrow family style in Editable annotations > Edit properties while keeping anchors, color and stroke width. New styles use .capsnap schema 4; older projects still open and old-style-only files retain schemas 1–3.
+
+In the local capture library, choose an active editable project and click Preview private project. This is an explicit 240 × 160-or-smaller transient view of visible layers, not a secure-redaction check or an original-pixel export. Previews use a 64 MiB encoded-project limit; larger trusted projects can still be opened. Changing selection clears the preview and no separate file is saved.
 
 ## Multiple areas, capture sessions and illustrated guides
 

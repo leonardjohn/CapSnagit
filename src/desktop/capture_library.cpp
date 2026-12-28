@@ -1,5 +1,6 @@
 #include "desktop/capture_library.hpp"
 #include "desktop/image_document.hpp"
+#include "desktop/image_storage.hpp"
 #include <limits>
 #include <QDateTime>
 #include <QDir>
@@ -7,6 +8,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QImageReader>
+#include <QPainter>
 #include <QLockFile>
 #include <QRegularExpression>
 #include <QSaveFile>
@@ -262,6 +264,37 @@ QImage CaptureLibrary::thumbnail(const QString& id,QString& error) const{
     auto scaled=size;scaled.scale(240,160,Qt::KeepAspectRatio);reader.setScaledSize(scaled.expandedTo(QSize(1,1)));auto thumbnail=reader.read();
     if(thumbnail.isNull()||thumbnail.width()>240||thumbnail.height()>160){error=QStringLiteral("Could not read preview.");return {};}
     return thumbnail;
+}
+QImage CaptureLibrary::projectPreview(const QString& id,QString& error) const{
+    LibraryKind kind;bool trash;
+    if(!entryKind(id,kind,trash,error))return {};
+    if(kind!=LibraryKind::Project||trash){
+        error=QStringLiteral("Choose an active editable project to preview.");return {};
+    }
+    const auto path=ownedPath(id,kind);
+    const QFileInfo info(path);
+    // Preview has a narrower encoded-size limit than ordinary explicit project open.
+    constexpr qint64 previewFileLimit=64LL*1024*1024;
+    if(!regular(path)||info.size()<=0||info.size()>previewFileLimit){
+        error=QStringLiteral("Project preview unavailable: missing, linked or larger than 64 MiB. Use Open capture for a large trusted project.");return {};
+    }
+    ImageDocument isolated;
+    if(!isolated.openProject(path,error))return {};
+    const auto& rendered=isolated.image();
+    if(!validRasterStorage(rendered)){error=QStringLiteral("Invalid rendered project preview.");return {};}
+    auto size=rendered.size();
+    if(size.width()>240||size.height()>160)size.scale(240,160,Qt::KeepAspectRatio);
+    size=size.expandedTo(QSize(1,1));
+    QImage preview(size,QImage::Format_ARGB32_Premultiplied);
+    if(preview.isNull()){error=QStringLiteral("Could not allocate project preview.");return {};}
+    preview.fill(Qt::transparent);
+    QPainter painter(&preview);
+    if(!painter.isActive()){error=QStringLiteral("Could not prepare project preview.");return {};}
+    painter.setCompositionMode(QPainter::CompositionMode_Source);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform,true);
+    painter.drawImage(preview.rect(),rendered,rendered.rect());
+    if(!painter.end()){error=QStringLiteral("Could not finalize project preview.");return {};}
+    return preview;
 }
 bool CaptureLibrary::purgeTrashed(const QString& id,QString& error){
     LibraryKind kind;bool trash;if(!entryKind(id,kind,trash,error))return false;
