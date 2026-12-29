@@ -2,6 +2,7 @@
 #include "desktop/canvas.hpp"
 #include "desktop/capture_dialogs.hpp"
 #include "desktop/capture_support.hpp"
+#include "desktop/capture_backend.hpp"
 #include "desktop/cursor_overlay.hpp"
 #include "desktop/object_capture.hpp"
 #include <QCursor>
@@ -284,7 +285,7 @@ void MainWindow::updateWorkspace(const QString& message) {
     import_->setEnabled(idle); capture_->setEnabled(idle&&availability_==CaptureAvailability::Experimental);
     const bool canCapture=idle&&availability_==CaptureAvailability::Experimental;
     for(auto* action:{displayAction_,regionAction_,multiRegionAction_,menuCaptureAction_,allAction_,windowAction_,objectCapture_})if(action)action->setEnabled(canCapture);
-    const bool repeat=canCapture&&!lastRegionScreen_.isNull()&&lastRegion_.isValid();
+    const bool repeat=canCapture&&!lastRegionDisplayId_.isEmpty()&&lastRegion_.isValid();
     repeatAction_->setEnabled(repeat);
     scrollDown_->setEnabled(repeat&&has&&scrollAnchorValid_&&document_.image().width()==lastRegion_.width());
     scrollRight_->setEnabled(repeat&&has&&scrollAnchorValid_&&document_.image().height()==lastRegion_.height());
@@ -464,55 +465,53 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
         if(!approveFlatten())return;
         if(QMessageBox::question(this,tr("Guided scroll capture"),tr("Scroll the original content %1 during the countdown, leaving at least 16 pixels of exact overlap. Keep the region stationary; the result is appended only on a unique exact match.").arg(mode==CaptureMode::AppendDown?tr("down"):tr("right")),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
     }else if(!approveReplaceDocument())return;
+
+    auto backend=std::shared_ptr<CaptureBackend>(createCaptureBackend().release());
+    const auto capabilities=backend->capabilities();
+    if(!capabilities.displayStill){error(capabilities.unavailableReason.isEmpty()?tr("Display capture is unavailable on this session."):capabilities.unavailableReason);return;}
     QString reason;
     if(!screenPermission(reason)){error(reason);return;}
-    const auto screens=QGuiApplication::screens();
-    if(screens.isEmpty()){error(tr("No display available."));return;}
-    struct Source { QPointer<QScreen> screen; QRect geometry; qreal dpr; };
-    std::vector<Source> sources;
+    const auto displays=backend->enumerateDisplays();
+    if(displays.empty()){error(tr("No display available."));return;}
+    std::vector<CaptureSource> sources;
     if(mode==CaptureMode::AllDisplays){
-        if(screens.size()>16){error(tr("Too many displays; select a single display."));return;}
-        for(auto* screen:screens)sources.push_back({screen,screen->geometry(),screen->devicePixelRatio()});
+        if(displays.size()>16){error(tr("Too many displays; select a single display."));return;}
+        sources=displays;
         if(QMessageBox::question(this,tr("Capture all displays?"),tr("All active displays will be captured and resampled to logical desktop coordinates. Choose Yes only if every display is safe to capture."),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes)return;
     }else if(reuse){
-        if(lastRegionScreen_.isNull()||!lastRegion_.isValid()||lastRegionScreen_->geometry()!=lastScreenGeometry_||!qFuzzyCompare(lastRegionScreen_->devicePixelRatio(),lastDpr_)){
-            error(tr("Display geometry or scale changed. Select a new region."));return;
+        const auto it=std::find_if(displays.begin(),displays.end(),[this](const CaptureSource& source){return source.id==lastRegionDisplayId_;});
+        if(it==displays.end()||!lastRegion_.isValid()||it->logicalGeometry!=lastScreenGeometry_||!qFuzzyCompare(it->devicePixelRatio,lastDpr_)){
+            error(tr("Display identity, geometry or scale changed. Select a new region."));return;
         }
-        sources.push_back({lastRegionScreen_,lastScreenGeometry_,lastDpr_});
+        sources.push_back(*it);
     }else{
-        const auto choices=screens;
         QStringList options;
-        for(int i=0;i<choices.size();++i)options<<tr("%1 — %2 (%3 × %4 logical)").arg(i+1).arg(choices[i]->name()).arg(choices[i]->size().width()).arg(choices[i]->size().height());
-        // Hold guarded pointers across the modal picker so a hot-unplug cannot leave a raw dangling pointer.
-        for(auto* screen:choices)sources.push_back({screen,screen->geometry(),screen->devicePixelRatio()});
+        for(std::size_t i=0;i<displays.size();++i){
+            const auto& display=displays[i];
+            options<<tr("%1 — %2 (%3 × %4 logical)").arg(i+1).arg(display.name).arg(display.logicalGeometry.width()).arg(display.logicalGeometry.height());
+        }
         bool ok=false;
         const auto item=QInputDialog::getItem(this,tr("Choose display"),tr("Display"),options,0,false,&ok);
-        if(!ok)return;const int index=options.indexOf(item);if(index<0)return;
-        const auto selected=sources.at(std::size_t(index));sources={selected};
+        if(!ok)return;
+        const int index=options.indexOf(item);if(index<0||std::size_t(index)>=displays.size())return;
+        sources.push_back(displays[std::size_t(index)]);
     }
     if(!document_.workspace().beginCapture())return;
     updateWorkspace(tr("Preparing capture…"));hide();
     const int seconds=append?qMax(3,delay_->value()):(presetDelay>=0?presetDelay:delay_->value());
     if(!waitCaptureDelay(this,seconds)){document_.workspace().endCapture();show();updateWorkspace(tr("Capture canceled"));return;}
     const bool withMarker=pointerOverlay_->isChecked()&&!append;
-    QTimer::singleShot(350,this,[this,sources,mode,fixed,output,append,reuse,withMarker]{
-        QString reason;QImage result;std::vector<DisplayFrame> frames;quint64 accumulated=0;
-        bool valid=screenPermissionStillGranted(reason);
-        const QPoint pointerBefore=withMarker&&valid?QCursor::pos():QPoint{};
-        if(valid&&mode==CaptureMode::AllDisplays&&QGuiApplication::screens().size()!=int(sources.size())){reason=tr("Display topology changed. Capture again.");valid=false;}
-        if(valid)for(const auto& source:sources){
-            if(!source.screen||source.screen->geometry()!=source.geometry||!qFuzzyCompare(source.screen->devicePixelRatio(),source.dpr)){
-                reason=tr("Display disconnected or geometry changed.");valid=false;break;
-            }
-            auto pixels=source.screen->grabWindow(0).toImage();
-            if(pixels.isNull()||!acceptableDimensions(pixels.width(),pixels.height())){
-                reason=tr("Capture unavailable or image exceeds limits. Check screen permissions.");valid=false;break;
-            }
-            accumulated+=quint64(pixels.width())*quint64(pixels.height());
-            if(accumulated>maxImagePixels){reason=tr("Capture exceeds combined memory limit.");valid=false;break;}
-            pixels.setDevicePixelRatio(1);
-            frames.push_back({source.geometry,pixels});
+    QTimer::singleShot(350,this,[this,sources,mode,fixed,output,append,reuse,withMarker,backend]{
+        QString reason;QImage result;std::vector<DisplayFrame> frames;
+        const bool validBefore=screenPermissionStillGranted(reason);
+        const QPoint pointerBefore=withMarker&&validBefore?QCursor::pos():QPoint{};
+        if(validBefore){
+            CaptureRequest request;request.sources=sources;
+            const auto batch=backend->captureDisplays(request);
+            if(!batch.ok())reason=batch.message;
+            else frames=batch.frames;
         }
+        const bool valid=validBefore&&!frames.empty();
         const QPoint pointerAfter=withMarker&&valid?QCursor::pos():QPoint{};
         if(valid)result=mode==CaptureMode::AllDisplays?composeLogicalDisplays(frames,reason):frames.front().pixels;
         std::vector<QRect> selectedRegions;
@@ -522,7 +521,7 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
             if(mode==CaptureMode::Region&&!chooseRegion(this,result,chosen)){document_.workspace().endCapture();updateWorkspace(tr("Region capture canceled"));return;}
             const auto size=result.size();selectedRegions.push_back(chosen);
             auto cropped=cropExactRegion(result,chosen,reason);
-            if(!cropped.isNull()){lastRegionScreen_=sources.front().screen;lastRegion_=chosen;lastScreenGeometry_=sources.front().geometry;lastFrameSize_=size;lastDpr_=sources.front().dpr;}
+            if(!cropped.isNull()){lastRegionDisplayId_=sources.front().id;lastRegion_=chosen;lastScreenGeometry_=sources.front().logicalGeometry;lastFrameSize_=size;lastDpr_=sources.front().devicePixelRatio;}
             result=cropped;
         }else if(!result.isNull()&&mode==CaptureMode::MultipleRegions){
             result=chooseMultipleRegions(this,result,reason,&selectedRegions);

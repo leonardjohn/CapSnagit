@@ -5,9 +5,7 @@
 #include "desktop/editor_tools.hpp"
 #include <QColor>
 #include <QMainWindow>
-#include <QPointer>
 #include <QRect>
-#include <QScreen>
 class QLabel;
 class QPushButton;
 class QComboBox;
@@ -130,7 +128,7 @@ private:
     GlobalHotkeys hotkeys_;
     bool scrollAnchorValid_=false;
     bool presetDispatch_=false;
-    QPointer<QScreen> lastRegionScreen_;
+    QString lastRegionDisplayId_;
     QRect lastRegion_, lastScreenGeometry_;
     QSize lastFrameSize_;
     qreal lastDpr_=0;
