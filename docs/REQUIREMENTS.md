@@ -82,7 +82,7 @@ Deliver a source-ready repository, requirements, capability matrix, architecture
 **Phase 0 acceptance:** no secrets or captures in the repository; core has boundary/state tests; image codec and GUI smoke scenarios implemented for a Qt-equipped environment; actual available tests recorded; checksum and source archive verified; documentation and matrix internally consistent.
 
 ## 6. Release milestones
-**Current implementation update (v0.31.0-preview):** macOS still-display capture uses a dedicated CoreGraphics adapter; Windows still-display capture uses Qt Multimedia FFmpeg/DXGI; Linux X11 retains its Qt display capture path; and Wayland can use Qt Multimedia FFmpeg with the system XDG Desktop Portal ScreenCast/PipeWire selection flow. Wayland portal-selected sources are ephemeral and do not claim all-display composition, fixed-source repeat or periodic capture. This does not complete P1: Windows Graphics Capture (WGC) window/content-picker integration, macOS ScreenCaptureKit window/content-picker integration, complete Wayland compositor coverage, and real-device permission/topology acceptance remain open.
+**Current implementation update (v0.32.0-preview):** macOS still-display capture uses a dedicated CoreGraphics adapter; Windows still-display capture uses Qt Multimedia FFmpeg/DXGI; Linux X11 retains its Qt display capture path; and Wayland can use Qt Multimedia FFmpeg with the system XDG Desktop Portal ScreenCast/PipeWire selection flow. Wayland portal-selected sources are ephemeral and do not claim all-display composition, fixed-source repeat or periodic capture. This does not complete P1: Windows Graphics Capture (WGC) window/content-picker integration, macOS ScreenCaptureKit window/content-picker integration, complete Wayland compositor coverage, and real-device permission/topology acceptance remain open.
 - **P0 / v0.0.1** — foundation, narrow prototype and validation.
 - **P1 / v0.1.0** — OS permissions, native static capture, selection, multi-display, timers/presets and app lifecycle.
 - **P2 / v0.2.0** — editable document model, tools, effects, history, export engine.
@@ -127,3 +127,6 @@ The v0.28 preview extends LIB-01 and LIB-04 with explicit in-memory saved-projec
 
 
 **P1.2 implementation update:** periodic/time-lapse capture now supports a fixed selected display, explicit Start/Stop, immediate first frame, a 2–60 second interval, 60-frame / 64 Mi-pixel / 256 MiB in-memory limits and review/acceptance of one frame. No automatic file writes. Native timing, permission-change and long-duration acceptance remain open.
+
+
+P1.4 selected-window still capture is now compiled independently of the optional recording studio when Qt 6.6+ exposes QWindowCapture. CAPSNAGIT_BUILD_RECORDING=OFF must not remove supported selected-window still capture. The native backend remains Qt/platform dependent; do not claim WGC or ScreenCaptureKit on a platform unless the installed Qt backend actually selects it. No full-display fallback is permitted.

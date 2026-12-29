@@ -27,3 +27,7 @@ Native security fixture results are recorded only after CI completes; portable s
 ## Native screen-capture permission boundaries (P1.3)
 - Windows still capture delegates to Qt Multimedia's FFmpeg/DXGI screen provider. The app does not bypass the OS capture provider or claim the separate Windows.Graphics.Capture picker API. Validate the installed Qt FFmpeg plugin and protected-content behavior on Windows 11; CI compilation alone is insufficient.
 - Wayland still capture delegates source selection and authorization to XDG Desktop Portal ScreenCast and PipeWire through Qt Multimedia. The portal controls the source; the app does not persist a source identity or silently fall back to XWayland. It disables all-display and periodic fixed-source capture for portal-selected frames. Verify cancellation, denial, permission changes, missing portal/PipeWire and session cleanup on real compositors.
+
+
+## Selected-window capture boundary (P1.4)
+Selected-window still capture is explicitly separate from optional recording. The app requests one frame for a user-selected QCapturableWindow, validates its dimensions and never falls back to a full-screen capture. Qt chooses the native provider available in the installed build; Windows WGC and macOS ScreenCaptureKit must not be claimed without runtime evidence. Validate source closure, permission denial/revocation, timeout, self-capture exclusion and hidden-window isolation on native hosts.

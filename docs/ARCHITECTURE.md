@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.31.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.32.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -209,3 +209,8 @@ The shared capture contract dispatches to platform-specific still providers. mac
 Linux X11 retains the Qt screen-grab path. A Wayland session is never treated as X11/XWayland: when the Qt Multimedia FFmpeg PipeWire screen-capture backend is available, capture invokes the system XDG Desktop Portal ScreenCast selection flow. The portal is authoritative for the selected monitor/window; the app uses an ephemeral source token rather than pretending it can enumerate or pin a Wayland display. Therefore all-display composition, repeat-region identity and periodic fixed-display capture are disabled for portal-selected sources. Cancellation, denial, missing PipeWire/portal support and frame timeouts fail without changing the current document. Portal behavior, permissions, source geometry and color conversion require live compositor acceptance.
 
 Wayland portal-selected sources carry an ephemeral token only. They do not expose a persistent display identity, so repeat-region and guided-scroll reuse are rejected before prompting; all-display composition and periodic fixed-display capture are also disabled.
+
+
+## Selected-window still capture and optional recording (P1.4)
+
+The Qt Multimedia QWindowCapture workflow is a still-capture feature, not a recording dependency. It is compiled when Qt 6.6+ provides the API, independently of CAPSNAGIT_BUILD_RECORDING. The user explicitly selects a capturable window; the capture waits for one bounded frame, and cancel, source disappearance, backend error or timeout leaves the current workspace unchanged. It never silently substitutes a full-display screenshot. Platform behavior depends on the Qt Multimedia FFmpeg/native provider; Windows Graphics Capture and macOS ScreenCaptureKit are used only where the installed Qt backend supports them. Wayland window enumeration/capture is not assumed to work merely because ScreenCast monitor capture is available.

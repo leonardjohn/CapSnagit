@@ -23,3 +23,10 @@ description: Implement and verify an incremental CapSnagit milestone across macO
 - Linux X11: use the Qt screen provider only when the session is actually X11.
 - Linux Wayland: use Qt Multimedia FFmpeg with XDG Desktop Portal ScreenCast/PipeWire. The portal owns source selection; use an ephemeral source token, do not persist or infer a monitor identity, and do not silently fall back to XWayland. Disable all-display composition, repeat-region reuse and fixed-display periodic capture for portal-selected sources. Cancellation, denial, missing services and timeouts must preserve the previous workspace.
 - Test Wayland portal and PipeWire on real GNOME/KDE sessions; offscreen CI verifies only source/capability contracts, not compositor behavior.
+
+
+## Selected-window still capture
+- Keep still-window capture independent of the optional recording studio. Gate QWindowCapture by the Qt API version (Qt 6.6+), not by CAPSNAGIT_BUILD_RECORDING.
+- Require explicit source selection and one bounded frame; cancel, source disappearance, permission failure and timeout must preserve the existing workspace.
+- Never fall back to a full-display image when selected-window capture is unsupported. Record the actual provider on each OS; do not claim Windows WGC or macOS ScreenCaptureKit unless runtime evidence confirms it. Do not assume Wayland window capture from monitor ScreenCast support.
+- Verify a build with CAPSNAGIT_BUILD_RECORDING=OFF still exposes supported selected-window still capture.
