@@ -30,3 +30,9 @@ description: Implement and verify an incremental CapSnagit milestone across macO
 - Require explicit source selection and one bounded frame; cancel, source disappearance, permission failure and timeout must preserve the existing workspace.
 - Never fall back to a full-display image when selected-window capture is unsupported. Record the actual provider on each OS; do not claim Windows WGC or macOS ScreenCaptureKit unless runtime evidence confirms it. Do not assume Wayland window capture from monitor ScreenCast support.
 - Verify a build with CAPSNAGIT_BUILD_RECORDING=OFF still exposes supported selected-window still capture.
+
+
+## Live region selection
+- Use a transient topmost overlay only for stable-display providers. Hide the overlay before reading pixels; never include its own pixels in the result.
+- Convert global logical coordinates to physical frame pixels using the returned frame geometry and actual frame size; account for negative origins, independent X/Y scales and outward rounding. Reject stale topology, invalid scale and out-of-bounds results.
+- On Wayland, do not attempt a global overlay or bypass the portal. Use the system-selected source and frozen-frame region selection.

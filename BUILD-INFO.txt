@@ -1,13 +1,14 @@
 Project: CapSnagit
-Version: 0.32.0-preview
+Version: 0.33.0-preview
 Scope: incomplete development candidate, no production parity certification
-Current milestone: P1.4 selected-window still capture is now independent of the optional recording studio on Qt 6.6+; P1.3 Windows DXGI and Wayland portal still providers are implemented but exact macOS CI and native Windows/Wayland acceptance remain pending.
+Current milestone: P1.5 live drag-region overlay on stable-display providers with exact logical-to-physical mapping; Wayland retains portal-authorized frozen-frame selection. P1.5 exact-commit CI and native overlay acceptance pending.
 Repository: leonardjohn/CapSnagit (public; owner changed visibility 2026-12-27)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture requires XDG Desktop Portal ScreenCast, PipeWire and Qt Multimedia FFmpeg support
 Toolchain: C++17; CMake 3.21+; Qt 6.8.3 reference; Qt Multimedia screen capture API (Qt 6.5+); selected-window capture API (Qt 6.6+); Python 3.9+
 P1.1 corrective commit c62d4d2: run 52538455042 Build and Test PASS on Linux x64, Windows x64, macOS Intel and macOS Apple Silicon; PR packaging steps skipped.
 P1.2 exact-commit run 52546341594 attempt 2: Linux x64, Windows x64 and macOS Intel Build/Test PASS; Apple Silicon job was cancelled after 15 minutes without executing runner steps or producing build/test logs. Retry required.
-P1.3 candidate run 52559157761: Linux x64 and Windows x64 Build/Test PASS; macOS Intel and Apple Silicon jobs remain queued. No native Windows frame or Wayland compositor acceptance is claimed.
-P1.4 candidate commit 376df6c: selected-window capture is no longer gated by CAPSNAGIT_BUILD_RECORDING; Qt 6.6+ QWindowCapture is enabled independently. Editor-only build regression added to CI. Exact-commit CI pending.
+P1.3 candidate run 52559157761: Linux x64 and Windows x64 Build/Test PASS; macOS Intel and Apple Silicon jobs remained queued at last check. No native Windows frame or Wayland compositor acceptance is claimed.
+P1.4 candidate run 52560801299: Linux x64 Build/Test PASS including the editor-only build with CAPSNAGIT_BUILD_RECORDING=OFF; Windows x64 Build/Test PASS; macOS Intel Build/Test in progress and Apple Silicon queued at last check.
+P1.5 candidate commit b812c38: live region overlay and physical-pixel mapping implemented; exact-commit CI and native overlay/device acceptance NOT YET VERIFIED.
 Third-party binary inclusion: SDK deployment only in CI; public CI artifacts include deployed SDK runtime; distribution license review pending

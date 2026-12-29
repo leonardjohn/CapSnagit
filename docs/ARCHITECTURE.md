@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.32.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.33.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -214,3 +214,8 @@ Wayland portal-selected sources carry an ephemeral token only. They do not expos
 ## Selected-window still capture and optional recording (P1.4)
 
 The Qt Multimedia QWindowCapture workflow is a still-capture feature, not a recording dependency. It is compiled when Qt 6.6+ provides the API, independently of CAPSNAGIT_BUILD_RECORDING. The user explicitly selects a capturable window; the capture waits for one bounded frame, and cancel, source disappearance, backend error or timeout leaves the current workspace unchanged. It never silently substitutes a full-display screenshot. Platform behavior depends on the Qt Multimedia FFmpeg/native provider; Windows Graphics Capture and macOS ScreenCaptureKit are used only where the installed Qt backend supports them. Wayland window enumeration/capture is not assumed to work merely because ScreenCast monitor capture is available.
+
+
+## Live region selection (P1.5)
+
+On providers with stable display identities, Region capture first shows a translucent topmost overlay on the selected display. The user drags a logical-coordinate rectangle while seeing the live desktop. The overlay is dismissed before capture begins; the app waits briefly, captures the same validated display, then maps the global logical rectangle to the actual physical frame dimensions. Mapping uses independent X/Y scales, negative desktop origins, floor on the leading edges and ceil on trailing edges, followed by strict bounds validation. If display topology or scale changes, the backend refuses the capture. Wayland portal-selected sources retain frozen-frame selection because the compositor owns source selection and does not expose a stable monitor identity or permit a general global overlay.

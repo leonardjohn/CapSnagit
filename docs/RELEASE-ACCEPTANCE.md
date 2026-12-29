@@ -177,3 +177,6 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 
 
 24. Selected-window still capture independent of recording: build with CAPSNAGIT_BUILD_RECORDING=OFF on Qt 6.6+ and verify the Selected window action and saved window presets still work. Choose multiple windows; cancel, close a window before capture, deny permission and force timeout. Confirm only selected-window pixels are returned and failures preserve the previous workspace. Repeat on Windows, macOS and supported X11 environments; record whether the installed Qt provider uses WGC, ScreenCaptureKit or another native backend. Do not infer Wayland window capture from monitor ScreenCast support.
+
+
+25. Live region overlay: on each stable-display OS, select a region while the desktop remains live; verify overlay boundaries, focus, Escape cancellation, topmost behavior, no overlay pixels in the final image, exact physical crop and mixed-DPI/negative-origin mapping. Change display geometry/scale before capture and verify refusal. On Wayland, verify the system portal remains in control and the frozen-frame region selector is used instead.
