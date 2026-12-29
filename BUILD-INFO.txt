@@ -1,6 +1,7 @@
 Project: CapSnagit
-Version: 0.28.0-preview
+Version: 0.29.0-preview
 Scope: incomplete development candidate, no production parity certification
+Current milestone: P1.1 native macOS CoreGraphics still-display backend; Wayland portal and Windows Graphics Capture remain outstanding
 Repository: leonardjohn/CapSnagit (public; owner changed visibility 2026-12-27)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture disabled

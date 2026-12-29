@@ -85,3 +85,8 @@ Compact guide layout (v0.26): strict old/new schema pairing, ordered image/descr
 Line styles (v0.27): synthetic distinct original/new arrow and dashed line render, double head at start, open head wings, dash gaps, short/reversed/vertical geometry, invalid coincident anchors and unrelated fields, style conversion/brush edit undo, common translation, mixed stamp project schema 4 roundtrip, downgraded/unknown schema refusal and legacy schema-1 output. Native UI and visual device acceptance pending.
 
 Local project preview (v0.28): small schema-4 private project with visible cover and arrow, hidden rectangle, metadata sentinel, unchanged private original and on-disk bytes; wrong kind/ID, trash, missing/linked/truncated/oversized rejection, restored project, large aspect-preserving thumbnail and no extra media/catalog rows. Real UI selection clearing, source-file race/ACL behavior and memory latency remain local acceptance.
+
+
+### Native macOS CoreGraphics still-display backend (v0.29)
+- Automated native CI: verify the factory selects `cg-display:` identities, bounded active-display enumeration, valid logical geometry/DPI, cancellation and existing invalid-request limits.
+- Native acceptance still required: grant Screen Recording on a clean macOS 13+ Intel and Apple Silicon host; verify the permission prompt/relaunch path, capture each display and all displays, compare Retina physical pixels against logical geometry, revoke permission while the app is open, disconnect/reconnect a display, inspect orientation/color and protected-content behavior, and confirm the previous workspace survives every refusal. CoreGraphics still capture does not implement ScreenCaptureKit window/content picker or streaming.

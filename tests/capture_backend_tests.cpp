@@ -14,6 +14,10 @@ int main(int argc,char** argv) {
     const auto capabilities=backend->capabilities();
     const auto displays=backend->enumerateDisplays();
     check(displays.size()<=16,"display enumeration is bounded");
+#ifdef Q_OS_MACOS
+    for (const auto& display : displays) check(display.id.startsWith(QStringLiteral("cg-display:")), "macOS uses native CoreGraphics display identities");
+    if (!displays.empty()) check(capabilities.displayStill, "native macOS display capture is available");
+#endif
     for(std::size_t i=0;i<displays.size();++i) {
         check(!displays[i].id.isEmpty(),"display identity is nonempty");
         check(displays[i].logicalGeometry.isValid(),"display geometry is valid");

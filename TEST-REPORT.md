@@ -1,4 +1,4 @@
-# CapSnagit v0.28.0-preview — development validation
+# CapSnagit v0.29.0-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -220,6 +220,13 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 - Exact artifact IDs Windows 18025011002, source 18024232465, Intel 18025516264, ARM 18024628064. Names and commit match, unexpired at gate. Deterministic 140-file source ZIP local/CI SHA-256 `02f694d39af1f2a48d342471ebfb78145bd2ba2471e2fc658690fce08cecea70`.
 - Actual pointer/visual/device acceptance remains pending.
 
-## v0.28.0-preview candidate
+## v0.29.0-preview candidate
 - New local project preview native fixture: isolated schema-4 rendering, visible cover/arrow and hidden layer, metadata omitted, exact saved bytes unchanged, no extra catalog row/file, wrong type and ID, trash, missing/symlink/truncated/oversized refusal and restored project, aspect cap. Native gate pending.
 - Explicit preview only, not secure redaction; 64 MiB encoded bound and existing project raster limits. Actual UI selection-clearing and native filesystem/hardware acceptance pending.
+
+
+## v0.29.0-preview P1.1 candidate — native macOS CoreGraphics still capture
+- Adds a dedicated Objective-C++ CoreGraphics backend for active display enumeration and still capture, with `CGDirectDisplayID` identity, Qt logical geometry/DPI revalidation and bounded pixel/raster allocation.
+- Rechecks Screen Recording permission immediately before reading pixels; first-time permission request remains in the explicit capture coordinator. Cancellation and typed failure states are preserved.
+- Local checks from the working source package: project/matrix validator PASS; synthetic secret-scan fixture PASS; macOS deployment helper tests 5/5 PASS. Qt SDK and Apple frameworks are unavailable in the Linux working container, so native compilation/CTest NOT RUN locally.
+- Exact candidate four-platform CI is required before merge. Physical macOS permission, Retina orientation/color, protected-content and revocation acceptance remains NOT RUN and is reserved for final owner acceptance.
