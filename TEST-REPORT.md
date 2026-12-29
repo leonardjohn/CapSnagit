@@ -220,7 +220,7 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 - Exact artifact IDs Windows 18025011002, source 18024232465, Intel 18025516264, ARM 18024628064. Names and commit match, unexpired at gate. Deterministic 140-file source ZIP local/CI SHA-256 `02f694d39af1f2a48d342471ebfb78145bd2ba2471e2fc658690fce08cecea70`.
 - Actual pointer/visual/device acceptance remains pending.
 
-## v0.28.0-preview candidate
+## v0.29.0-preview candidate
 - New local project preview native fixture: isolated schema-4 rendering, visible cover/arrow and hidden layer, metadata omitted, exact saved bytes unchanged, no extra catalog row/file, wrong type and ID, trash, missing/symlink/truncated/oversized refusal and restored project, aspect cap. Native gate pending.
 - Explicit preview only, not secure redaction; 64 MiB encoded bound and existing project raster limits. Actual UI selection-clearing and native filesystem/hardware acceptance pending.
 
