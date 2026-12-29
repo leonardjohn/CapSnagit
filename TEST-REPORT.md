@@ -1,4 +1,4 @@
-# CapSnagit v0.29.0-preview — development validation
+# CapSnagit v0.30.0-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -244,3 +244,9 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 
 ### Follow-up review correction
 - Review of the final PR diff found the Screen Recording preflight still occurred before stale source/topology validation. The backend now validates every requested CoreGraphics display identity and its current geometry/scale first, then checks permission immediately before reading pixels. This prevents a missing/stale display from being masked by a permission error. The exact four-platform run 52536819566 passed Linux x64, macOS Intel, macOS Apple Silicon and Windows x64 before this follow-up; the follow-up commit requires a fresh exact-commit CI run before acceptance.
+
+
+## v0.30.0-preview P1.2 candidate — periodic/time-lapse capture
+- Adds a fixed-display periodic session with a 2–60 second interval, immediate first frame, explicit Start/Stop, up to 60 frames, 64 Mi-pixel / 256 MiB aggregate bounds, in-memory review, and explicit selection of one accepted frame. The app is hidden during each still capture; no automatic file writes.
+- Adds an offscreen fake-backend UI regression that checks immediate capture, the two-second repeat interval, source identity, hidden-app capture, Stop, explicit acceptance, pixel preservation, invalid interval refusal, cancellation and app-window restoration.
+- Exact-commit four-platform CI and native permission/interval/load acceptance are pending. No hardware or full P1 acceptance is claimed.

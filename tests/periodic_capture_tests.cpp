@@ -1,6 +1,7 @@
 #include "desktop/capture_dialogs.hpp"
 #include "desktop/capture_backend.hpp"
 #include <QApplication>
+#include <QDialog>
 #include <QPushButton>
 #include <QTimer>
 #include <QWidget>
@@ -30,12 +31,12 @@ int main(int argc,char** argv){
     QWidget parent;parent.show();
     FakeBackend backend;backend.owner=&parent;
     QTimer::singleShot(50,[](){auto* d=periodicDialog();check(d!=nullptr,"periodic dialog opens");auto* b=d->findChild<QPushButton*>(QStringLiteral("periodicStart"));check(b&&b->isEnabled(),"explicit Start is available");b->click();});
-    QTimer::singleShot(500,[](){auto* d=periodicDialog();check(d!=nullptr,"dialog returns after hidden capture");auto* b=d->findChild<QPushButton*>(QStringLiteral("periodicUse"));check(b&&b->isEnabled(),"captured frame requires explicit acceptance");b->click();});
+    QTimer::singleShot(3100,[](){auto* d=periodicDialog();check(d!=nullptr,"dialog returns after repeated timed captures");auto* stop=d->findChild<QPushButton*>(QStringLiteral("periodicStop"));check(stop&&stop->isEnabled(),"explicit Stop is available");stop->click();auto* use=d->findChild<QPushButton*>(QStringLiteral("periodicUse"));check(use&&use->isEnabled(),"captured frame requires explicit acceptance");use->click();});
     QString error;
     const auto selected=periodicCapture(&parent,&parent,backend,backend.source,2,error);
     check(!selected.isNull()&&selected.size()==QSize(8,8),"accepted frame returned");
     check(selected.pixel(0,0)==qRgb(17,34,51),"captured pixels preserved");
-    check(backend.calls==1,"first frame captured immediately on Start");
+    check(backend.calls==2,"first frame is immediate and the next frame follows the configured interval");
     check(backend.hiddenDuringCapture,"application hidden during capture");
     check(parent.isVisible(),"application restored after capture");
     const int before=backend.calls;
