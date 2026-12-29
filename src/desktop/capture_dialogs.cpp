@@ -47,7 +47,6 @@ public:
         setGeometry(geometry);
         setWindowModality(Qt::ApplicationModal);
         setAttribute(Qt::WA_TranslucentBackground,true);
-        setAttribute(Qt::WA_ShowWithoutActivating,false);
         setFocusPolicy(Qt::StrongFocus);
         setCursor(Qt::CrossCursor);
         setAccessibleName(QObject::tr("Live screen region selector"));
@@ -100,7 +99,6 @@ bool chooseLiveRegion(QWidget* parent,const QRect& displayGeometry,QRect& global
     globalRegion={};
     if(!displayGeometry.isValid())return false;
     LiveRegionOverlay overlay(displayGeometry);
-    overlay.show();overlay.raise();overlay.activateWindow();overlay.setFocus();
     if(overlay.exec()!=QDialog::Accepted)return false;
     globalRegion=overlay.globalSelection();
     return displayGeometry.contains(globalRegion)&&globalRegion.width()>=2&&globalRegion.height()>=2;
