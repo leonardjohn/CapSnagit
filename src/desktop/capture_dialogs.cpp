@@ -19,6 +19,7 @@
 #include <QIcon>
 #include <QSize>
 #include <QFrame>
+#include <QEventLoop>
 #include <functional>
 #include <QPushButton>
 #include <QSpinBox>
@@ -203,7 +204,10 @@ QImage periodicCapture(QWidget* parent,QWidget* hideDuringCapture,CaptureBackend
     });
     QObject::connect(cancel,&QPushButton::clicked,&dialog,&QDialog::reject);
     QObject::connect(&dialog,&QDialog::rejected,&dialog,[&]{active=false;timer.stop();});
-    dialog.exec();
+    QEventLoop sessionLoop;
+    QObject::connect(&dialog,&QDialog::finished,&sessionLoop,&QEventLoop::quit);
+    dialog.open();
+    sessionLoop.exec();
     active=false;timer.stop();
     if(hideDuringCapture&&hideDuringCapture->isHidden())hideDuringCapture->show();
     return selected;

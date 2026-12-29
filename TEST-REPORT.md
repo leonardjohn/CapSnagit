@@ -250,3 +250,7 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 - Adds a fixed-display periodic session with a 2–60 second interval, immediate first frame, explicit Start/Stop, up to 60 frames, 64 Mi-pixel / 256 MiB aggregate bounds, in-memory review, and explicit selection of one accepted frame. The app is hidden during each still capture; no automatic file writes.
 - Adds an offscreen fake-backend UI regression that checks immediate capture, the two-second repeat interval, source identity, hidden-app capture, Stop, explicit acceptance, pixel preservation, invalid interval refusal, cancellation and app-window restoration.
 - Exact-commit four-platform CI and native permission/interval/load acceptance are pending. No hardware or full P1 acceptance is claimed.
+
+
+### P1.2 test-driven lifecycle correction
+- The first Linux run of P1.2 commit 64efbdc compiled successfully but the new periodic UI test failed immediately: hiding a modal dialog from QDialog::exec() ends that nested dialog loop. Replaced the blocking dialog execution with non-blocking open() plus a dedicated QEventLoop, allowing the dialog and parent application to be hidden during capture without ending the session. A fresh exact-commit run must pass before merge.
