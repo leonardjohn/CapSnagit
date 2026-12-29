@@ -63,6 +63,7 @@ public:
   if(cancel&&cancel->load(std::memory_order_relaxed))return fail(CaptureStatus::Cancelled,QStringLiteral("Capture canceled."));
   if(!QGuiApplication::instance()||QThread::currentThread()!=QGuiApplication::instance()->thread())return fail(CaptureStatus::BackendFailure,QStringLiteral("macOS capture must run on the GUI thread."));
   if(req.sources.empty()||req.sources.size()>kMaxDisplays||!req.maxPixels||req.maxPixels>kMaxPixels)return fail(CaptureStatus::InvalidRequest,QStringLiteral("Invalid source count or pixel budget."));
+  if(!CGPreflightScreenCaptureAccess())return fail(CaptureStatus::PermissionDenied,QStringLiteral("Screen Recording permission is no longer granted. Enable CapSnagit in System Settings > Privacy & Security > Screen Recording."));
   const auto current=activeDisplays();std::vector<DisplayFrame> frames;frames.reserve(req.sources.size());quint64 pixels=0,bytes=0;
   for(const auto& expected:req.sources){
    if(cancel&&cancel->load(std::memory_order_relaxed))return fail(CaptureStatus::Cancelled,QStringLiteral("Capture canceled."));
@@ -71,7 +72,6 @@ public:
    auto it=std::find_if(current.begin(),current.end(),[id](const NativeDisplay& d){return d.id==id;});
    if(it==current.end()||!it->screen)return fail(CaptureStatus::SourceUnavailable,QStringLiteral("Selected display is no longer available."));
    if(it->screen->geometry()!=expected.logicalGeometry||!qFuzzyCompare(it->screen->devicePixelRatio(),expected.devicePixelRatio))return fail(CaptureStatus::TopologyChanged,QStringLiteral("Display geometry or scale changed. Select it again."));
-   if(!CGPreflightScreenCaptureAccess())return fail(CaptureStatus::PermissionDenied,QStringLiteral("Screen Recording permission is no longer granted. Enable CapSnagit in System Settings > Privacy & Security > Screen Recording."));
    QString error;QImage image=grab(id,error);if(image.isNull())return fail(CaptureStatus::BackendFailure,error);
    quint64 n=quint64(image.width())*quint64(image.height()),b=quint64(image.sizeInBytes());
    if(n>req.maxPixels-pixels||b>maxRasterBytes-bytes)return fail(CaptureStatus::ResourceLimit,QStringLiteral("Combined displays exceed the pixel or raster-storage budget."));

@@ -31,6 +31,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
+      - name: Select repository Git object format
+        shell: bash
+        run: echo "GIT_DEFAULT_HASH=sha256" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
