@@ -506,6 +506,7 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
     const auto capabilities=backend->capabilities();
     if(!capabilities.displayStill){error(capabilities.unavailableReason.isEmpty()?tr("Display capture is unavailable on this session."):capabilities.unavailableReason);return;}
     if(mode==CaptureMode::AllDisplays&&!capabilities.allDisplays){error(tr("All-display composition is not supported by this capture provider."));return;}
+    if(reuse&&!capabilities.stableDisplayIdentity){error(tr("Repeat-region and guided scrolling require a stable display identity, which the system portal does not expose."));return;}
     QString reason;
     if(!screenPermission(reason)){error(reason);return;}
     const auto displays=backend->enumerateDisplays();

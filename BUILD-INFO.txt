@@ -8,5 +8,5 @@ Additional target: Linux x64 compile/test; Wayland capture requires XDG Desktop 
 Toolchain: C++17; CMake 3.21+; Qt 6.8.3 reference; Qt Multimedia screen capture API (Qt 6.5+); Python 3.9+
 P1.1 corrective commit c62d4d2: run 52538455042 Build and Test PASS on Linux x64, Windows x64, macOS Intel and macOS Apple Silicon; PR packaging steps skipped.
 P1.2 exact-commit run 52546341594 attempt 2: Linux x64, Windows x64 and macOS Intel Build/Test PASS; Apple Silicon hosted runner remains queued after retry. The first attempt's Apple Silicon job was cancelled before any runner steps ran.
-P1.3 source candidate commit b4fbfae: Windows uses Qt Multimedia FFmpeg DXGI screen capture; Wayland uses Qt Multimedia's XDG ScreenCast portal/PipeWire path with ephemeral portal-selected sources. Build, runtime portal/backend availability and device acceptance NOT YET VERIFIED.
+P1.3 source candidate commit b4fbfae (documentation commit b2aaad8): Windows uses Qt Multimedia FFmpeg DXGI screen capture; Wayland uses Qt Multimedia's XDG ScreenCast portal/PipeWire path with ephemeral portal-selected sources. Build, runtime portal/backend availability and device acceptance NOT YET VERIFIED.
 Third-party binary inclusion: SDK deployment only in CI; public CI artifacts include deployed SDK runtime; distribution license review pending

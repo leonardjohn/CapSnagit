@@ -90,6 +90,7 @@ public:
             result.regionSelection=true;
             result.allDisplays=false;
             result.periodicStill=false;
+            result.stableDisplayIdentity=false;
             result.unavailableReason=QStringLiteral("Wayland capture is authorized and selected by the system ScreenCast portal. The portal controls source selection; repeated fixed-display sessions and all-display composition are not available.");
 #else
             result.unavailableReason=QStringLiteral("Wayland capture requires the Qt Multimedia FFmpeg screen-capture backend and an XDG Desktop Portal ScreenCast service with PipeWire.");
