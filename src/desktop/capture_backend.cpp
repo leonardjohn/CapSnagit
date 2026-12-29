@@ -5,6 +5,7 @@
 #include <QThread>
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace capsnag {
 namespace {
@@ -61,15 +62,11 @@ public:
         if (request.sources.empty()||request.sources.size()>16||request.maxPixels==0||
             request.maxPixels>64ULL*1024ULL*1024ULL)
             return fail(CaptureStatus::InvalidRequest,QStringLiteral("Capture request has an invalid source count or pixel budget."));
-        QString permissionError;
-        if (!screenPermissionStillGranted(permissionError))
-            return fail(CaptureStatus::PermissionDenied,permissionError);
         const auto screens=QGuiApplication::screens();
         if (screens.isEmpty())
             return fail(CaptureStatus::SourceUnavailable,QStringLiteral("No display is currently available."));
         const auto current=enumerateDisplays();
-        std::vector<DisplayFrame> frames;frames.reserve(request.sources.size());
-        quint64 totalPixels=0;
+        std::vector<QScreen*> selectedScreens;selectedScreens.reserve(request.sources.size());
         for (const auto& expected:request.sources) {
             if (cancelled&&cancelled->load(std::memory_order_relaxed))
                 return fail(CaptureStatus::Cancelled,QStringLiteral("Capture canceled."));
@@ -86,6 +83,21 @@ public:
             if (screen->geometry()!=expected.logicalGeometry||
                 !qFuzzyCompare(screen->devicePixelRatio(),expected.devicePixelRatio))
                 return fail(CaptureStatus::TopologyChanged,QStringLiteral("Display geometry or scale changed during capture."));
+            selectedScreens.push_back(screen);
+        }
+        QString permissionError;
+        if (!screenPermissionStillGranted(permissionError))
+            return fail(CaptureStatus::PermissionDenied,permissionError);
+        std::vector<DisplayFrame> frames;frames.reserve(request.sources.size());
+        quint64 totalPixels=0;
+        for (std::size_t i=0;i<request.sources.size();++i) {
+            if (cancelled&&cancelled->load(std::memory_order_relaxed))
+                return fail(CaptureStatus::Cancelled,QStringLiteral("Capture canceled."));
+            const auto& expected=request.sources[i];
+            auto* screen=selectedScreens[i];
+            if (!screen||screen->geometry()!=expected.logicalGeometry||
+                !qFuzzyCompare(screen->devicePixelRatio(),expected.devicePixelRatio))
+                return fail(CaptureStatus::TopologyChanged,QStringLiteral("Display geometry changed during capture."));
             const auto pixels=screen->grabWindow(0).toImage();
             if (pixels.isNull()||!validRasterStorage(pixels)||
                 !acceptableDimensions(pixels.width(),pixels.height()))
