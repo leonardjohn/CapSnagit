@@ -14,6 +14,10 @@ int main(int argc,char** argv) {
     const auto capabilities=backend->capabilities();
     const auto displays=backend->enumerateDisplays();
     check(displays.size()<=16,"display enumeration is bounded");
+#ifdef Q_OS_MACOS
+    for (const auto& display : displays) check(display.id.startsWith(QStringLiteral("cg-display:")), "macOS uses native CoreGraphics display identities");
+    if (!displays.empty()) check(capabilities.displayStill, "native macOS display capture is available");
+#endif
     for(std::size_t i=0;i<displays.size();++i) {
         check(!displays[i].id.isEmpty(),"display identity is nonempty");
         check(displays[i].logicalGeometry.isValid(),"display geometry is valid");
@@ -43,7 +47,11 @@ int main(int argc,char** argv) {
     result=backend->captureDisplays(canceled,&cancelled);
     check(result.status==CaptureStatus::Cancelled&&!result.ok(),"pre-canceled request does not capture");
     CaptureRequest unknown;
+#ifdef Q_OS_MACOS
+    unknown.sources.push_back(CaptureSource{QStringLiteral("cg-display:4294967295"),QStringLiteral("fixture"),QRect(0,0,1,1),1.0,false});
+#else
     unknown.sources.push_back(CaptureSource{QStringLiteral("not-a-live-display"),QStringLiteral("fixture"),QRect(0,0,1,1),1.0,false});
+#endif
     result=backend->captureDisplays(unknown);
     if(!displays.empty())check(result.status==CaptureStatus::SourceUnavailable&&!result.ok(),"unknown display identity refused");
     else check(!result.ok(),"no-display session cannot capture");

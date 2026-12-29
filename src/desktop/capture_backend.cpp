@@ -9,6 +9,9 @@
 #include <utility>
 
 namespace capsnag {
+#ifdef Q_OS_MACOS
+std::unique_ptr<CaptureBackend> createMacCaptureBackend();
+#endif
 namespace {
 bool waylandSession() {
     const auto platform=QGuiApplication::platformName().toLower();
@@ -118,6 +121,10 @@ public:
 };
 }
 std::unique_ptr<CaptureBackend> createCaptureBackend() {
+#ifdef Q_OS_MACOS
+    return createMacCaptureBackend();
+#else
     return std::make_unique<QtScreenCaptureBackend>();
+#endif
 }
 }

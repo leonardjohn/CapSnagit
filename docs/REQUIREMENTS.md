@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.28.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.29.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; public source repository (owner changed visibility on 2026-12-27 for standard CI); local-only processing and private application data.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -82,6 +82,7 @@ Deliver a source-ready repository, requirements, capability matrix, architecture
 **Phase 0 acceptance:** no secrets or captures in the repository; core has boundary/state tests; image codec and GUI smoke scenarios implemented for a Qt-equipped environment; actual available tests recorded; checksum and source archive verified; documentation and matrix internally consistent.
 
 ## 6. Release milestones
+**Current implementation update (v0.29.0-preview):** macOS still-display capture now uses a dedicated CoreGraphics adapter with stable display IDs, logical geometry/DPI validation, bounded pixel/raster allocation, permission recheck and typed failure results. This does not complete P1: ScreenCaptureKit streams/window selection, Wayland portal/PipeWire, Windows native capture and real-device acceptance remain open.
 - **P0 / v0.0.1** — foundation, narrow prototype and validation.
 - **P1 / v0.1.0** — OS permissions, native static capture, selection, multi-display, timers/presets and app lifecycle.
 - **P2 / v0.2.0** — editable document model, tools, effects, history, export engine.

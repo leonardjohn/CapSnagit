@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.28.0-preview — explicit local project preview
+## 0.29.0-preview — native macOS still-display capture
+
+- Add a dedicated Objective-C++ CoreGraphics backend for macOS display enumeration and still capture, using stable `CGDirectDisplayID` identities mapped to Qt logical geometry.
+- Revalidate display topology and scale before capture; enforce 16-display, 64 Mi-pixel and 256 MiB raster bounds; return typed permission, cancellation, topology and backend failures.
+- Keep initial Screen Recording permission request in the existing explicit capture coordinator; recheck permission immediately before reading pixels. No fallback to another display or capture API.
+- Add macOS factory-selection regression coverage and document remaining ScreenCaptureKit, Windows native capture, Wayland portal/PipeWire and real-device acceptance work.
+- Native compile/CTest must pass on macOS Intel and Apple Silicon CI before merge; physical permission, color/orientation and protected-content acceptance remains pending.
+
+## 0.29.0-preview — explicit local project preview
 
 - In the local library, explicitly preview an active saved editable project without opening/replacing the current workspace. The isolated renderer shows visible layers in a fresh in-memory thumbnail at most 240 × 160; hidden annotations and source metadata are not rendered into the preview.
 - Preview refuses wrong media type, trash, invalid or missing/linked IDs, malformed files and projects larger than 64 MiB encoded. Larger trusted projects can still be opened normally. No separate thumbnail, catalog mutation or source modification; ordinary visible output is not secure redaction.
