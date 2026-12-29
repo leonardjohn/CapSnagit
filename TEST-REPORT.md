@@ -232,6 +232,7 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 - Exact candidate four-platform CI is required before merge. Physical macOS permission, Retina orientation/color, protected-content and revocation acceptance remains NOT RUN and is reserved for final owner acceptance.
 
 
-### P1.1 first native CI correction
-- Run 52501763995 built the new macOS CoreGraphics adapter successfully on Apple Silicon, but `capture_backend_tests` failed because its unknown-source fixture used a malformed identifier. The backend correctly returned `InvalidRequest`, while the shared test expected `SourceUnavailable`.
-- Correct the macOS fixture to use a well-formed but impossible `cg-display:4294967295` identity so it exercises the intended stale/nonexistent-display branch. This is a test-fixture correction; rerun the complete matrix before merge.
+### P1.1 native CI corrections
+- The first Apple Silicon build compiled the CoreGraphics adapter; its capture test showed permission preflight ran before stale display-ID validation. Reordered validation so malformed/stale identities and topology changes return deterministic typed errors before checking Screen Recording permission; permission is still rechecked immediately before pixels are read.
+- The macOS stale-display fixture now uses a syntactically valid but impossible `cg-display:4294967295` identity.
+- The initial four-platform run also exposed that the custom exact-revision step tried to resolve the PR event SHA as a commit object, although `actions/checkout` had checked out the synthetic PR merge ref. The gate now verifies the merge commit's second parent against the fetched PR head; push/manual runs verify the fetched event branch.
