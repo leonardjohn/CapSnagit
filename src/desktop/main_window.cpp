@@ -65,6 +65,7 @@
 #include <QMessageBox>
 #include <QPointer>
 #include <QPixmap>
+#include <QDateTime>
 #include <vector>
 #include <QPushButton>
 #include <QScreen>
@@ -185,6 +186,7 @@ MainWindow::MainWindow() {
     media->addAction(tr("Local video editor…"),this,[this]{if(!document_.workspace().busy()&&!ocrBusy_)showMediaEditor(this);});
     auto* captureMenu=menuBar()->addMenu(tr("Capture"));
     displayAction_=captureMenu->addAction(tr("Selected display…"),this,&MainWindow::captureDisplay);
+    captureMenu->addAction(tr("Periodic / time-lapse capture…"),this,&MainWindow::capturePeriodic);
     regionAction_=captureMenu->addAction(tr("Region on selected display…"),this,[this]{captureScreen(CaptureMode::Region);});
     multiRegionAction_=captureMenu->addAction(tr("Multiple regions on selected display…"),this,[this]{captureScreen(CaptureMode::MultipleRegions);});
     menuCaptureAction_=captureMenu->addAction(tr("Capture transient menu (delayed display)…"),this,[this]{
@@ -453,6 +455,39 @@ void MainWindow::captureOutput(PresetOutput output){
     else if(output==PresetOutput::LibraryPrompt)saveToLibrary();
 }
 void MainWindow::captureDisplay(){captureScreen(CaptureMode::Display);}
+void MainWindow::capturePeriodic(){
+    if(document_.workspace().busy()||ocrBusy_||availability_!=CaptureAvailability::Experimental)return;
+    if(!approveReplaceDocument())return;
+    auto backend=createCaptureBackend();
+    const auto capabilities=backend->capabilities();
+    if(!capabilities.displayStill){error(capabilities.unavailableReason.isEmpty()?tr("Display capture is unavailable on this session."):capabilities.unavailableReason);return;}
+    QString reason;
+    if(!screenPermission(reason)){error(reason);return;}
+    const auto displays=backend->enumerateDisplays();
+    if(displays.empty()){error(tr("No display is currently available."));return;}
+    QStringList options;
+    for(std::size_t i=0;i<displays.size();++i)options<<tr("%1 — %2 (%3 × %4 logical)").arg(i+1).arg(displays[i].name).arg(displays[i].logicalGeometry.width()).arg(displays[i].logicalGeometry.height());
+    bool ok=false;
+    const auto chosen=QInputDialog::getItem(this,tr("Periodic capture source"),tr("Choose one fixed display for this session"),options,0,false,&ok);
+    if(!ok)return;
+    const int index=options.indexOf(chosen);
+    if(index<0||std::size_t(index)>=displays.size())return;
+    const int interval=QInputDialog::getInt(this,tr("Periodic capture interval"),tr("Seconds between captures (2–60)"),5,2,60,1,&ok);
+    if(!ok)return;
+    if(!document_.workspace().beginCapture())return;
+    updateWorkspace(tr("Periodic capture session ready"));
+    const auto image=periodicCapture(this,this,*backend,displays[std::size_t(index)],interval,reason);
+    document_.workspace().endCapture();
+    if(image.isNull()){
+        updateWorkspace(tr("Periodic capture canceled or stopped"));
+        if(!reason.isEmpty())error(reason);
+        return;
+    }
+    if(!document_.setImage(image,reason)){updateWorkspace(tr("Periodic capture failed"));error(reason);return;}
+    scrollAnchorValid_=false;unsaved_=true;projectWorkspace_=false;
+    updateWorkspace(tr("Periodic capture frame selected — review before sharing"));
+}
+
 void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,PresetOutput output) {
     if(document_.workspace().busy()||availability_!=CaptureAvailability::Experimental)return;
     const bool append=mode==CaptureMode::AppendDown||mode==CaptureMode::AppendRight;
