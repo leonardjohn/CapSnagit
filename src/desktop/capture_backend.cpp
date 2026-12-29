@@ -2,6 +2,7 @@
 #include "desktop/image_storage.hpp"
 #include <QGuiApplication>
 #include <QScreen>
+#include <QPixmap>
 #include <QThread>
 #include <algorithm>
 #include <cmath>
