@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.30.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.31.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -200,3 +200,10 @@ Project previews (v0.28): require an explicit active-project choice, verify type
 
 ### Periodic capture session (P1.2)
 The desktop capture coordinator can run an explicit timed still-capture session against one selected display. The first frame is taken on Start; subsequent frames use a user-selected 2–60 second interval. Start/Stop and per-frame review are visible, the app is hidden during each backend read, and no output file is created until the user accepts a frame and explicitly exports or saves it. The session is bounded to 60 frames, 64 Mi-pixels and 256 MiB retained raster data. This does not provide unattended background capture or an automatic video/time-lapse encoder.
+
+
+## Native still-capture providers (P1.3)
+
+The shared capture contract dispatches to platform-specific still providers. macOS uses the CoreGraphics adapter with stable display IDs and pre-read topology/permission validation. Windows uses Qt Multimedia's FFmpeg screen-capture backend, which selects its DXGI screen provider; the app validates the selected Qt screen identity, geometry and scale before requesting a frame. This is DXGI Desktop Duplication through Qt, not a claim that CapSnagit has implemented the separate Windows.Graphics.Capture (WGC) API.
+
+Linux X11 retains the Qt screen-grab path. A Wayland session is never treated as X11/XWayland: when the Qt Multimedia FFmpeg PipeWire screen-capture backend is available, capture invokes the system XDG Desktop Portal ScreenCast selection flow. The portal is authoritative for the selected monitor/window; the app uses an ephemeral source token rather than pretending it can enumerate or pin a Wayland display. Therefore all-display composition, repeat-region identity and periodic fixed-display capture are disabled for portal-selected sources. Cancellation, denial, missing PipeWire/portal support and frame timeouts fail without changing the current document. Portal behavior, permissions, source geometry and color conversion require live compositor acceptance.

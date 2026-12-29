@@ -95,3 +95,10 @@ Local project preview (v0.28): small schema-4 private project with visible cover
 ### Periodic / time-lapse capture (P1.2)
 - Synthetic backend/UI regression: interval bounds (2–60 seconds), explicit Start, first frame, source identity passed unchanged, application hidden while the capture backend runs, frame review and explicit acceptance, restoration of the application window, invalid interval refusal, cancellation and no automatic output files.
 - Device acceptance: verify 2, 5, 30 and 60 second intervals under load; stop/restart; display disconnect and permission revocation; 60-frame and memory-budget stop; confirm no frame is written unless the user explicitly exports or saves the accepted image.
+
+
+### Windows DXGI and Wayland portal still capture (P1.3)
+- Windows automated: confirm the native capture build links Qt Multimedia; source enumeration is bounded; selected identity, logical geometry and scale are revalidated before the DXGI-backed frame request; invalid/oversized/canceled requests fail closed. CI compilation is not proof that a desktop frame can be captured.
+- Windows live: on Windows 11 x64, test each display, mixed-DPI and negative-origin layouts, HDR/SDR color, display hot-plug, protected content, capture of the app itself after hiding, timeout and preservation of the prior workspace. Verify the deployed Qt FFmpeg Multimedia plugin is present.
+- Wayland automated: test the portal source token is ephemeral, only one portal-selected source is accepted, all-display and periodic capabilities are false, invalid tokens refuse, and XWayland is never treated as X11. These tests do not emulate a compositor or PipeWire.
+- Wayland live: on GNOME and KDE sessions with XDG Desktop Portal and PipeWire, accept and cancel the system picker, choose a monitor and (where offered) a window, test permission denial/revocation, missing portal/PipeWire and frame timeout, verify no source identity is persisted, and confirm the current document remains unchanged on failure. Repeat on each supported distro/Qt package combination.

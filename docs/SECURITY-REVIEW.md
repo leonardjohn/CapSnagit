@@ -22,3 +22,8 @@ Run `python3 tests/test_secret_scan.py` for an isolated synthetic detection fixt
 A source-level search for Qt network/socket APIs and external URLs found only the Apple plist DTD declaration and explicit local-file viewer handoffs. This is a limited static check, not a runtime network or indirect dependency proof. Perform instrumented capture/edit/OCR/recording/export on real hardware with trusted tools and synthetic data before certifying NFR-01. The preview does not claim encryption at rest, secure erasure, signing/notarization, full dependency audit or production readiness.
 
 Native security fixture results are recorded only after CI completes; portable signature scanner tests are independent of the Qt suite.
+
+
+## Native screen-capture permission boundaries (P1.3)
+- Windows still capture delegates to Qt Multimedia's FFmpeg/DXGI screen provider. The app does not bypass the OS capture provider or claim the separate Windows.Graphics.Capture picker API. Validate the installed Qt FFmpeg plugin and protected-content behavior on Windows 11; CI compilation alone is insufficient.
+- Wayland still capture delegates source selection and authorization to XDG Desktop Portal ScreenCast and PipeWire through Qt Multimedia. The portal controls the source; the app does not persist a source identity or silently fall back to XWayland. It disables all-display and periodic fixed-source capture for portal-selected frames. Verify cancellation, denial, permission changes, missing portal/PipeWire and session cleanup on real compositors.

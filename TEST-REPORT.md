@@ -258,3 +258,10 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 
 ### P1.2 follow-up UI test selector correction
 - The QEventLoop correction passed the periodic test through two captures, Stop, explicit frame acceptance, interval lower/upper bounds and window restoration. The subsequent cancellation assertion revealed the test object name had been attached to the unrelated multiple-region dialog cancel button. Moved the stable test selector to the periodic dialog cancel control; no capture behavior was changed. Re-run exact commit CI before merge.
+
+
+## v0.31.0-preview P1.3 candidate — Windows DXGI and Wayland ScreenCast portal
+- Added Windows still-display capture through Qt Multimedia's FFmpeg/DXGI provider, with the existing source identity, geometry/scale validation and bounded image checks.
+- Added Wayland still capture through Qt Multimedia's XDG Desktop Portal ScreenCast/PipeWire integration. The portal chooses the source; the app uses an ephemeral token and explicitly disables all-display composition, repeat-region identity and periodic fixed-display sessions on this provider.
+- Added capability checks for periodic and all-display operations and regression assertions for portal token/capability boundaries.
+- Exact-commit Linux, Windows and macOS CI has not yet run for this P1.3 commit. Apple Silicon P1.2 hosted runner acquisition is separately pending. No native Windows frame, Wayland compositor, permission, protected-content or live device acceptance is claimed.
