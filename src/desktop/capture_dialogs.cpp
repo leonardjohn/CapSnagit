@@ -52,7 +52,7 @@ public:
         setCursor(Qt::CrossCursor);
         setAccessibleName(QObject::tr("Live screen region selector"));
     }
-    QRect globalSelection() const { return selection_.translated(geometry().topLeft()); }
+    QRect globalSelection() const { return selection_.translated(mapToGlobal(QPoint(0,0))); }
 protected:
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);

@@ -10,7 +10,7 @@ int main(){
     r=mapLogicalRegionToPixels(QRect(100,50,300,200),QRect(0,0,1280,800),QSize(1920,1200),error);
     check(r==QRect(150,75,450,300)&&error.isEmpty(),"mixed-DPI scale maps logical region to frame pixels");
     r=mapLogicalRegionToPixels(QRect(1,1,3,3),QRect(0,0,10,10),QSize(13,13),error);
-    check(r==QRect(1,1,4,4)&&error.isEmpty(),"fractional scale rounds outward to retain selected pixels");
+    check(r==QRect(1,1,5,5)&&error.isEmpty(),"fractional scale rounds outward to retain selected pixels");
     r=mapLogicalRegionToPixels(QRect(-10,0,20,20),QRect(0,0,100,100),QSize(200,200),error);
     check(r.isNull()&&!error.isEmpty(),"selection crossing display boundary is rejected");
     error.clear();r=mapLogicalRegionToPixels(QRect(0,0,1,20),QRect(0,0,100,100),QSize(200,200),error);

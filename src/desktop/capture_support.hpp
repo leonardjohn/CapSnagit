@@ -1,6 +1,7 @@
 #pragma once
 #include <QImage>
 #include <QRect>
+#include <QSize>
 #include <QString>
 #include <vector>
 namespace capsnag {
