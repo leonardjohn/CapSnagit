@@ -230,3 +230,8 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 - Rechecks Screen Recording permission immediately before reading pixels; first-time permission request remains in the explicit capture coordinator. Cancellation and typed failure states are preserved.
 - Local checks from the working source package: project/matrix validator PASS; synthetic secret-scan fixture PASS; macOS deployment helper tests 5/5 PASS. Qt SDK and Apple frameworks are unavailable in the Linux working container, so native compilation/CTest NOT RUN locally.
 - Exact candidate four-platform CI is required before merge. Physical macOS permission, Retina orientation/color, protected-content and revocation acceptance remains NOT RUN and is reserved for final owner acceptance.
+
+
+### P1.1 first native CI correction
+- Run 52501763995 built the new macOS CoreGraphics adapter successfully on Apple Silicon, but `capture_backend_tests` failed because its unknown-source fixture used a malformed identifier. The backend correctly returned `InvalidRequest`, while the shared test expected `SourceUnavailable`.
+- Correct the macOS fixture to use a well-formed but impossible `cg-display:4294967295` identity so it exercises the intended stale/nonexistent-display branch. This is a test-fixture correction; rerun the complete matrix before merge.

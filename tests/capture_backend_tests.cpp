@@ -47,7 +47,11 @@ int main(int argc,char** argv) {
     result=backend->captureDisplays(canceled,&cancelled);
     check(result.status==CaptureStatus::Cancelled&&!result.ok(),"pre-canceled request does not capture");
     CaptureRequest unknown;
+#ifdef Q_OS_MACOS
+    unknown.sources.push_back(CaptureSource{QStringLiteral("cg-display:4294967295"),QStringLiteral("fixture"),QRect(0,0,1,1),1.0,false});
+#else
     unknown.sources.push_back(CaptureSource{QStringLiteral("not-a-live-display"),QStringLiteral("fixture"),QRect(0,0,1,1),1.0,false});
+#endif
     result=backend->captureDisplays(unknown);
     if(!displays.empty())check(result.status==CaptureStatus::SourceUnavailable&&!result.ok(),"unknown display identity refused");
     else check(!result.ok(),"no-display session cannot capture");
