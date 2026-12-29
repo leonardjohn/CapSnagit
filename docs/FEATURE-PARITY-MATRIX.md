@@ -10,8 +10,8 @@ No capability is certified for production in this preview.
 | Status | Count | Meaning |
 |---|---:|---|
 | CORE_VERIFIED | 1 | Portable core checks passed; not full live acceptance. |
-| STARTER_UNVERIFIED | 3 | Starter implementation exists; full Qt/device verification pending. |
-| PREVIEW_PARTIAL | 84 | Partial implementation exists; feature acceptance and native verification pending. |
+| STARTER_UNVERIFIED | 2 | Starter implementation exists; full Qt/device verification pending. |
+| PREVIEW_PARTIAL | 85 | Partial implementation exists; feature acceptance and native verification pending. |
 | PLANNED | 0 | Target functionality, not implemented. |
 | LOCAL_SUBSTITUTE | 4 | Offline equivalent or standard-format adaptation, not literal proprietary/cloud parity. |
 | EXCLUDED | 3 | Intentionally excluded given local-only or independent-product scope. |
