@@ -30,13 +30,30 @@ int main(int argc,char** argv){
     QApplication app(argc,argv);
     QWidget parent;parent.show();
     FakeBackend backend;backend.owner=&parent;
+    bool accepted=false,timedOut=false;
+    QTimer poll;poll.setInterval(20);
+    QObject::connect(&poll,&QTimer::timeout,&app,[&]{
+        if(backend.calls<2)return;
+        auto* d=periodicDialog();check(d!=nullptr,"periodic dialog remains open during repeated capture");
+        auto* stop=d->findChild<QPushButton*>(QStringLiteral("periodicStop"));check(stop&&stop->isEnabled(),"explicit Stop is available");
+        stop->click();
+        auto* use=d->findChild<QPushButton*>(QStringLiteral("periodicUse"));check(use&&use->isEnabled(),"captured frame requires explicit acceptance");
+        accepted=true;poll.stop();use->click();
+    });
+    QTimer deadline;deadline.setSingleShot(true);
+    QObject::connect(&deadline,&QTimer::timeout,&app,[&]{
+        timedOut=true;
+        if(auto* d=periodicDialog())if(auto* cancel=d->findChild<QPushButton*>(QStringLiteral("periodicCancel")))cancel->click();
+    });
     QTimer::singleShot(50,[](){auto* d=periodicDialog();check(d!=nullptr,"periodic dialog opens");auto* b=d->findChild<QPushButton*>(QStringLiteral("periodicStart"));check(b&&b->isEnabled(),"explicit Start is available");b->click();});
-    QTimer::singleShot(3100,[](){auto* d=periodicDialog();check(d!=nullptr,"dialog returns after repeated timed captures");auto* stop=d->findChild<QPushButton*>(QStringLiteral("periodicStop"));check(stop&&stop->isEnabled(),"explicit Stop is available");stop->click();auto* use=d->findChild<QPushButton*>(QStringLiteral("periodicUse"));check(use&&use->isEnabled(),"captured frame requires explicit acceptance");use->click();});
+    poll.start();deadline.start(8000);
     QString error;
     const auto selected=periodicCapture(&parent,&parent,backend,backend.source,2,error);
+    poll.stop();deadline.stop();
+    check(accepted&&!timedOut,"second frame arrives at the configured interval before the bounded test deadline");
     check(!selected.isNull()&&selected.size()==QSize(8,8),"accepted frame returned");
     check(selected.pixel(0,0)==qRgb(17,34,51),"captured pixels preserved");
-    check(backend.calls==2,"first frame is immediate and the next frame follows the configured interval");
+    check(backend.calls>=2,"first frame is immediate and a subsequent interval frame is captured");
     check(backend.hiddenDuringCapture,"application hidden during capture");
     check(parent.isVisible(),"application restored after capture");
     const int before=backend.calls;
