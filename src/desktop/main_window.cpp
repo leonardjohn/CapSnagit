@@ -195,7 +195,7 @@ MainWindow::MainWindow() {
     });
     allAction_=captureMenu->addAction(tr("All displays (logical scale)"),this,[this]{captureScreen(CaptureMode::AllDisplays);});
     repeatAction_=captureMenu->addAction(tr("Repeat last region"),this,[this]{captureScreen(CaptureMode::RepeatRegion);});
-#ifdef CAPSNAGIT_RECORDING
+#ifdef CAPSNAGIT_QT_WINDOW_CAPTURE
     windowAction_=captureMenu->addAction(tr("Selected window…"),this,[this]{captureWindow();});
 #endif
     objectCapture_=captureMenu->addAction(tr("Visible object capture…"),this,&MainWindow::captureObject);
@@ -410,7 +410,7 @@ void MainWindow::rebuildPresetMenu(){
     for(const auto& p:presets_){
         auto name=p.name;name.replace(QStringLiteral("&"),QStringLiteral("&&"));
         auto* action=presetMenu_->addAction(name,this,[this,p]{runPreset(p,false);});
-#ifndef CAPSNAGIT_RECORDING
+#ifndef CAPSNAGIT_QT_WINDOW_CAPTURE
         if(p.kind==PresetKind::Window)action->setEnabled(false);
 #endif
     }
@@ -612,7 +612,7 @@ void MainWindow::captureObject(){
 #endif
 }
 void MainWindow::captureWindow(int presetDelay,PresetOutput output){
-#ifdef CAPSNAGIT_RECORDING
+#ifdef CAPSNAGIT_QT_WINDOW_CAPTURE
     if(document_.workspace().busy()||availability_!=CaptureAvailability::Experimental||!approveReplaceDocument())return;
     QString reason;if(!screenPermission(reason)){error(reason);return;}
     if(!document_.workspace().beginCapture())return;updateWorkspace(tr("Select a window…"));
@@ -622,7 +622,7 @@ void MainWindow::captureWindow(int presetDelay,PresetOutput output){
     if(success){scrollAnchorValid_=false;unsaved_=true;projectWorkspace_=false;updateWorkspace(pointerOverlay_->isChecked()?tr("Window snapshot — separate pointer marker unavailable for window capture; review native pixels"):tr("Window snapshot — review before sharing"));captureOutput(output);}
     else{updateWorkspace(reason.isEmpty()?tr("Window capture canceled"):tr("Window capture failed"));if(!reason.isEmpty())error(reason);}
 #else
-    Q_UNUSED(presetDelay);Q_UNUSED(output);error(tr("Window capture is not available in this build."));
+    Q_UNUSED(presetDelay);Q_UNUSED(output);error(tr("Selected-window capture requires Qt 6.6 or newer with Qt Multimedia window-capture support."));
 #endif
 }
 void MainWindow::applySelection(QPoint from,QPoint to) {

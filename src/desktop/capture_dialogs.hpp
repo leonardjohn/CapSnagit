@@ -13,7 +13,7 @@ bool waitCaptureDelay(QWidget* parent,int seconds);
 // Explicit local timed session; no automatic files. Returns only a user-approved frame.
 QImage periodicCapture(QWidget* parent,QWidget* hideDuringCapture,CaptureBackend& backend,
                        const CaptureSource& source,int intervalSeconds,QString& error);
-#ifdef CAPSNAGIT_RECORDING
+#ifdef CAPSNAGIT_QT_WINDOW_CAPTURE
 QImage chooseWindowSnapshot(QWidget* parent,int delay,QString& error);
 #endif
 }
