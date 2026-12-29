@@ -243,7 +243,7 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 
 
 ### Follow-up review correction
-- Review of the final PR diff found the Screen Recording preflight still occurred before stale source/topology validation. The backend now validates every requested CoreGraphics display identity and its current geometry/scale first, then checks permission immediately before reading pixels. This prevents a missing/stale display from being masked by a permission error. The exact four-platform run 52536819566 passed Linux x64, macOS Intel, macOS Apple Silicon and Windows x64 before this follow-up; the follow-up commit requires a fresh exact-commit CI run before acceptance.
+- Review of the final PR diff found the Screen Recording preflight still occurred before stale source/topology validation. The backend now validates every requested CoreGraphics display identity and its current geometry/scale first, then checks permission immediately before reading pixels. This prevents a missing/stale display from being masked by a permission error. The exact corrective commit `c62d4d279dc8b356dc02e2d7901019a1a431686ed8b35d634443e5e1f884dcc5` passed Build and Test on all four CI targets in run [52538455042](https://github.com/leonardjohn/CapSnagit/actions/runs/52538455042): Linux x64, Windows x64, macOS Intel and macOS Apple Silicon. Packaging/upload steps were skipped because this was a pull-request run. Physical macOS permission, Retina orientation/color, protected-content and revocation acceptance remains NOT RUN.
 
 
 ## v0.30.0-preview P1.2 candidate — periodic/time-lapse capture
