@@ -21,7 +21,7 @@ Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Indep
 
 ## Development prerequisites
 - C++17 compiler, CMake 3.21+, Python 3.9+ to validate the matrix.
-- Qt 6.8+ Core, Gui, Widgets, Sql (QSQLITE driver) and Multimedia development SDK; reference CI trial 6.8.3. Build with -DCAPSNAGIT_BUILD_RECORDING=OFF and Qt 6.5+ if testing only the image editor. Install compatible Qt using its official installer or your platform's supported package manager. Qt platform/version compatibility must be verified on your system.
+- Qt 6.5+ Core, Gui, Widgets, Sql (QSQLITE driver) and Multimedia development SDK are required for the desktop capture providers; reference CI trial is Qt 6.8.3. The optional recording studio requires Qt 6.8+; build with -DCAPSNAGIT_BUILD_RECORDING=OFF to omit recording while retaining still capture. Install compatible Qt using its official installer or your platform's supported package manager. Qt platform/version compatibility must be verified on your system. Wayland still capture additionally requires an XDG Desktop Portal ScreenCast service and PipeWire.
 - macOS: Xcode or Command Line Tools, compatible Intel or ARM Qt SDK and same architecture as compiler. To avoid slow Homebrew builds on Intel, try the official Qt SDK and CMake first.
 - Windows: Visual Studio 2022 with Desktop development with C++, compatible MSVC Qt kit, CMake and Developer PowerShell.
 - Linux: GNU C++/Clang, CMake, Qt 6 dev headers, GL/XCB libraries as needed. Install libxcb development headers and pkg-config for X11 global shortcuts; CI requires that backend. Ubuntu 24.04 is target Tier 1; X11 and Wayland are distinct test sessions.
