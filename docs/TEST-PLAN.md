@@ -116,3 +116,5 @@ Local project preview (v0.28): small schema-4 private project with visible cover
 - Automated mapping: negative display origins, 1x/1.5x/2x and anisotropic frame scale, fractional outward rounding, invalid/undersized/out-of-bounds selection and invalid frame size. All invalid mappings must refuse without modifying the workspace.
 - Native overlay: on macOS, Windows and Linux X11, verify the overlay covers only the selected display, remains above other windows, accepts drag and Escape, disappears before capture, and maps Retina/mixed-DPI/negative-origin selections to exact physical pixels. Unplug/change scale between selection and capture; the backend must fail closed.
 - Wayland: verify no global overlay is attempted; portal source selection remains authoritative and frozen-frame region selection is used after the first authorized frame.
+
+- Automated overlay UI: offscreen Qt test sends drag press/move/release events, verifies the returned global logical rectangle, rejects a one-pixel drag, and verifies Escape cancellation.

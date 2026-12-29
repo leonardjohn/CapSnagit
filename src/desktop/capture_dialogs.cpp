@@ -50,6 +50,7 @@ public:
         setFocusPolicy(Qt::StrongFocus);
         setCursor(Qt::CrossCursor);
         setAccessibleName(QObject::tr("Live screen region selector"));
+        setObjectName(QStringLiteral("liveRegionOverlay"));
     }
     QRect globalSelection() const { return selection_.translated(mapToGlobal(QPoint(0,0))); }
 protected:

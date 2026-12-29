@@ -277,3 +277,5 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 - Added a topmost translucent live-region overlay for stable-display sources and a bounded logical-to-physical mapping helper that accounts for negative origins and mixed/fractional DPI.
 - The overlay is dismissed before the screen read; Wayland portal-selected sources retain frozen-frame selection because the portal controls source selection and does not expose stable display identity.
 - Added synthetic mapping tests. Exact-commit CI, native overlay focus, physical pixel fidelity, permission changes and display-topology acceptance remain pending.
+
+- Added an offscreen Qt overlay interaction test for drag coordinates, undersized-selection rejection and Escape cancellation. It does not replace native focus/compositor/device acceptance.

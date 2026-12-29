@@ -24,7 +24,7 @@ FILES = [
     "src/desktop/image_document.cpp", "src/desktop/image_document.hpp",
     "src/desktop/main.cpp", "src/desktop/main_window.cpp", "src/desktop/main_window.hpp",
     "tests/canvas_keyboard_tests.cpp", "src/desktop/canvas.cpp", "src/desktop/canvas.hpp", "src/desktop/edit_operations.cpp", "src/desktop/edit_operations.hpp", "src/desktop/recording_dialog.cpp", "src/desktop/recording_dialog.hpp",
-    "src/desktop/capture_support.hpp", "src/desktop/capture_support.cpp", "src/desktop/capture_backend.hpp", "src/desktop/capture_backend.cpp", "src/desktop/capture_backend_mac.mm", "tests/capture_backend_tests.cpp", "tests/capture_support_tests.cpp", "tests/periodic_capture_tests.cpp", "src/desktop/cursor_overlay.hpp", "src/desktop/cursor_overlay.cpp", "tests/cursor_overlay_tests.cpp",
+    "src/desktop/capture_support.hpp", "src/desktop/capture_support.cpp", "src/desktop/capture_backend.hpp", "src/desktop/capture_backend.cpp", "src/desktop/capture_backend_mac.mm", "tests/capture_backend_tests.cpp", "tests/capture_support_tests.cpp", "tests/capture_overlay_tests.cpp", "tests/periodic_capture_tests.cpp", "src/desktop/cursor_overlay.hpp", "src/desktop/cursor_overlay.cpp", "tests/cursor_overlay_tests.cpp",
     "src/desktop/object_capture.hpp", "src/desktop/object_capture.cpp", "src/desktop/object_capture_win.cpp", "tests/object_capture_tests.cpp", "tests/object_child_test.cmake",
     "src/desktop/capture_dialogs.hpp", "src/desktop/capture_dialogs.cpp",
     "tests/library_storage_tests.cpp", "tests/library_backup_tests.cpp", "tests/library_preview_tests.cpp",
