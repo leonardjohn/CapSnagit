@@ -10,6 +10,7 @@
 | Presets and hotkey gating (automated) | P1 | Safe defaults, local JSON roundtrip, duplicate shortcut/name, invalid bounds and unsupported schema, offscreen registration refusal; native registration and triggering require hardware |
 | Capture geometry (automated) | P1 | Exact bounded crop; logical composition with negative origins, gaps, scale and overlap rejection |
 | Local catalog (automated) | P6 | QSQLITE persistence, image roundtrip, search, tags/favorite, reversible trash and invalid ID rejection |
+| Capture backend contract | P1 | Typed capability/source/request/result contract, empty/oversized requests, cancellation, offscreen/unsupported sessions, exact topology/scale validation and bounded batch pixels |
 | Live capture | P1 | Source selection, permission grant/deny/revoke, negative origins, mixed DPI, multi-monitor, hot-plug, protected content handling |
 | Editing | P2 | Layer creation, bounded pen paths, callouts/steps/filled shapes/spotlight/soft blur, exact cut-out/frame pixels, edit/translate, order, hide/delete, undo/redo, restore original and raster bake; live accessibility and direct manipulation remain pending |
 | Editable project | P2 | Schema 1 legacy and schema 2 advanced roundtrip, bounded paths, original/base pixels, layer order/visibility, text, no-overwrite, malformed framing/schema/tool, preserve workspace, derived image restore |

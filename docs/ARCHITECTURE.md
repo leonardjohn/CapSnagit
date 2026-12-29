@@ -58,7 +58,7 @@ There are no remote services within this architecture. OS clipboard/sync policie
 | Core (implemented shell) | State, dimensions, capability decisions, portable models | Standard C++ only |
 | Desktop UI (starter) | User commands, preview, status, file dialogs | Core, Qt Widgets |
 | Image document (preview) | Immutable original, derived bitmap, 100 ordered objects, bounded session history, local project I/O, PNG export | Core, Qt Gui |
-| Capture service | Requests, source discovery, permissions, session lifetime, named presets and opt-in native shortcut dispatch | Core, Qt, Win32/Carbon/XCB |
+| Capture service | Typed backend contract, source discovery, permission/capability result, bounded still-frame batches, session lifetime, named presets and opt-in native shortcut dispatch | Core, Qt; platform adapters behind the contract |
 | Editing engine (preview) | Ordered annotations, capped stroke paths, callouts/steps/effects, composite renderer, band cut and frame; view transform, approximate visible-layer selection, anchor movement/alignment, original and embedded custom stamps, local named brush styles; bounded local color-mask and approximate component simplification; full reversible geometry command graph planned | Core + Qt image/graphics |
 | Scroll/steps engine (preview) | Linear unique overlap matching, exact pixel comparison, guided region and file append down/right, explicit manual tile grid; explicit manual/timed guide steps; dynamic alignment and auto click trigger planned | Core + Qt Gui |
 | OCR/intelligence (preview) | Bounded local TSV word boxes/confidence, text review, sensitive suggestions and text patches; segmentation/reconstruction planned | Trusted separately installed Tesseract; advanced engine evaluation |
@@ -72,15 +72,15 @@ Qt Multimedia is required by default for the experimental recording console. Tes
 ## 4. Capture backends
 | Platform | Native target | Preview behavior |
 |---|---|---|
-| macOS | ScreenCaptureKit: content picker/filter, display/window stream, screenshot where available; microphone/webcam AVFoundation. Respect Screen Recording, Accessibility and audio/video consent. | Experimental QScreen display/region/composite; CoreGraphics preflight/request, Qt window snapshot where supported. No dedicated ScreenCaptureKit adapter yet. |
+| macOS | ScreenCaptureKit: content picker/filter, display/window stream, screenshot where available; microphone/webcam AVFoundation. Respect Screen Recording, Accessibility and audio/video consent. | Experimental QScreen display/region/composite; CoreGraphics preflight/request, Qt window snapshot where supported. No dedicated ScreenCaptureKit adapter yet; the Qt still-frame adapter is now isolated behind the P1 backend contract. |
 | Windows | Windows.Graphics.Capture for monitor/window; system picker/indicator, optional Desktop Duplication fallback only where permitted. WASAPI loopback, Media Foundation/Qt audio-video. | Experimental QScreen display/region/composite, Qt window snapshot where supported; real test pending. |
 | X11 | Xlib/XComposite/XRandR or equivalent, valid display server permission; PipeWire/PulseAudio as available. | Experimental Qt xcb display/region/composite, Qt window snapshot where supported. |
-| Wayland | XDG Desktop Portal Screenshot and ScreenCast, PipeWire streams. OS/compositor selects source, no arbitrary global coordinates or event capture. | Explicitly disabled, including XWayland session detection; portal integration P1. |
+| Wayland | XDG Desktop Portal Screenshot and ScreenCast, PipeWire streams. OS/compositor selects source, no arbitrary global coordinates or event capture. | Explicitly disabled, including XWayland session detection; XDG Desktop Portal / PipeWire still-capture and stream integration remains P1 work. |
 
 Capture restrictions implement capability results, not bypasses. Coordinate convention: display-space logical rectangles from OS; captured images use physical pixel size and explicit device scale; conversions occur in adapter and are unit-tested for negative origins and mixed scale. Compositor and permission differences are surfaced to the user. Dynamic display changes invalidate or renegotiate the source without silently switching to another. Protected content may appear black; do not circumvent restrictions.
 
 ## 5. Interface contracts (future)
-C++ contracts to formalize in P1:
+P1 C++ contracts (the still-display request/result boundary is now implemented; native permission and stream adapters remain incremental):
 - `CaptureBackend::probe() -> CapabilitySet`, with permission/availability/unsupported reasons.
 - `CaptureBackend::requestImage(CaptureRequest, CancellationToken) -> Result<CapturedFrame>`.
 - `CaptureBackend::startStream(StreamRequest) -> CaptureSession`; typed status events and frame timestamps.
