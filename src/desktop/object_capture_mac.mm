@@ -69,7 +69,7 @@ QRect logicalBounds(const CGRect& bounds,QString& error){
     if(!std::isfinite(left)||!std::isfinite(top)||!std::isfinite(right)||!std::isfinite(bottom)||
        left<std::numeric_limits<int>::min()||top<std::numeric_limits<int>::min()||
        right>std::numeric_limits<int>::max()||bottom>std::numeric_limits<int>::max()||
-       right<=left||bottom<=top){
+       right<=left||bottom<=top||right-left>std::numeric_limits<int>::max()||bottom-top>std::numeric_limits<int>::max()){
         error=QStringLiteral("Accessibility object geometry exceeds supported coordinates.");return {};
     }
     return QRect(int(left),int(top),int(right-left),int(bottom-top));
@@ -139,7 +139,7 @@ QImage captureAccessibleObject(QString& error){
     if(!validateObjectBounds(elementBox,monitorBox,QPoint(int(px),int(py)),false,password,validated,error))return {};
     if(QCursor::pos()!=pointer){error=QStringLiteral("Pointer moved during object capture; hold still and retry.");return {};}
     CFRef<AXUIElementRef> current;
-    if(AXUIElementCopyElementAtPosition(system.get(),Float(pointer.x()),Float(pointer.y()),current.out())!=kAXErrorSuccess||
+    if(AXUIElementCopyElementAtPosition(system.get(),float(pointer.x()),float(pointer.y()),current.out())!=kAXErrorSuccess||
        !current.get()||!CFEqual(element.get(),current.get())){
         error=QStringLiteral("Accessible object changed during capture; hold still and retry.");return {};
     }
