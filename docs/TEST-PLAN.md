@@ -90,3 +90,8 @@ Local project preview (v0.28): small schema-4 private project with visible cover
 ### Native macOS CoreGraphics still-display backend (v0.29)
 - Automated native CI: verify the factory selects `cg-display:` identities, bounded active-display enumeration, valid logical geometry/DPI, cancellation and existing invalid-request limits.
 - Native acceptance still required: grant Screen Recording on a clean macOS 13+ Intel and Apple Silicon host; verify the permission prompt/relaunch path, capture each display and all displays, compare Retina physical pixels against logical geometry, revoke permission while the app is open, disconnect/reconnect a display, inspect orientation/color and protected-content behavior, and confirm the previous workspace survives every refusal. CoreGraphics still capture does not implement ScreenCaptureKit window/content picker or streaming.
+
+
+### Periodic / time-lapse capture (P1.2)
+- Synthetic backend/UI regression: interval bounds (2–60 seconds), explicit Start, first frame, source identity passed unchanged, application hidden while the capture backend runs, frame review and explicit acceptance, restoration of the application window, invalid interval refusal, cancellation and no automatic output files.
+- Device acceptance: verify 2, 5, 30 and 60 second intervals under load; stop/restart; display disconnect and permission revocation; 60-frame and memory-budget stop; confirm no frame is written unless the user explicitly exports or saves the accepted image.

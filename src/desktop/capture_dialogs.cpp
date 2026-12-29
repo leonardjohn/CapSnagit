@@ -86,7 +86,7 @@ QImage chooseMultipleRegions(QWidget* parent,const QImage& source,QString& error
     auto* list=new QListWidget;list->setAccessibleName(QObject::tr("Selected physical pixel regions"));layout->addWidget(list,1);
     auto* buttons=new QHBoxLayout;layout->addLayout(buttons);
     auto* add=new QPushButton(QObject::tr("Add region…"));auto* remove=new QPushButton(QObject::tr("Remove selected"));
-    auto* view=new QPushButton(QObject::tr("Preview composition"));auto* accept=new QPushButton(QObject::tr("Use composition"));auto* cancel=new QPushButton(QObject::tr("Cancel"));
+    auto* view=new QPushButton(QObject::tr("Preview composition"));auto* accept=new QPushButton(QObject::tr("Use composition"));auto* cancel=new QPushButton(QObject::tr("Cancel"));cancel->setObjectName(QStringLiteral("periodicCancel"));
     for(auto* b:{add,remove,view,accept,cancel})buttons->addWidget(b);
     std::vector<QRect> regions;QImage result;bool viewing=false;
     auto refresh=[&]{
@@ -130,7 +130,7 @@ QImage periodicCapture(QWidget* parent,QWidget* hideDuringCapture,CaptureBackend
     constexpr std::size_t maxFrames=60;
     constexpr quint64 maxSessionPixels=64ULL*1024ULL*1024ULL;
     constexpr quint64 maxSessionBytes=256ULL*1024ULL*1024ULL;
-    QDialog dialog(parent);dialog.setWindowTitle(QObject::tr("Periodic / time-lapse capture"));dialog.resize(760,560);
+    QDialog dialog(parent);dialog.setObjectName(QStringLiteral("periodicCaptureDialog"));dialog.setWindowTitle(QObject::tr("Periodic / time-lapse capture"));dialog.resize(760,560);
     auto* layout=new QVBoxLayout(&dialog);
     auto* notice=new QLabel(QObject::tr("Captures one fixed display every %1 seconds. Start and Stop are explicit. Captured frames remain in memory for review only; nothing is saved automatically.").arg(intervalSeconds));
     notice->setWordWrap(true);layout->addWidget(notice);
@@ -149,8 +149,8 @@ QImage periodicCapture(QWidget* parent,QWidget* hideDuringCapture,CaptureBackend
     QImage selected;
     QObject::connect(list,&QListWidget::currentRowChanged,&dialog,[&](int index){
         if(index<0||std::size_t(index)>=frames.size()){preview->setText(QObject::tr("Select a captured frame."));preview->setPixmap(QPixmap());use->setEnabled(false);return;}
-        preview->setPixmap(QPixmap::fromImage(frames[std::size_t(index)]).scaled(preview->size(),Qt::KeepAspectRatio,Qt::SmoothTransformation));
-        preview->setText(QString());use->setEnabled(true);
+        preview->setText(QString());
+        preview->setPixmap(QPixmap::fromImage(frames[std::size_t(index)]).scaled(preview->size(),Qt::KeepAspectRatio,Qt::SmoothTransformation));use->setEnabled(true);
     });
     std::function<void()> captureNext;
     captureNext=[&]{
