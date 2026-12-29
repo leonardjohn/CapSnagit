@@ -254,3 +254,7 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 
 ### P1.2 test-driven lifecycle correction
 - The first Linux run of P1.2 commit 64efbdc compiled successfully but the new periodic UI test failed immediately: hiding a modal dialog from QDialog::exec() ends that nested dialog loop. Replaced the blocking dialog execution with non-blocking open() plus a dedicated QEventLoop, allowing the dialog and parent application to be hidden during capture without ending the session. A fresh exact-commit run must pass before merge.
+
+
+### P1.2 follow-up UI test selector correction
+- The QEventLoop correction passed the periodic test through two captures, Stop, explicit frame acceptance, interval lower/upper bounds and window restoration. The subsequent cancellation assertion revealed the test object name had been attached to the unrelated multiple-region dialog cancel button. Moved the stable test selector to the periodic dialog cancel control; no capture behavior was changed. Re-run exact commit CI before merge.

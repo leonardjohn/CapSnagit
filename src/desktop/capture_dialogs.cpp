@@ -87,7 +87,7 @@ QImage chooseMultipleRegions(QWidget* parent,const QImage& source,QString& error
     auto* list=new QListWidget;list->setAccessibleName(QObject::tr("Selected physical pixel regions"));layout->addWidget(list,1);
     auto* buttons=new QHBoxLayout;layout->addLayout(buttons);
     auto* add=new QPushButton(QObject::tr("Add region…"));auto* remove=new QPushButton(QObject::tr("Remove selected"));
-    auto* view=new QPushButton(QObject::tr("Preview composition"));auto* accept=new QPushButton(QObject::tr("Use composition"));auto* cancel=new QPushButton(QObject::tr("Cancel"));cancel->setObjectName(QStringLiteral("periodicCancel"));cancel->setObjectName(QStringLiteral("periodicCancel"));
+    auto* view=new QPushButton(QObject::tr("Preview composition"));auto* accept=new QPushButton(QObject::tr("Use composition"));auto* cancel=new QPushButton(QObject::tr("Cancel"));
     for(auto* b:{add,remove,view,accept,cancel})buttons->addWidget(b);
     std::vector<QRect> regions;QImage result;bool viewing=false;
     auto refresh=[&]{
@@ -142,7 +142,7 @@ QImage periodicCapture(QWidget* parent,QWidget* hideDuringCapture,CaptureBackend
     auto* start=new QPushButton(QObject::tr("Start"));start->setObjectName(QStringLiteral("periodicStart"));
     auto* stop=new QPushButton(QObject::tr("Stop"));stop->setObjectName(QStringLiteral("periodicStop"));
     auto* use=new QPushButton(QObject::tr("Use selected frame"));use->setObjectName(QStringLiteral("periodicUse"));
-    auto* cancel=new QPushButton(QObject::tr("Cancel"));
+    auto* cancel=new QPushButton(QObject::tr("Cancel"));cancel->setObjectName(QStringLiteral("periodicCancel"));
     row->addWidget(start);row->addWidget(stop);row->addStretch();row->addWidget(use);row->addWidget(cancel);
     stop->setEnabled(false);use->setEnabled(false);
     QTimer timer(&dialog);
