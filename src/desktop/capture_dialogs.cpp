@@ -86,7 +86,7 @@ QImage chooseMultipleRegions(QWidget* parent,const QImage& source,QString& error
     auto* list=new QListWidget;list->setAccessibleName(QObject::tr("Selected physical pixel regions"));layout->addWidget(list,1);
     auto* buttons=new QHBoxLayout;layout->addLayout(buttons);
     auto* add=new QPushButton(QObject::tr("Add region…"));auto* remove=new QPushButton(QObject::tr("Remove selected"));
-    auto* view=new QPushButton(QObject::tr("Preview composition"));auto* accept=new QPushButton(QObject::tr("Use composition"));auto* cancel=new QPushButton(QObject::tr("Cancel"));cancel->setObjectName(QStringLiteral("periodicCancel"));
+    auto* view=new QPushButton(QObject::tr("Preview composition"));auto* accept=new QPushButton(QObject::tr("Use composition"));auto* cancel=new QPushButton(QObject::tr("Cancel"));cancel->setObjectName(QStringLiteral("periodicCancel"));cancel->setObjectName(QStringLiteral("periodicCancel"));
     for(auto* b:{add,remove,view,accept,cancel})buttons->addWidget(b);
     std::vector<QRect> regions;QImage result;bool viewing=false;
     auto refresh=[&]{

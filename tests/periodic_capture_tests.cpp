@@ -43,6 +43,9 @@ int main(int argc,char** argv){
     const auto invalid=periodicCapture(&parent,&parent,backend,backend.source,1,error);
     check(invalid.isNull()&&!error.isEmpty(),"interval below two seconds refused");
     check(backend.calls==before,"invalid interval never calls backend");
+    const auto tooLong=periodicCapture(&parent,&parent,backend,backend.source,61,error);
+    check(tooLong.isNull()&&!error.isEmpty(),"interval above sixty seconds refused");
+    check(backend.calls==before,"out-of-range interval never calls backend");
     QTimer::singleShot(50,[](){auto* d=periodicDialog();check(d!=nullptr,"cancel dialog opens");auto* b=d->findChild<QPushButton*>(QStringLiteral("periodicCancel"));check(b!=nullptr,"cancel control exists");b->click();});
     error.clear();
     const auto canceled=periodicCapture(&parent,&parent,backend,backend.source,2,error);
