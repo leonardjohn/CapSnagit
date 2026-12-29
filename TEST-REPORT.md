@@ -240,3 +240,7 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 ### P1.1 CI repository-format correction
 - Run 52536591443 confirmed Linux completed successfully, while Windows checkout failed before build with `fatal: mismatched algorithms: client sha1; server sha256`. The CapSnagit Git repository uses SHA-256 object IDs; the custom `GIT_DEFAULT_HASH=sha256` initialization must therefore remain in place on every runner. The earlier fix removes only the incorrect comparison to the synthetic PR event SHA, not the SHA-256 repository initialization.
 - Restore the explicit SHA-256 object-format setup before `actions/checkout`; the exact-revision gate then compares the PR merge commit's second parent with the fetched PR head. Re-run all four platforms on the corrected commit.
+
+
+### Follow-up review correction
+- Review of the final PR diff found the Screen Recording preflight still occurred before stale source/topology validation. The backend now validates every requested CoreGraphics display identity and its current geometry/scale first, then checks permission immediately before reading pixels. This prevents a missing/stale display from being masked by a permission error. The exact four-platform run 52536819566 passed Linux x64, macOS Intel, macOS Apple Silicon and Windows x64 before this follow-up; the follow-up commit requires a fresh exact-commit CI run before acceptance.

@@ -63,8 +63,7 @@ public:
   if(cancel&&cancel->load(std::memory_order_relaxed))return fail(CaptureStatus::Cancelled,QStringLiteral("Capture canceled."));
   if(!QGuiApplication::instance()||QThread::currentThread()!=QGuiApplication::instance()->thread())return fail(CaptureStatus::BackendFailure,QStringLiteral("macOS capture must run on the GUI thread."));
   if(req.sources.empty()||req.sources.size()>kMaxDisplays||!req.maxPixels||req.maxPixels>kMaxPixels)return fail(CaptureStatus::InvalidRequest,QStringLiteral("Invalid source count or pixel budget."));
-  if(!CGPreflightScreenCaptureAccess())return fail(CaptureStatus::PermissionDenied,QStringLiteral("Screen Recording permission is no longer granted. Enable CapSnagit in System Settings > Privacy & Security > Screen Recording."));
-  const auto current=activeDisplays();std::vector<DisplayFrame> frames;frames.reserve(req.sources.size());quint64 pixels=0,bytes=0;
+  const auto current=activeDisplays();std::vector<NativeDisplay> selected;selected.reserve(req.sources.size());
   for(const auto& expected:req.sources){
    if(cancel&&cancel->load(std::memory_order_relaxed))return fail(CaptureStatus::Cancelled,QStringLiteral("Capture canceled."));
    if(!expected.id.startsWith(QStringLiteral("cg-display:")))return fail(CaptureStatus::InvalidRequest,QStringLiteral("Source does not belong to the macOS backend."));
@@ -72,10 +71,16 @@ public:
    auto it=std::find_if(current.begin(),current.end(),[id](const NativeDisplay& d){return d.id==id;});
    if(it==current.end()||!it->screen)return fail(CaptureStatus::SourceUnavailable,QStringLiteral("Selected display is no longer available."));
    if(it->screen->geometry()!=expected.logicalGeometry||!qFuzzyCompare(it->screen->devicePixelRatio(),expected.devicePixelRatio))return fail(CaptureStatus::TopologyChanged,QStringLiteral("Display geometry or scale changed. Select it again."));
-   QString error;QImage image=grab(id,error);if(image.isNull())return fail(CaptureStatus::BackendFailure,error);
+   selected.push_back(*it);
+  }
+  if(!CGPreflightScreenCaptureAccess())return fail(CaptureStatus::PermissionDenied,QStringLiteral("Screen Recording permission is no longer granted. Enable CapSnagit in System Settings > Privacy & Security > Screen Recording."));
+  std::vector<DisplayFrame> frames;frames.reserve(req.sources.size());quint64 pixels=0,bytes=0;
+  for(std::size_t i=0;i<req.sources.size();++i){
+   if(cancel&&cancel->load(std::memory_order_relaxed))return fail(CaptureStatus::Cancelled,QStringLiteral("Capture canceled."));
+   QString error;QImage image=grab(selected[i].id,error);if(image.isNull())return fail(CaptureStatus::BackendFailure,error);
    quint64 n=quint64(image.width())*quint64(image.height()),b=quint64(image.sizeInBytes());
    if(n>req.maxPixels-pixels||b>maxRasterBytes-bytes)return fail(CaptureStatus::ResourceLimit,QStringLiteral("Combined displays exceed the pixel or raster-storage budget."));
-   pixels+=n;bytes+=b;frames.push_back({expected.logicalGeometry,std::move(image)});
+   pixels+=n;bytes+=b;frames.push_back({req.sources[i].logicalGeometry,std::move(image)});
   }
   if(cancel&&cancel->load(std::memory_order_relaxed))return fail(CaptureStatus::Cancelled,QStringLiteral("Capture canceled."));
   CaptureBatch result;result.status=CaptureStatus::Success;result.frames=std::move(frames);return result;
