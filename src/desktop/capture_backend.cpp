@@ -55,7 +55,7 @@ QImage captureWithQtMultimedia(QScreen* screen,QString& error) {
             error=QStringLiteral("Native screen capture did not provide a valid bounded image frame.");
             finished=true;loop.quit();return;
         }
-        result=image.convertToFormat(QImage::Format_ARGB32);
+        result=std::move(image);
         result.setDevicePixelRatio(1.0);
         finished=true;loop.quit();
     });

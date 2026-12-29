@@ -63,7 +63,10 @@ int main(int argc,char** argv) {
     unknown.sources.push_back(CaptureSource{QStringLiteral("not-a-live-display"),QStringLiteral("fixture"),QRect(0,0,1,1),1.0,false});
 #endif
     result=backend->captureDisplays(unknown);
-    if(!displays.empty())check(result.status==CaptureStatus::SourceUnavailable&&!result.ok(),"unknown display identity refused");
+    const bool isWayland=QGuiApplication::platformName().toLower().contains("wayland")||
+        qEnvironmentVariable("XDG_SESSION_TYPE").toLower()=="wayland";
+    if(isWayland)check(result.status==CaptureStatus::InvalidRequest&&!result.ok(),"untrusted Wayland portal identity refused");
+    else if(!displays.empty())check(result.status==CaptureStatus::SourceUnavailable&&!result.ok(),"unknown display identity refused");
     else check(!result.ok(),"no-display session cannot capture");
     return 0;
 }
