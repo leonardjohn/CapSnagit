@@ -26,6 +26,7 @@ private:
     T value_=nullptr;
 };
 bool copyBounds(AXUIElementRef element,CGRect& bounds,QString& error){
+    AXUIElementSetMessagingTimeout(element,2.0f);
     CFRef<CFTypeRef> position,size;
     if(AXUIElementCopyAttributeValue(element,kAXPositionAttribute,position.out())!=kAXErrorSuccess||
        AXUIElementCopyAttributeValue(element,kAXSizeAttribute,size.out())!=kAXErrorSuccess||
@@ -45,6 +46,7 @@ bool copyBounds(AXUIElementRef element,CGRect& bounds,QString& error){
     return true;
 }
 bool isSecureElement(AXUIElementRef element,bool& secure,QString& error){
+    AXUIElementSetMessagingTimeout(element,2.0f);
     secure=false;
     CFRef<CFTypeRef> roleValue,subroleValue;
     if(AXUIElementCopyAttributeValue(element,kAXRoleAttribute,roleValue.out())!=kAXErrorSuccess||!roleValue.get()||
