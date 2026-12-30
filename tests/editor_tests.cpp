@@ -47,6 +47,15 @@ int main(int argc,char** argv){
     check(stamp.textKeys().isEmpty(),"stamp strips metadata");
     check(!validStamp("custom",QByteArray("invalid"))&&!validStamp("unknown",{})&&!validStamp("check",bytes),"invalid stamps rejected");
     QImage base(100,100,QImage::Format_ARGB32);base.fill(Qt::white);
+    ImageDocument lineDoc;check(lineDoc.setImage(base,error),"line document image");
+    Annotation line{EditTool::ArrowDouble,{10,20},{80,60},QColor("#123456"),5,{},true};
+    check(lineDoc.addAnnotation(line,error),"editable double-ended arrow added");
+    auto movedLine=line;movedLine.from={14,25};
+    check(lineDoc.updateAnnotation(0,movedLine,error)&&lineDoc.annotations()[0].from==QPoint(14,25)&&lineDoc.annotations()[0].to==QPoint(80,60),"endpoint update changes only the selected anchor");
+    check(lineDoc.undo()&&lineDoc.annotations()[0].from==QPoint(10,20)&&lineDoc.redo()&&lineDoc.annotations()[0].from==QPoint(14,25),"endpoint update is one undoable and redoable edit");
+    const auto lineProject=dir.filePath("line-endpoints.capsnap");
+    check(lineDoc.saveProject(lineProject,false,error),"endpoint project saved");
+    ImageDocument lineReopened;check(lineReopened.openProject(lineProject,error)&&lineReopened.annotations().size()==1&&lineReopened.annotations()[0].tool==EditTool::ArrowDouble&&lineReopened.annotations()[0].from==QPoint(14,25)&&lineReopened.annotations()[0].to==QPoint(80,60)&&lineReopened.annotations()[0].color==QColor("#123456")&&lineReopened.annotations()[0].thickness==5,"endpoint geometry and arrow style survive project roundtrip");
     ImageDocument doc;check(doc.setImage(base,error),"document image");
     Annotation custom{EditTool::Stamp,{2,2},{97,97},Qt::red,4,"custom",true,{},bytes};
     check(doc.addAnnotation(custom,error)&&doc.image().pixelColor(50,50)==QColor("#258c80")&&doc.image().pixelColor(2,2)==QColor(Qt::white),"custom stamp rendering");
