@@ -36,7 +36,7 @@ void Canvas::appendStrokePoint(QPoint point){
     if(strokePoints_.empty()||strokePoints_.back()!=p)strokePoints_.push_back(p);
 }
 void Canvas::setSelectionRectangle(const QRect& region){selection_=region;update();}
-void Canvas::setEndpointHandles(bool active,QPoint from,QPoint to){endpointHandles_=active;endpointFrom_=from;endpointTo_=to;endpointCurrent_={};update();}
+void Canvas::setEndpointHandles(bool active,QPoint from,QPoint to){endpointHandles_=active;endpointFrom_=from;endpointTo_=to;endpointCurrent_={};updateKeyboardDescription();update();}
 void Canvas::updateMinimum(){
     auto minimum=QSize(220,180);
     if(zoomPercent_&& !image_.isNull()){
