@@ -39,6 +39,7 @@ int main(int argc,char** argv){
     const auto leftCalloutImage=renderAnnotations(calloutBase,{leftCallout},error);
     const auto rightCalloutImage=renderAnnotations(calloutBase,{rightCallout},error);
     check(!leftCalloutImage.isNull()&&!rightCalloutImage.isNull()&&leftCalloutImage!=rightCalloutImage,"callout alignment changes rendered text placement");
+    check(hitAnnotation({leftCallout},QSize(100,100),{90,30})==0,"expanded aligned callout text box remains selectable");
     Annotation stroke{EditTool::Pen,{10,10},{20,20},Qt::red,4,{},true,{{10,10},{30,5},{20,20}}};
     check(translateAnnotation(stroke,QSize(100,100),{100,-100},0,error),"bounded move");
     check(stroke.points[1]==QPoint(99,0)&&stroke.from==QPoint(79,5)&&stroke.to==QPoint(89,15),"all stroke points translated equally");
