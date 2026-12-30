@@ -64,7 +64,7 @@ bool decodeLayer(const QJsonValue& v,QSize canvas,int schema,Annotation& out,QSt
     auto o=v.toObject();int x1=0,y1=0,x2=0,y2=0,w=0;
     static const QRegularExpression colorSyntax(QStringLiteral("^#[0-9a-fA-F]{8}$"));
     const auto text=o.value(QStringLiteral("text")),color=o.value(QStringLiteral("color")),visible=o.value(QStringLiteral("visible"));
-    if(o.size()!=(schema==1?9:schema==2?10:schema>=6?14:schema==5?12:11)||!o.value(QStringLiteral("tool")).isString()||
+    if(o.size()!=(schema==1?9:schema==2?10:schema>=7?16:schema==6?14:schema==5?12:11)||!o.value(QStringLiteral("tool")).isString()||
        !parseAnnotationName(o.value(QStringLiteral("tool")).toString(),out.tool)||
        (schema==1&&!usesLegacyAnnotationSchema(out.tool))||
        (schema<3&&out.tool==EditTool::Stamp)||
@@ -98,6 +98,11 @@ bool decodeLayer(const QJsonValue& v,QSize canvas,int schema,Annotation& out,QSt
         if(!family.isString()||family.toString().size()>128||!intField(o,QStringLiteral("fontWeight"),-1,1,weight)){error=QStringLiteral("Invalid project font metadata.");return false;}
         out.fontFamily=family.toString();out.fontWeight=weight;
     }
+    if(schema>=7){
+        const auto italic=o.value(QStringLiteral("fontItalic")),underline=o.value(QStringLiteral("fontUnderline"));
+        if(!italic.isBool()||!underline.isBool()){error=QStringLiteral("Invalid project font style metadata.");return false;}
+        out.fontItalic=italic.toBool();out.fontUnderline=underline.toBool();
+    }
     if(schema>=3){
         const auto value=o.value(QStringLiteral("stampPng"));
         if(!value.isString()||value.toString().size()>((maxStampPngBytes+2)/3)*4){
@@ -118,6 +123,7 @@ QJsonObject encodeLayer(const Annotation& a,int schema){
     if(schema>=3)object.insert(QStringLiteral("stampPng"),QString::fromLatin1(a.asset.toBase64()));
     if(schema>=5)object.insert(QStringLiteral("textAlignment"),a.textAlignment);
     if(schema>=6){object.insert(QStringLiteral("fontFamily"),a.fontFamily);object.insert(QStringLiteral("fontWeight"),a.fontWeight);}
+    if(schema>=7){object.insert(QStringLiteral("fontItalic"),a.fontItalic);object.insert(QStringLiteral("fontUnderline"),a.fontUnderline);}
     return object;
 }
 }
@@ -127,7 +133,8 @@ bool writeProjectFile(const QString& path,const ProjectData& p,bool replace,QStr
     if(p.original.isNull()||p.base.isNull()||p.layers.size()>maxAnnotations){error=QStringLiteral("Invalid or empty project.");return false;}
     const bool shared=p.original.cacheKey()==p.base.cacheKey();
     if(!validImages(p.original.size(),p.base.size(),shared,error)||!validProjectStorage(p.original,p.base,shared,error))return false;
-    const int schema=std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return !a.fontFamily.isEmpty()||a.fontWeight!=-1;})?6:
+    const int schema=std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return a.fontItalic||a.fontUnderline;})?7:
+        std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return !a.fontFamily.isEmpty()||a.fontWeight!=-1;})?6:
         std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return a.textAlignment!=-1;})?5:
         std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return usesLineStyleSchema(a.tool);})?4:
         std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return a.tool==EditTool::Stamp;})?3:
@@ -175,7 +182,7 @@ bool readProjectFile(const QString& path,ProjectData& project,QString& error){
     }
     auto meta=json.object();int schema=0;
     auto layers=meta.value(QStringLiteral("layers"));
-    if(meta.size()!=2||!intField(meta,QStringLiteral("schema"),1,6,schema)||!layers.isArray()||layers.toArray().size()>maxAnnotations){
+    if(meta.size()!=2||!intField(meta,QStringLiteral("schema"),1,7,schema)||!layers.isArray()||layers.toArray().size()>maxAnnotations){
         error=QStringLiteral("Unsupported project schema or too many annotations.");return false;
     }
     QByteArray originalBytes=file.read(originalLen),baseBytes=file.read(baseLen);

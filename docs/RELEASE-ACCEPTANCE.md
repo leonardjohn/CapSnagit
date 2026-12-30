@@ -1,4 +1,4 @@
-# CapSnagit v0.37.0-preview — local acceptance guide
+# CapSnagit v0.38.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -197,3 +197,9 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 - Save/reopen a schema 6 project and verify font family and weight on text and callout layers.
 - Verify schemas 1–5 still load with the legacy system-font bold default; malformed family strings and unsupported weights fail closed.
 - Italic/underline, advanced typography, cross-host font substitution/rasterization and native accessibility remain pending.
+## P2.13 italic and underline
+- Verify italic and underline toggles in the font picker for Text and Callout layers.
+- Confirm rendered glyphs and hit bounds update, and that changing styles is undoable/redoable without changing other text properties.
+- Save/reopen schema 7 with styled Text and Callout layers; verify both boolean fields and strict rejection on non-text layers.
+- Reopen schemas 1–6 and confirm italic/underline default to disabled.
+- Cross-host font rasterization and advanced typography remain pending.
