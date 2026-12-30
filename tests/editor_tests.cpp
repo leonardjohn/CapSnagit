@@ -96,7 +96,7 @@ int main(int argc,char** argv){
     check(!styledImage.isNull()&&styledImage!=fontTextImage,"italic and underline change rendered text");
     ImageDocument styleDoc;check(styleDoc.setImage(base,error)&&styleDoc.addAnnotation(styledText,error)&&styleDoc.addAnnotation(styledCallout,error),"italic and underlined layers added");
     const auto styleProject=dir.filePath("font-styles-v7.capsnap");check(styleDoc.saveProject(styleProject,false,error),"schema 7 font style project saved");
-    QFile styleFile(styleProject);check(styleFile.open(QIODevice::ReadOnly),"read schema 7 project");const auto styleBytes=styleFile.readAll();styleFile.close();
+    QFile schema7File(styleProject);check(schema7File.open(QIODevice::ReadOnly),"read schema 7 project");const auto styleBytes=schema7File.readAll();schema7File.close();
     check(styleBytes.contains(R"("schema":7)")&&styleBytes.contains(R"("fontItalic":true)")&&styleBytes.contains(R"("fontUnderline":true)"),"schema 7 manifest stores italic and underline");
     ImageDocument styleReopened;check(styleReopened.openProject(styleProject,error)&&styleReopened.annotations().size()==2&&styleReopened.annotations()[0].fontItalic&&styleReopened.annotations()[0].fontUnderline&&styleReopened.annotations()[1].fontItalic&&!styleReopened.annotations()[1].fontUnderline,"italic and underline survive schema 7 roundtrip");
     ImageDocument fontReopened;check(fontReopened.openProject(fontProject,error)&&fontReopened.annotations().size()==2&&fontReopened.annotations()[0].fontFamily=="Sans Serif"&&fontReopened.annotations()[0].fontWeight==0&&fontReopened.annotations()[1].fontFamily=="Serif"&&fontReopened.annotations()[1].fontWeight==1,"font family and weight survive schema 6 roundtrip");
