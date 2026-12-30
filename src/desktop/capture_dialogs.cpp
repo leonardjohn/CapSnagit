@@ -1,4 +1,6 @@
 #include "desktop/capture_dialogs.hpp"
+#include "desktop/capture_backend.hpp"
+#include "desktop/image_storage.hpp"
 #include "desktop/canvas.hpp"
 #include "core/workspace.hpp"
 #include "desktop/capture_support.hpp"
@@ -10,6 +12,15 @@
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QListWidget>
+#include <QListWidgetItem>
+#include <QDateTime>
+#include <QPixmap>
+#include <QIcon>
+#include <QSize>
+#include <QFrame>
+#include <QEventLoop>
+#include <functional>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QTimer>
@@ -111,6 +122,97 @@ QImage chooseMultipleRegions(QWidget* parent,const QImage& source,QString& error
     refresh();if(dialog.exec()!=QDialog::Accepted)return {};
     if(selected)*selected=regions;return result;
 }
+QImage periodicCapture(QWidget* parent,QWidget* hideDuringCapture,CaptureBackend& backend,
+                       const CaptureSource& source,int intervalSeconds,QString& error){
+    error.clear();
+    if(intervalSeconds<2||intervalSeconds>60||source.id.isEmpty()||!source.logicalGeometry.isValid()){
+        error=QObject::tr("Invalid periodic capture interval or display source.");return {};
+    }
+    constexpr std::size_t maxFrames=60;
+    constexpr quint64 maxSessionPixels=64ULL*1024ULL*1024ULL;
+    constexpr quint64 maxSessionBytes=256ULL*1024ULL*1024ULL;
+    QDialog dialog(parent);dialog.setObjectName(QStringLiteral("periodicCaptureDialog"));dialog.setWindowTitle(QObject::tr("Periodic / time-lapse capture"));dialog.resize(760,560);
+    auto* layout=new QVBoxLayout(&dialog);
+    auto* notice=new QLabel(QObject::tr("Captures one fixed display every %1 seconds. Start and Stop are explicit. Captured frames remain in memory for review only; nothing is saved automatically.").arg(intervalSeconds));
+    notice->setWordWrap(true);layout->addWidget(notice);
+    auto* status=new QLabel(QObject::tr("Ready. Start the session to capture the first frame."));layout->addWidget(status);
+    auto* preview=new QLabel(QObject::tr("No frame captured yet"));preview->setAlignment(Qt::AlignCenter);preview->setMinimumHeight(250);preview->setFrameShape(QFrame::StyledPanel);layout->addWidget(preview,1);
+    auto* list=new QListWidget;list->setAccessibleName(QObject::tr("Captured frames for review"));list->setIconSize(QSize(112,72));layout->addWidget(list);
+    auto* row=new QHBoxLayout;layout->addLayout(row);
+    auto* start=new QPushButton(QObject::tr("Start"));start->setObjectName(QStringLiteral("periodicStart"));
+    auto* stop=new QPushButton(QObject::tr("Stop"));stop->setObjectName(QStringLiteral("periodicStop"));
+    auto* use=new QPushButton(QObject::tr("Use selected frame"));use->setObjectName(QStringLiteral("periodicUse"));
+    auto* cancel=new QPushButton(QObject::tr("Cancel"));cancel->setObjectName(QStringLiteral("periodicCancel"));
+    row->addWidget(start);row->addWidget(stop);row->addStretch();row->addWidget(use);row->addWidget(cancel);
+    stop->setEnabled(false);use->setEnabled(false);
+    QTimer timer(&dialog);
+    std::vector<QImage> frames;quint64 totalPixels=0,totalBytes=0;bool active=false,capturing=false;
+    QImage selected;
+    QObject::connect(list,&QListWidget::currentRowChanged,&dialog,[&](int index){
+        if(index<0||std::size_t(index)>=frames.size()){preview->setText(QObject::tr("Select a captured frame."));preview->setPixmap(QPixmap());use->setEnabled(false);return;}
+        preview->setText(QString());
+        preview->setPixmap(QPixmap::fromImage(frames[std::size_t(index)]).scaled(preview->size(),Qt::KeepAspectRatio,Qt::SmoothTransformation));use->setEnabled(true);
+    });
+    std::function<void()> captureNext;
+    captureNext=[&]{
+        if(!active||capturing||frames.size()>=maxFrames)return;
+        capturing=true;timer.stop();dialog.hide();if(hideDuringCapture)hideDuringCapture->hide();
+        QTimer::singleShot(350,&dialog,[&]{
+            CaptureRequest request;request.sources.push_back(source);request.maxPixels=64ULL*1024ULL*1024ULL;
+            const auto batch=backend.captureDisplays(request);QString failure;
+            if(!batch.ok()||batch.frames.size()!=1)failure=batch.message.isEmpty()?QObject::tr("Display capture returned no frame."):batch.message;
+            else {
+                const auto& pixels=batch.frames.front().pixels;
+                if(pixels.isNull()||!validRasterStorage(pixels)||!acceptableDimensions(pixels.width(),pixels.height()))failure=QObject::tr("Captured frame is empty or exceeds image limits.");
+                else {
+                    const quint64 count=quint64(pixels.width())*quint64(pixels.height()),bytes=quint64(pixels.sizeInBytes());
+                    if(count>maxSessionPixels-totalPixels||bytes>maxSessionBytes-totalBytes)failure=QObject::tr("Session reached its bounded memory budget; stop and review the frames already captured.");
+                    else {
+                        totalPixels+=count;totalBytes+=bytes;frames.push_back(pixels);
+                        auto* item=new QListWidgetItem(QObject::tr("Frame %1 · %2").arg(frames.size()).arg(QDateTime::currentDateTime().toString(Qt::ISODate)));
+                        item->setIcon(QIcon(QPixmap::fromImage(frames.back()).scaled(112,72,Qt::KeepAspectRatio,Qt::SmoothTransformation)));
+                        list->addItem(item);list->setCurrentRow(int(frames.size())-1);
+                        status->setText(QObject::tr("%1 frame(s) captured · %2 seconds interval · %3 MiB retained").arg(frames.size()).arg(intervalSeconds).arg(totalBytes/(1024*1024)));
+                    }
+                }
+            }
+            if(hideDuringCapture)hideDuringCapture->show();
+            dialog.show();dialog.raise();dialog.activateWindow();capturing=false;
+            if(!failure.isEmpty()){
+                active=false;timer.stop();start->setEnabled(false);stop->setEnabled(false);status->setText(failure);
+                if(frames.empty())error=failure;
+                return;
+            }
+            if(active&&frames.size()<maxFrames)timer.start(intervalSeconds*1000);
+            else {active=false;start->setEnabled(false);stop->setEnabled(false);status->setText(QObject::tr("Frame limit reached. Review and select a frame."));}
+        });
+    };
+    QObject::connect(&timer,&QTimer::timeout,&dialog,[&]{captureNext();});
+    QObject::connect(start,&QPushButton::clicked,&dialog,[&]{
+        if(active||frames.size()>=maxFrames)return;
+        active=true;start->setEnabled(false);stop->setEnabled(true);
+        status->setText(QObject::tr("Session active — capturing first frame…"));
+        captureNext();
+    });
+    QObject::connect(stop,&QPushButton::clicked,&dialog,[&]{
+        active=false;timer.stop();stop->setEnabled(false);start->setEnabled(frames.size()<maxFrames);
+        status->setText(QObject::tr("Stopped — %1 frame(s) available for review.").arg(frames.size()));
+    });
+    QObject::connect(use,&QPushButton::clicked,&dialog,[&]{
+        const int index=list->currentRow();if(index<0||std::size_t(index)>=frames.size())return;
+        selected=frames[std::size_t(index)];active=false;timer.stop();dialog.accept();
+    });
+    QObject::connect(cancel,&QPushButton::clicked,&dialog,&QDialog::reject);
+    QObject::connect(&dialog,&QDialog::rejected,&dialog,[&]{active=false;timer.stop();});
+    QEventLoop sessionLoop;
+    QObject::connect(&dialog,&QDialog::finished,&sessionLoop,&QEventLoop::quit);
+    dialog.open();
+    sessionLoop.exec();
+    active=false;timer.stop();
+    if(hideDuringCapture&&hideDuringCapture->isHidden())hideDuringCapture->show();
+    return selected;
+}
+
 bool waitCaptureDelay(QWidget* parent,int seconds) {
     if(seconds<=0)return true;
     QDialog dialog(parent);dialog.setWindowTitle(QObject::tr("Capture countdown"));

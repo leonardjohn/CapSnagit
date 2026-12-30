@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.29.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.30.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -80,7 +80,7 @@ Qt Multimedia is required by default for the experimental recording console. Tes
 Capture restrictions implement capability results, not bypasses. Coordinate convention: display-space logical rectangles from OS; captured images use physical pixel size and explicit device scale; conversions occur in adapter and are unit-tested for negative origins and mixed scale. Compositor and permission differences are surfaced to the user. Dynamic display changes invalidate or renegotiate the source without silently switching to another. Protected content may appear black; do not circumvent restrictions.
 
 ## 5. Interface contracts (future)
-P1 C++ contracts (the still-display request/result boundary and native macOS CoreGraphics adapter are implemented; native permission and stream adapters remain incremental):
+P1 C++ contracts (the still-display request/result boundary, native macOS CoreGraphics adapter, and bounded periodic capture review session are implemented; native permission and stream adapters remain incremental):
 - `CaptureBackend::probe() -> CapabilitySet`, with permission/availability/unsupported reasons.
 - `CaptureBackend::requestImage(CaptureRequest, CancellationToken) -> Result<CapturedFrame>`.
 - `CaptureBackend::startStream(StreamRequest) -> CaptureSession`; typed status events and frame timestamps.
@@ -196,3 +196,7 @@ A separate transient Find text tab searches reconstructed individual OCR lines w
 Editable line styles (v0.27): the tool enum and strict annotation-name parser distinguish open-head, double-ended and dashed variants. Existing geometry, brush controls, layer ordering, group movement and undo remain unchanged; CAPSNAP1 schema 4 uses the existing eleven fields and supports mixed embedded stamps. New identifiers are refused in older schemas. Visual rendering and live pointer interaction remain acceptance tasks.
 
 Project previews (v0.28): require an explicit active-project choice, verify typed UUID media path, reject linked/missing/oversized or invalid files, reuse the bounded project reader and rendering in an isolated document, paint fresh pixels into a bounded in-memory thumbnail. No extra media file, path/metadata cache, catalog mutation or workspace replacement. Clearing selection discards the preview. No guarantee of secure erasure or sensitive-content detection.
+
+
+### Periodic capture session (P1.2)
+The desktop capture coordinator can run an explicit timed still-capture session against one selected display. The first frame is taken on Start; subsequent frames use a user-selected 2–60 second interval. Start/Stop and per-frame review are visible, the app is hidden during each backend read, and no output file is created until the user accepts a frame and explicitly exports or saves it. The session is bounded to 60 frames, 64 Mi-pixels and 256 MiB retained raster data. This does not provide unattended background capture or an automatic video/time-lapse encoder.

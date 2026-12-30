@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.30.0-preview — bounded periodic capture session
+
+- Add an explicit local periodic/time-lapse capture workflow for one fixed display, with a 2–60 second interval, immediate first frame, Start/Stop controls and frame review before accepting one image.
+- Bound sessions to 60 frames, 64 Mi-pixels and 256 MiB retained raster data; hide the application during each still capture and restore it afterward; never write frames automatically.
+- Add an offscreen synthetic-backend UI regression test; native interval accuracy, permission revocation and long-duration device acceptance remain pending.
+
 ## 0.29.0-preview — native macOS still-display capture
 
 - Add a dedicated Objective-C++ CoreGraphics backend for macOS display enumeration and still capture, using stable `CGDirectDisplayID` identities mapped to Qt logical geometry.

@@ -4,11 +4,15 @@
 #include <QString>
 #include <vector>
 class QWidget;
+namespace capsnag { class CaptureBackend; struct CaptureSource; }
 namespace capsnag {
 // Purely local preview of one explicitly captured display; no polling.
 bool chooseRegion(QWidget* parent,const QImage& source,QRect& region);
 QImage chooseMultipleRegions(QWidget* parent,const QImage& source,QString& error,std::vector<QRect>* selected=nullptr);
 bool waitCaptureDelay(QWidget* parent,int seconds);
+// Explicit local timed session; no automatic files. Returns only a user-approved frame.
+QImage periodicCapture(QWidget* parent,QWidget* hideDuringCapture,CaptureBackend& backend,
+                       const CaptureSource& source,int intervalSeconds,QString& error);
 #ifdef CAPSNAGIT_RECORDING
 QImage chooseWindowSnapshot(QWidget* parent,int delay,QString& error);
 #endif

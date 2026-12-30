@@ -36,6 +36,7 @@ private:
     void openLibraryAt(const QString& root);
     enum class CaptureMode { Display, Region, FixedRegion, MultipleRegions, AllDisplays, RepeatRegion, AppendDown, AppendRight };
     void captureDisplay();
+    void capturePeriodic();
     void captureScreen(CaptureMode mode,int presetDelay=-1,QRect fixed={},PresetOutput output=PresetOutput::Preview);
     void captureWindow(int presetDelay=-1,PresetOutput output=PresetOutput::Preview);
     void captureObject();
