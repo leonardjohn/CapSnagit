@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.34.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.35.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -59,7 +59,7 @@ There are no remote services within this architecture. OS clipboard/sync policie
 | Desktop UI (starter) | User commands, preview, status, file dialogs | Core, Qt Widgets |
 | Image document (preview) | Immutable original, derived bitmap, 100 ordered objects, bounded session history, local project I/O, PNG export | Core, Qt Gui |
 | Capture service | Typed backend contract, source discovery, permission/capability result, bounded still-frame batches, session lifetime, named presets and opt-in native shortcut dispatch | Core, Qt; platform adapters behind the contract |
-| Editing engine (preview) | Ordered annotations, capped stroke paths, callouts/steps/effects, composite renderer, band cut and frame; view transform, approximate visible-layer selection, anchor movement/alignment, draggable start/end handles for line and arrow objects with atomic document updates, original and embedded custom stamps, local named brush styles; bounded local color-mask and approximate component simplification; full reversible geometry command graph planned | Core + Qt image/graphics |
+| Editing engine (preview) | Ordered annotations, capped stroke paths, callouts/steps/effects, composite renderer, band cut and frame; view transform, approximate visible-layer selection, anchor movement/alignment, draggable start/end handles for line and arrow objects plus text-box/leader handles for callouts, all with atomic document updates, original and embedded custom stamps, local named brush styles; bounded local color-mask and approximate component simplification; full reversible geometry command graph planned | Core + Qt image/graphics |
 | Scroll/steps engine (preview) | Linear unique overlap matching, exact pixel comparison, guided region and file append down/right, explicit manual tile grid; explicit manual/timed guide steps; dynamic alignment and auto click trigger planned | Core + Qt Gui |
 | OCR/intelligence (preview) | Bounded local TSV word boxes/confidence, text review, sensitive suggestions and text patches; segmentation/reconstruction planned | Trusted separately installed Tesseract; advanced engine evaluation |
 | Guide (preview) | Count/pixel-bounded visible capture sessions, flattened local steps, title/instructions/marker, three layouts (compact with full-page fallback), CAPGUID1 schemas 1/2 and PDF; no input hooks | Qt Gui/Widgets, QPdfWriter |
