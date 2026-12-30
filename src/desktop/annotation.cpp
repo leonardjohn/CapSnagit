@@ -60,6 +60,8 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
        !layer.color.isValid()||layer.thickness<1||layer.thickness>128||layer.text.size()>maxAnnotationText)
         return bad();
     if(layer.tool!=EditTool::Stamp&&!layer.asset.isEmpty())return bad();
+    const bool textTool=layer.tool==EditTool::Text||layer.tool==EditTool::Callout;
+    if((textTool&&(layer.textAlignment< -1||layer.textAlignment>2))||(!textTool&&layer.textAlignment!=-1))return bad();
     if(isStrokeTool(layer.tool)){
         if(!layer.text.isEmpty()||layer.points.size()<2||layer.points.size()>maxStrokePoints||
            layer.points.front()!=layer.from||layer.points.back()!=layer.to||
