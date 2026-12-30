@@ -191,3 +191,9 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 - Save/reopen a schema 5 project containing both aligned text and callout layers; verify exact alignment and geometry.
 - Reopen schema 1–4 fixtures and confirm legacy tool-default alignment remains unchanged.
 - Cross-host font rasterization, font family/style selection, native screen-reader announcement and keyboard endpoint editing remain pending acceptance.
+## P2.12 font family and weight
+- Verify font picker availability for Text and Callout creation and selected text/callout layers, with normal/bold choices.
+- Confirm font family/weight changes update rendered glyphs and hit bounds without changing text, color, anchors or alignment; undo/redo restores the previous typography.
+- Save/reopen a schema 6 project and verify font family and weight on text and callout layers.
+- Verify schemas 1–5 still load with the legacy system-font bold default; malformed family strings and unsupported weights fail closed.
+- Italic/underline, advanced typography, cross-host font substitution/rasterization and native accessibility remain pending.
