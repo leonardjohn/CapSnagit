@@ -93,6 +93,10 @@ int main(int argc,char** argv){
     check(!validAnnotation(invalidAlignment,base.size(),error),"non-text annotations reject text alignment metadata");
     auto invalidFont=Annotation{EditTool::Rectangle,{10,10},{30,30},Qt::red,2,{},true};invalidFont.fontFamily="Sans Serif";
     check(!validAnnotation(invalidFont,base.size(),error),"non-text annotations reject font metadata");
+    auto longFont=fontText;longFont.fontFamily=QString(129,QLatin1Char('x'));
+    auto invalidWeight=fontText;invalidWeight.fontWeight=2;
+    auto controlFont=fontText;controlFont.fontFamily=QStringLiteral("Bad\nFont");
+    check(!validAnnotation(longFont,base.size(),error)&&!validAnnotation(invalidWeight,base.size(),error)&&!validAnnotation(controlFont,base.size(),error),"font metadata rejects overlong, control-character and unsupported values");
     Annotation invalidPointText{EditTool::Text,{10,10},{10,10},Qt::black,4,"Point text",true};invalidPointText.textAlignment=1;
     check(!validAnnotation(invalidPointText,base.size(),error),"point-text annotations reject explicit box alignment");
     ImageDocument doc;check(doc.setImage(base,error),"document image");
