@@ -87,8 +87,9 @@ QRect annotationHitBounds(const Annotation& layer,QSize canvas){
     auto r=annotationAnchors(layer);int pad=std::max(4,layer.thickness/2);
     if(layer.tool==EditTool::Step)pad=std::max(8,layer.thickness*3);
     else if(layer.tool==EditTool::Text){
-        QFont font;font.setPixelSize(std::clamp(layer.thickness*5,12,128));font.setBold(true);
-        r=QFontMetrics(font).boundingRect(layer.text).translated(layer.from);pad=4;
+        if(layer.from!=layer.to)r=QRect(layer.from,layer.to).normalized();
+        else{QFont font;font.setPixelSize(std::clamp(layer.thickness*5,12,128));font.setBold(true);r=QFontMetrics(font).boundingRect(layer.text).translated(layer.from);}
+        pad=4;
     }else if(layer.tool==EditTool::Callout){
         // Conservative control-point estimate, not a hit mask of every rendered glyph.
         QFont font;font.setPixelSize(std::clamp(layer.thickness*3,12,72));font.setBold(true);
