@@ -85,6 +85,8 @@ private:
     QPushButton* font_=nullptr;
     QString fontFamily_;
     int fontWeight_=-1;
+    bool fontItalic_=false;
+    bool fontUnderline_=false;
     QComboBox* zoom_=nullptr;
     QComboBox* snap_=nullptr;
     QComboBox* stylesBox_=nullptr;
