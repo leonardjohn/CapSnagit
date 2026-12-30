@@ -714,7 +714,9 @@ void MainWindow::selectLayer(int index){
     }else{
         preview_->setSelectionRectangle({});
         preview_->setEndpointHandles(false,{},{});
-        textAlign_->setEnabled(false);textAlign_->setCurrentIndex(0);
+        const auto activeTool=static_cast<EditTool>(tool_->currentData().toInt());
+        textAlign_->setEnabled(activeTool==EditTool::Text||activeTool==EditTool::Callout);
+        textAlign_->setCurrentIndex(0);
     }
 }
 bool MainWindow::commitSelected(Annotation layer,const QString& message){
