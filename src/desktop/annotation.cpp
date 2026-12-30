@@ -74,7 +74,8 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
         bool ok=false;const int n=layer.text.toInt(&ok);
         if(!ok||n<1||n>999||QString::number(n)!=layer.text||layer.from!=layer.to)return bad();
     }else if(layer.tool==EditTool::Text||layer.tool==EditTool::Callout){
-        if(layer.text.trimmed().isEmpty()||(layer.tool==EditTool::Callout&&layer.from==layer.to))return bad();
+        if(layer.text.trimmed().isEmpty()||(layer.tool==EditTool::Callout&&layer.from==layer.to)||
+           (layer.tool==EditTool::Text&&layer.from!=layer.to&&(std::abs(layer.to.x()-layer.from.x())<2||std::abs(layer.to.y()-layer.from.y())<2)))return bad();
     }else if(layer.tool==EditTool::Stamp){
         if(layer.from==layer.to||!validStamp(layer.text,layer.asset))return bad();
     }else if(layer.tool==EditTool::TextPatch){
