@@ -74,6 +74,11 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
            layer.points.front()!=layer.from||layer.points.back()!=layer.to||
            !std::all_of(layer.points.begin(),layer.points.end(),[&](QPoint p){return bounds.contains(p);})||
            std::all_of(layer.points.begin(),layer.points.end(),[&](QPoint p){return p==layer.from;}))return bad();
+        if(layer.tool==EditTool::Polygon){
+            std::vector<QPoint> unique;
+            for(const auto point:layer.points)if(std::find(unique.begin(),unique.end(),point)==unique.end())unique.push_back(point);
+            if(unique.size()<3)return bad();
+        }
         return true;
     }
     if(!layer.points.empty())return bad();
