@@ -5,6 +5,7 @@
 #include <QRect>
 #include <QPainter>
 #include <algorithm>
+#include <cstdlib>
 namespace capsnag {
 QString annotationName(EditTool tool){
     switch(tool){
