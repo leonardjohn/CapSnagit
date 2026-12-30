@@ -72,6 +72,8 @@ int main(int argc,char** argv){
     check(hitAnnotation({textBox},base.size(),{85,45})==0,"explicit text box bounds are selectable");
     Annotation alignedCallout=callout;alignedCallout.textAlignment=1;
     ImageDocument textDoc;check(textDoc.setImage(base,error)&&textDoc.addAnnotation(textBox,error)&&textDoc.addAnnotation(alignedCallout,error),"aligned text and callout annotations added");
+    auto leftAlignedText=textBox;leftAlignedText.textAlignment=0;
+    check(textDoc.updateAnnotation(0,leftAlignedText,error)&&textDoc.undo()&&textDoc.annotations()[0].textAlignment==2&&textDoc.redo()&&textDoc.annotations()[0].textAlignment==0&&textDoc.undo()&&textDoc.annotations()[0].textAlignment==2,"text alignment change is undoable and redoable");
     const auto textProject=dir.filePath("aligned-text.capsnap");
     check(textDoc.saveProject(textProject,false,error),"schema 5 text project saved");
     QFile textFile(textProject);check(textFile.open(QIODevice::ReadOnly),"read schema 5 project");const auto textBytes=textFile.readAll();textFile.close();
