@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <cmath>
 namespace capsnag {
+bool supportsEndpointHandles(EditTool tool){return tool==EditTool::Arrow||tool==EditTool::ArrowOpen||tool==EditTool::ArrowDouble||tool==EditTool::Line||tool==EditTool::DashedLine||tool==EditTool::Callout;}
 QStringList originalStampIds(){return {"check","cross","warning","star","pointer","cursor-marker"};}
 QImage decodeStamp(const QByteArray& bytes){
     if(bytes.isEmpty()||bytes.size()>maxStampPngBytes)return {};
