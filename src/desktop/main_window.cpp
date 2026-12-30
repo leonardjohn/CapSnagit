@@ -106,8 +106,12 @@ MainWindow::MainWindow() {
         tool_->addItem(tr(entry.second),int(entry.first));
     stroke_=new QSpinBox; stroke_->setRange(1,128); stroke_->setValue(4); stroke_->setAccessibleName(tr("Stroke width"));
     auto* color=new QPushButton(tr("Color…"));
+    textAlign_=new QComboBox;textAlign_->setAccessibleName(tr("Text alignment"));
+    textAlign_->addItem(tr("Default alignment"),-1);textAlign_->addItem(tr("Left"),0);textAlign_->addItem(tr("Center"),1);textAlign_->addItem(tr("Right"),2);
+    textAlign_->setEnabled(false);
     delay_=new QSpinBox; delay_->setRange(0,30); delay_->setSuffix(tr(" s")); delay_->setAccessibleName(tr("Capture delay"));
     tools->addWidget(new QLabel(tr("Tool"))); tools->addWidget(tool_); tools->addWidget(new QLabel(tr("Width"))); tools->addWidget(stroke_); tools->addWidget(color);
+    tools->addWidget(new QLabel(tr("Text align")));tools->addWidget(textAlign_);
     tools->addStretch(); tools->addWidget(new QLabel(tr("Capture delay"))); tools->addWidget(delay_);
     column->addLayout(tools);
     auto* controls=new QHBoxLayout;
@@ -276,6 +280,7 @@ MainWindow::MainWindow() {
     connect(tool_,&QComboBox::currentIndexChanged,this,[this](int){
         const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
         preview_->setStrokeMode(isStrokeTool(tool));
+        textAlign_->setEnabled(tool==EditTool::Text||tool==EditTool::Callout);
         if(tool!=EditTool::Select)selectLayer(-1);
         if(tool==EditTool::Callout)statusBar()->showMessage(tr("Drag from text box position to target; enter callout text."),8000);
         else if(tool==EditTool::Select)statusBar()->showMessage(tr("Click a visible layer or drag its anchors. Scroll to pan when zoomed."),8000);
@@ -690,8 +695,8 @@ void MainWindow::applySelection(QPoint from,QPoint to) {
         return;
     }
     Annotation annotation{tool,from,to,color_,stroke_->value(),text,true};
+    if(tool==EditTool::Text||tool==EditTool::Callout)annotation.textAlignment=textAlign_->currentData().toInt();
     annotation.asset=std::move(asset);if(tool==EditTool::TextPatch)annotation.color.setAlpha(255);
-    if(tool==EditTool::Text)annotation.to=from;
     QString reason;
     if(!document_.addAnnotation(std::move(annotation),reason)){error(reason);return;}
     scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tool==EditTool::Redact?tr("Editable solid cover; private project retains source pixels"):tr("Editable annotation added"));
@@ -702,9 +707,14 @@ void MainWindow::selectLayer(int index){
         const auto& layer=document_.annotations()[std::size_t(selectedLayer_)];
         preview_->setSelectionRectangle(annotationHitBounds(layer,document_.image().size()));
         preview_->setEndpointHandles(supportsEndpointHandles(layer.tool),layer.from,layer.to);
+        const bool textTool=layer.tool==EditTool::Text||layer.tool==EditTool::Callout;
+        textAlign_->setEnabled(textTool);
+        if(textTool){const int alignmentIndex=textAlign_->findData(layer.textAlignment);textAlign_->setCurrentIndex(alignmentIndex>=0?alignmentIndex:0);}
+        else textAlign_->setCurrentIndex(0);
     }else{
         preview_->setSelectionRectangle({});
         preview_->setEndpointHandles(false,{},{});
+        textAlign_->setEnabled(false);textAlign_->setCurrentIndex(0);
     }
 }
 bool MainWindow::commitSelected(Annotation layer,const QString& message){
