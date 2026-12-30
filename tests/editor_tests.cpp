@@ -82,6 +82,8 @@ int main(int argc,char** argv){
     ImageDocument textReopened;check(textReopened.openProject(textProject,error)&&textReopened.annotations().size()==2&&textReopened.annotations()[0].textAlignment==2&&textReopened.annotations()[0].from==QPoint(10,10)&&textReopened.annotations()[0].to==QPoint(90,50)&&textReopened.annotations()[1].textAlignment==1,"text and callout alignment survive schema 5 project roundtrip");
     auto invalidAlignment=Annotation{EditTool::Rectangle,{10,10},{30,30},Qt::red,2,{},true};invalidAlignment.textAlignment=2;
     check(!validAnnotation(invalidAlignment,base.size(),error),"non-text annotations reject text alignment metadata");
+    Annotation invalidPointText{EditTool::Text,{10,10},{10,10},Qt::black,4,"Point text",true};invalidPointText.textAlignment=1;
+    check(!validAnnotation(invalidPointText,base.size(),error),"point-text annotations reject explicit box alignment");
     ImageDocument doc;check(doc.setImage(base,error),"document image");
     Annotation custom{EditTool::Stamp,{2,2},{97,97},Qt::red,4,"custom",true,{},bytes};
     check(doc.addAnnotation(custom,error)&&doc.image().pixelColor(50,50)==QColor("#258c80")&&doc.image().pixelColor(2,2)==QColor(Qt::white),"custom stamp rendering");
