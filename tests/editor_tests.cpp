@@ -34,6 +34,11 @@ int main(int argc,char** argv){
     Annotation callout{EditTool::Callout,{12,12},{82,76},Qt::red,4,"Move this explanation",true};
     check(supportsEndpointHandles(EditTool::Callout)&&supportsEndpointHandles(EditTool::Arrow)&&supportsEndpointHandles(EditTool::Line)&&!supportsEndpointHandles(EditTool::Rectangle),"endpoint handles are limited to line, arrow and callout types");
     check(hitAnnotation({callout},QSize(100,100),callout.from)==0&&hitAnnotation({callout},QSize(100,100),callout.to)==0,"callout text anchor and leader target are selectable");
+    Annotation leftCallout=callout;leftCallout.textAlignment=0;Annotation rightCallout=callout;rightCallout.textAlignment=2;
+    QImage calloutBase(100,100,QImage::Format_ARGB32);calloutBase.fill(Qt::white);
+    const auto leftCalloutImage=renderAnnotations(calloutBase,{leftCallout},error);
+    const auto rightCalloutImage=renderAnnotations(calloutBase,{rightCallout},error);
+    check(!leftCalloutImage.isNull()&&!rightCalloutImage.isNull()&&leftCalloutImage!=rightCalloutImage,"callout alignment changes rendered text placement");
     Annotation stroke{EditTool::Pen,{10,10},{20,20},Qt::red,4,{},true,{{10,10},{30,5},{20,20}}};
     check(translateAnnotation(stroke,QSize(100,100),{100,-100},0,error),"bounded move");
     check(stroke.points[1]==QPoint(99,0)&&stroke.from==QPoint(79,5)&&stroke.to==QPoint(89,15),"all stroke points translated equally");
@@ -65,12 +70,13 @@ int main(int argc,char** argv){
     const auto rightTextImage=renderAnnotations(base,{textBox},error);
     check(!leftTextImage.isNull()&&!rightTextImage.isNull()&&leftTextImage!=rightTextImage,"text box alignment changes rendered text placement");
     check(hitAnnotation({textBox},base.size(),{85,45})==0,"explicit text box bounds are selectable");
-    ImageDocument textDoc;check(textDoc.setImage(base,error)&&textDoc.addAnnotation(textBox,error),"aligned text annotation added");
+    Annotation alignedCallout=callout;alignedCallout.textAlignment=1;
+    ImageDocument textDoc;check(textDoc.setImage(base,error)&&textDoc.addAnnotation(textBox,error)&&textDoc.addAnnotation(alignedCallout,error),"aligned text and callout annotations added");
     const auto textProject=dir.filePath("aligned-text.capsnap");
     check(textDoc.saveProject(textProject,false,error),"schema 5 text project saved");
     QFile textFile(textProject);check(textFile.open(QIODevice::ReadOnly),"read schema 5 project");const auto textBytes=textFile.readAll();textFile.close();
     check(textBytes.contains(R"("schema":5)")&&textBytes.contains(R"("textAlignment":2)"),"schema 5 manifest stores text alignment");
-    ImageDocument textReopened;check(textReopened.openProject(textProject,error)&&textReopened.annotations().size()==1&&textReopened.annotations()[0].textAlignment==2&&textReopened.annotations()[0].from==QPoint(10,10)&&textReopened.annotations()[0].to==QPoint(90,50),"text alignment and box geometry survive project roundtrip");
+    ImageDocument textReopened;check(textReopened.openProject(textProject,error)&&textReopened.annotations().size()==2&&textReopened.annotations()[0].textAlignment==2&&textReopened.annotations()[0].from==QPoint(10,10)&&textReopened.annotations()[0].to==QPoint(90,50)&&textReopened.annotations()[1].textAlignment==1,"text and callout alignment survive schema 5 project roundtrip");
     auto invalidAlignment=Annotation{EditTool::Rectangle,{10,10},{30,30},Qt::red,2,{},true};invalidAlignment.textAlignment=2;
     check(!validAnnotation(invalidAlignment,base.size(),error),"non-text annotations reject text alignment metadata");
     ImageDocument doc;check(doc.setImage(base,error),"document image");
