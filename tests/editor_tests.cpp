@@ -66,6 +66,8 @@ int main(int argc,char** argv){
     const auto solidImage=renderAnnotations(polygonBase,{solidRect},error);
     check(!hatchImage.isNull()&&!solidImage.isNull()&&hatchImage!=solidImage,"hatch fill differs from solid fill");
     ImageDocument fillDoc;check(fillDoc.setImage(polygonBase,error)&&fillDoc.addAnnotation(gradientRect,error)&&fillDoc.addAnnotation(hatchRect,error),"custom fill layers added");
+    auto solidGradient=gradientRect;solidGradient.fillStyle=1;solidGradient.fillColor2=QColor();
+    check(fillDoc.updateAnnotation(0,solidGradient,error)&&fillDoc.undo()&&fillDoc.annotations()[0].fillStyle==2&&fillDoc.annotations()[0].fillColor2==QColor(Qt::blue)&&fillDoc.redo()&&fillDoc.annotations()[0].fillStyle==1&&fillDoc.undo(),"fill style and secondary color are undoable and redoable");
     const auto fillProject=dir.filePath("custom-fills.capsnap");check(fillDoc.saveProject(fillProject,false,error),"schema 8 fill project saved");
     QFile fillFile(fillProject);check(fillFile.open(QIODevice::ReadOnly),"read schema 8 project");const auto fillBytes=fillFile.readAll();fillFile.close();
     check(fillBytes.contains(R"("schema":8)")&&fillBytes.contains(R"("fillStyle":2)")&&fillBytes.contains(R"("fillStyle":3)")&&fillBytes.contains(R"("fillColor2":"#ff0000ff")"),"schema 8 stores fill styles and secondary color");
