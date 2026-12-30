@@ -12,6 +12,7 @@ QImage decodeStamp(const QByteArray& bytes);
 bool importStamp(const QString& path,QByteArray& png,QString& error);
 QRect imageDisplayRect(QSize view,QSize image,int zoomPercent);
 QPoint imageCoordinate(QRect display,QSize image,QPoint widgetPoint);
+bool supportsEndpointHandles(EditTool tool);
 QRect annotationAnchors(const Annotation& layer);
 QRect annotationHitBounds(const Annotation& layer,QSize canvas);
 int hitAnnotation(const std::vector<Annotation>& layers,QSize canvas,QPoint point);
