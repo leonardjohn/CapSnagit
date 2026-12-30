@@ -35,8 +35,8 @@ bool copyBounds(AXUIElementRef element,CGRect& bounds,QString& error){
         error=QStringLiteral("Accessibility provider did not return valid object geometry.");return false;
     }
     CGPoint origin{};CGSize extent{};
-    if(!AXValueGetValue((AXValueRef)position.get(),kAXValueCGPointType,&origin)||
-       !AXValueGetValue((AXValueRef)size.get(),kAXValueCGSizeType,&extent)||
+    if(!AXValueGetValue((AXValueRef)position.get(),static_cast<AXValueType>(kAXValueCGPointType),&origin)||
+       !AXValueGetValue((AXValueRef)size.get(),static_cast<AXValueType>(kAXValueCGSizeType),&extent)||
        !std::isfinite(origin.x)||!std::isfinite(origin.y)||
        !std::isfinite(extent.width)||!std::isfinite(extent.height)||
        extent.width<2.0||extent.height<2.0){
