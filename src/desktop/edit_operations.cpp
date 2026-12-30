@@ -15,7 +15,7 @@
 #include <vector>
 #include <utility>
 namespace capsnag {
-bool isStrokeTool(EditTool tool){return tool==EditTool::Pen||tool==EditTool::Marker;}
+bool isStrokeTool(EditTool tool){return tool==EditTool::Pen||tool==EditTool::Marker||tool==EditTool::Polygon;}
 bool isGeometryTool(EditTool tool){return tool==EditTool::Crop||tool==EditTool::CutRows||tool==EditTool::CutColumns;}
 bool isPrivacyTool(EditTool tool){return tool==EditTool::Redact||tool==EditTool::Pixelate||tool==EditTool::Blur;}
 static QImage cutBand(const QImage& source,QRect region,bool rows){
@@ -84,6 +84,11 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
         if(tool==EditTool::Marker){ink.setAlpha(std::min(ink.alpha(),105));painter.setPen(QPen(ink,std::min(128,thickness*3),Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));}
         QPolygon polygon;polygon.reserve(int(points.size()));for(auto p:points)polygon.append(p);
         painter.drawPolyline(polygon);break;
+    }
+    case EditTool::Polygon:{
+        if(points.size()<3)return false;
+        QPolygon polygon;polygon.reserve(int(points.size()));for(auto p:points)polygon.append(p);
+        painter.setBrush(ink);painter.drawPolygon(polygon);break;
     }
     case EditTool::Line: painter.drawLine(from,to); break;
     case EditTool::DashedLine:{
