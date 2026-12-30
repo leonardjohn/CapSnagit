@@ -1,15 +1,15 @@
 Project: CapSnagit
 Version: 0.33.0-preview
 Scope: incomplete development candidate, no production parity certification
-Current milestone: P1.6 macOS Accessibility visible-object capture, stacked on P1.5 live drag-region overlay. P1.6 code and docs are committed on p1.6-macos-accessibility-object-capture-current; CI and native permission/Retina acceptance pending. P1.5 exact-head Linux x64 and Windows x64 Build/Test passed in run 52715879611; macOS Intel and Apple Silicon jobs remain queued.
+Current milestone: P1.6 macOS Accessibility visible-object capture, stacked on P1.5 live drag-region overlay. P1.6 exact-head CI passed on Linux x64, Windows x64, macOS Intel and Apple Silicon; native macOS permission/Retina/multi-display acceptance remains pending.
 Repository: leonardjohn/CapSnagit (public; owner changed visibility 2026-12-27)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture requires XDG Desktop Portal ScreenCast, PipeWire and Qt Multimedia FFmpeg support
 Toolchain: C++17; CMake 3.21+; Qt 6.8.3 reference; Qt Multimedia screen capture API (Qt 6.5+); selected-window capture API (Qt 6.6+); Python 3.9+
 P1.1 corrective commit c62d4d2: run 52538455042 Build and Test PASS on Linux x64, Windows x64, macOS Intel and macOS Apple Silicon; PR packaging steps skipped.
-P1.2 exact-commit run 52546341594: Linux x64, Windows x64 and macOS Intel Build/Test PASS. Apple Silicon retry job 163148472254 is queued; no result yet.
-P1.3 exact-commit run 52559157761: Linux x64 and Windows x64 Build/Test PASS. macOS Intel retry job 163148498732 is queued; Apple Silicon retry is still blocked by the active run. No native Windows frame or Wayland compositor acceptance is claimed.
-P1.4 exact-commit run 52560801299: Linux x64 Build/Test PASS including the editor-only build with CAPSNAGIT_BUILD_RECORDING=OFF; Windows x64 and macOS Intel Build/Test PASS. Apple Silicon retry job 163148512337 is queued.
-P1.5 exact-head commit f588abf: live region overlay, physical-pixel mapping and stale-display-geometry refusal committed. Run 52715879611: Linux x64 and Windows x64 Build/Test PASS; macOS Intel job 163149249770 and Apple Silicon job 163149249432 remain queued. Native overlay focus, physical mapping, topology and live device acceptance remain NOT YET VERIFIED.
-P1.6: adds macOS Accessibility API object capture; only role and bounds are queried, secure/unclassified text fields and offscreen/cross-display/unstable targets are refused, and only visible pixels are captured. Accessibility permission is user-granted in System Settings. Exact-head CI and native macOS permission/Retina acceptance pending.
+P1.2 exact-commit run 52546341594: Build and Test PASS on Linux x64, Windows x64, macOS Intel and Apple Silicon.
+P1.3 exact-commit run 52559157761: Build and Test PASS on Linux x64, Windows x64, macOS Intel and Apple Silicon. Native Windows frame and Wayland compositor acceptance remain pending.
+P1.4 exact-commit run 52560801299: Build and Test PASS on Linux x64, Windows x64, macOS Intel and Apple Silicon, including the Linux editor-only build with CAPSNAGIT_BUILD_RECORDING=OFF.
+P1.5 exact-head commit f588abf: run 52715879611 Build and Test PASS on Linux x64, Windows x64, macOS Intel and Apple Silicon. Native overlay focus, physical mapping, topology and live device acceptance remain NOT YET VERIFIED.
+P1.6 exact-head commit 5dad671a: run 52723157394 Build and Test PASS on Linux x64, Windows x64, macOS Intel and Apple Silicon. The first P1.6 run caught an AXValueGetValue enum conversion compile error; the explicit AXValueType conversion fix is included in this tested commit. Native Accessibility permission, Retina/multi-display geometry, and real-device acceptance remain NOT YET VERIFIED.
 Third-party binary inclusion: SDK deployment only in CI; public CI artifacts include deployed SDK runtime; distribution license review pending
