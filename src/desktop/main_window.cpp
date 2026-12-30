@@ -682,6 +682,9 @@ void MainWindow::applySelection(QPoint from,QPoint to) {
     }
     if(tool==EditTool::TextPatch){if(from==to)return;text=informationOverlay();if(text.isEmpty())return;}
     if(tool==EditTool::Text||tool==EditTool::Callout){
+        if(tool==EditTool::Text&&from==to&&textAlign_->currentData().toInt()!=-1){
+            statusBar()->showMessage(tr("Drag a text box region to use left, center or right alignment."),6000);return;
+        }
         bool ok=false;text=QInputDialog::getText(this,tool==EditTool::Callout?tr("Text callout"):tr("Text annotation"),tr("Text"),QLineEdit::Normal,{},&ok);if(!ok||text.trimmed().isEmpty())return;
     }
     if(tool==EditTool::Step){
