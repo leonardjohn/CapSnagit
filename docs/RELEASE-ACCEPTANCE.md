@@ -1,4 +1,4 @@
-# CapSnagit v0.36.0-preview — local acceptance guide
+# CapSnagit v0.37.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -191,3 +191,9 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 - Save/reopen a schema 5 project containing both aligned text and callout layers; verify exact alignment and geometry.
 - Reopen schema 1–4 fixtures and confirm legacy tool-default alignment remains unchanged.
 - Cross-host font rasterization, font family/style selection, native screen-reader announcement and keyboard endpoint editing remain pending acceptance.
+## P2.12 font family and weight
+- Verify font picker availability for Text and Callout creation and selected text/callout layers, with normal/bold choices.
+- Confirm font family/weight changes update rendered glyphs and hit bounds without changing text, color, anchors or alignment; undo/redo restores the previous typography.
+- Save/reopen a schema 6 project and verify font family and weight on text and callout layers.
+- Verify schemas 1–5 still load with the legacy system-font bold default; malformed family strings and unsupported weights fail closed.
+- Italic/underline, advanced typography, cross-host font substitution/rasterization and native accessibility remain pending.

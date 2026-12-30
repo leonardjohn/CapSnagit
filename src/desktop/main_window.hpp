@@ -82,6 +82,9 @@ private:
     QComboBox* tool_ = nullptr;
     QSpinBox* stroke_ = nullptr;
     QComboBox* textAlign_=nullptr;
+    QPushButton* font_=nullptr;
+    QString fontFamily_;
+    int fontWeight_=-1;
     QComboBox* zoom_=nullptr;
     QComboBox* snap_=nullptr;
     QComboBox* stylesBox_=nullptr;

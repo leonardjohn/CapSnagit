@@ -50,6 +50,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QFont>
+#include <QFontDialog>
 #include <QHBoxLayout>
 #include <QGridLayout>
 #include <QFormLayout>
@@ -109,9 +110,11 @@ MainWindow::MainWindow() {
     textAlign_=new QComboBox;textAlign_->setAccessibleName(tr("Text alignment"));
     textAlign_->addItem(tr("Default alignment"),-1);textAlign_->addItem(tr("Left"),0);textAlign_->addItem(tr("Center"),1);textAlign_->addItem(tr("Right"),2);
     textAlign_->setEnabled(false);
+    font_=new QPushButton(tr("Font…"));font_->setAccessibleName(tr("Text font"));font_->setEnabled(false);
     delay_=new QSpinBox; delay_->setRange(0,30); delay_->setSuffix(tr(" s")); delay_->setAccessibleName(tr("Capture delay"));
     tools->addWidget(new QLabel(tr("Tool"))); tools->addWidget(tool_); tools->addWidget(new QLabel(tr("Width"))); tools->addWidget(stroke_); tools->addWidget(color);
     tools->addWidget(new QLabel(tr("Text align")));tools->addWidget(textAlign_);
+    tools->addWidget(font_);
     tools->addStretch(); tools->addWidget(new QLabel(tr("Capture delay"))); tools->addWidget(delay_);
     column->addLayout(tools);
     auto* controls=new QHBoxLayout;
@@ -262,12 +265,26 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.36.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.37.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
     connect(export_,&QPushButton::clicked,this,&MainWindow::exportImage);
     connect(color,&QPushButton::clicked,this,[this]{ const auto selected=QColorDialog::getColor(color_,this,tr("Annotation color"),QColorDialog::ShowAlphaChannel);if(selected.isValid())color_=selected; });
+    connect(font_,&QPushButton::clicked,this,[this]{
+        QFont initial;
+        if(selectedLayer_>=0&&selectedLayer_<int(document_.annotations().size())){
+            const auto& layer=document_.annotations()[std::size_t(selectedLayer_)];
+            if(layer.tool==EditTool::Text||layer.tool==EditTool::Callout){if(!layer.fontFamily.isEmpty())initial.setFamily(layer.fontFamily);initial.setBold(layer.fontWeight==-1||layer.fontWeight==1);}
+        }else{if(!fontFamily_.isEmpty())initial.setFamily(fontFamily_);initial.setBold(fontWeight_==-1||fontWeight_==1);}
+        bool ok=false;const QFont selected=QFontDialog::getFont(&ok,initial,this,tr("Text font"));if(!ok)return;
+        fontFamily_=selected.family();fontWeight_=selected.bold()?1:0;
+        if(selectedLayer_>=0&&selectedLayer_<int(document_.annotations().size())){
+            auto layer=document_.annotations()[std::size_t(selectedLayer_)];
+            if(layer.tool==EditTool::Text||layer.tool==EditTool::Callout){layer.fontFamily=fontFamily_;layer.fontWeight=fontWeight_;commitSelected(std::move(layer),tr("Text font updated"));}
+        }
+        font_->setText(tr("Font: %1").arg(fontFamily_));
+    });
     preview_->onSelection=[this](QPoint from,QPoint to){applySelection(from,to);};
     preview_->onStroke=[this](std::vector<QPoint> points){applyStroke(std::move(points));};
     preview_->onEndpointMoved=[this](int endpoint,QPoint point){
@@ -288,6 +305,7 @@ MainWindow::MainWindow() {
         const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
         preview_->setStrokeMode(isStrokeTool(tool));
         textAlign_->setEnabled(tool==EditTool::Text||tool==EditTool::Callout);
+        font_->setEnabled(tool==EditTool::Text||tool==EditTool::Callout);
         if(tool!=EditTool::Select)selectLayer(-1);
         if(tool==EditTool::Callout)statusBar()->showMessage(tr("Drag from text box position to target; enter callout text."),8000);
         else if(tool==EditTool::Select)statusBar()->showMessage(tr("Click a visible layer or drag its anchors. Scroll to pan when zoomed."),8000);
@@ -705,7 +723,7 @@ void MainWindow::applySelection(QPoint from,QPoint to) {
         return;
     }
     Annotation annotation{tool,from,to,color_,stroke_->value(),text,true};
-    if(tool==EditTool::Text||tool==EditTool::Callout)annotation.textAlignment=textAlign_->currentData().toInt();
+    if(tool==EditTool::Text||tool==EditTool::Callout){annotation.textAlignment=textAlign_->currentData().toInt();annotation.fontFamily=fontFamily_;annotation.fontWeight=fontWeight_;}
     annotation.asset=std::move(asset);if(tool==EditTool::TextPatch)annotation.color.setAlpha(255);
     QString reason;
     if(!document_.addAnnotation(std::move(annotation),reason)){error(reason);return;}
@@ -718,7 +736,9 @@ void MainWindow::selectLayer(int index){
         preview_->setSelectionRectangle(annotationHitBounds(layer,document_.image().size()));
         preview_->setEndpointHandles(supportsEndpointHandles(layer.tool),layer.from,layer.to);
         const bool textTool=layer.tool==EditTool::Text||layer.tool==EditTool::Callout;
-        textAlign_->setEnabled(textTool);
+        textAlign_->setEnabled(textTool);font_->setEnabled(textTool);
+        if(textTool){fontFamily_=layer.fontFamily;fontWeight_=layer.fontWeight;font_->setText(fontFamily_.isEmpty()?tr("Font…"):tr("Font: %1").arg(fontFamily_));}
+        else{fontFamily_.clear();fontWeight_=-1;font_->setText(tr("Font…"));}
         {
             const QSignalBlocker blocker(textAlign_);
             if(textTool){const int alignmentIndex=textAlign_->findData(layer.textAlignment);textAlign_->setCurrentIndex(alignmentIndex>=0?alignmentIndex:0);}
@@ -728,7 +748,9 @@ void MainWindow::selectLayer(int index){
         preview_->setSelectionRectangle({});
         preview_->setEndpointHandles(false,{},{});
         const auto activeTool=static_cast<EditTool>(tool_->currentData().toInt());
-        textAlign_->setEnabled(activeTool==EditTool::Text||activeTool==EditTool::Callout);
+        const bool textTool=activeTool==EditTool::Text||activeTool==EditTool::Callout;
+        textAlign_->setEnabled(textTool);font_->setEnabled(textTool);
+        font_->setText(fontFamily_.isEmpty()?tr("Font…"):tr("Font: %1").arg(fontFamily_));
         const QSignalBlocker blocker(textAlign_);textAlign_->setCurrentIndex(0);
     }
 }

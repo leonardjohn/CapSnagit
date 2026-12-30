@@ -130,3 +130,7 @@ Verify the selected callout exposes independent handles for its text-box origin 
 
 ### Text box alignment and project schema 5 (P2.11 / v0.36.0)
 Verify point-text defaults remain visually compatible; drag a bounded text region and test left, center and right alignment with wrapping. Change alignment on an already selected Text or Callout layer and verify a single undo/redo entry, unchanged text/color/anchors and updated rendering. Validate schema 5 emits `textAlignment` for every layer, accepts only -1/0/1/2, rejects alignment on non-text tools and legacy point-text annotations, and rejects undersized explicit text boxes, and roundtrips text/callout geometry. Reopen schema 1–4 fixtures and verify legacy default alignment is retained. Font family/style selection and cross-host font rasterization remain acceptance items.
+
+
+### Font family and weight controls (P2.12 / v0.37.0)
+Verify the font picker is enabled for Text and Callout creation and for selected text/callout layers only. Choose a different available family and normal/bold weight; confirm rendering and hit bounds update, the selected layer retains text/color/geometry/alignment, and the change is undoable/redoable. Save/reopen schema 6 and verify family/weight metadata; reject overlong, whitespace-padded, control-character family names, invalid weights and font metadata on non-text layers. Reopen schemas 1–5 and confirm the legacy system-font bold default. Cross-host font availability and rasterization, italic/underline, and advanced typography remain acceptance items.
