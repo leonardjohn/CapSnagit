@@ -134,3 +134,7 @@ Verify point-text defaults remain visually compatible; drag a bounded text regio
 
 ### Font family and weight controls (P2.12 / v0.37.0)
 Verify the font picker is enabled for Text and Callout creation and for selected text/callout layers only. Choose a different available family and normal/bold weight; confirm rendering and hit bounds update, the selected layer retains text/color/geometry/alignment, and the change is undoable/redoable. Save/reopen schema 6 and verify family/weight metadata; reject overlong, whitespace-padded, control-character family names, invalid weights and font metadata on non-text layers. Reopen schemas 1–5 and confirm the legacy system-font bold default. Cross-host font availability and rasterization, italic/underline, and advanced typography remain acceptance items.
+
+
+### Italic and underline styles (P2.13 / v0.38.0)
+Verify the font picker preserves italic and underline state when editing an existing Text or Callout layer and when creating new layers. Confirm each style changes glyph rendering and hit bounds without changing text, color, anchors, alignment, family or weight; undo/redo restores the prior style. Save/reopen schema 7 with text and callout examples, verify strict boolean metadata, reject style metadata on non-text layers, and reopen schemas 1–6 with both styles disabled. Cross-host font rasterization and advanced typography remain acceptance items.
