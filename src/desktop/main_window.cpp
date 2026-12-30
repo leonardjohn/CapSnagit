@@ -76,9 +76,6 @@
 #include <QVBoxLayout>
 
 namespace capsnag {
-namespace {
-bool supportsEndpointHandles(EditTool tool){return tool==EditTool::Arrow||tool==EditTool::ArrowOpen||tool==EditTool::ArrowDouble||tool==EditTool::Line||tool==EditTool::DashedLine;}
-}
 MainWindow::MainWindow() {
     setWindowTitle(QStringLiteral("CapSnagit"));
     resize(1100,720); setMinimumSize(700,470);
