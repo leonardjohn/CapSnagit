@@ -88,11 +88,11 @@ QRect annotationHitBounds(const Annotation& layer,QSize canvas){
     if(layer.tool==EditTool::Step)pad=std::max(8,layer.thickness*3);
     else if(layer.tool==EditTool::Text){
         if(layer.from!=layer.to)r=QRect(layer.from,layer.to).normalized();
-        else{QFont font;font.setPixelSize(std::clamp(layer.thickness*5,12,128));font.setBold(true);r=QFontMetrics(font).boundingRect(layer.text).translated(layer.from);}
+        else{QFont font;if(!layer.fontFamily.isEmpty())font.setFamily(layer.fontFamily);font.setPixelSize(std::clamp(layer.thickness*5,12,128));font.setBold(layer.fontWeight==-1||layer.fontWeight==1);r=QFontMetrics(font).boundingRect(layer.text).translated(layer.from);}
         pad=4;
     }else if(layer.tool==EditTool::Callout){
         // Mirror the renderer bounds; this is a control-box hit region, not a glyph mask.
-        QFont font;font.setPixelSize(std::clamp(layer.thickness*3,12,72));font.setBold(true);
+        QFont font;if(!layer.fontFamily.isEmpty())font.setFamily(layer.fontFamily);font.setPixelSize(std::clamp(layer.thickness*3,12,72));font.setBold(layer.fontWeight==-1||layer.fontWeight==1);
         const int maxW=std::max(1,std::min(canvas.width(),320)),maxH=canvas.height();
         const int padding=std::min(8,std::max(0,(maxW-1)/4));
         const QRect measure(0,0,std::max(1,maxW-2*padding),maxH);
