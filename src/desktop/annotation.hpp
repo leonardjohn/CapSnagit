@@ -15,6 +15,8 @@ struct Annotation {
     QByteArray asset; // Custom stamp only, bounded PNG; never a file path.
     // -1 preserves the tool's legacy default; 0/1/2 are left/center/right for text and callouts.
     int textAlignment=-1;
+    QString fontFamily; // Empty preserves the system default for Text and Callout.
+    int fontWeight=-1; // -1 preserves legacy bold; 0 normal; 1 bold.
 };
 constexpr int maxAnnotations=100;
 constexpr int maxAnnotationText=2048;
