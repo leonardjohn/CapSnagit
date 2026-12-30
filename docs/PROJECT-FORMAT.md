@@ -1,6 +1,6 @@
-# CapSnagit editable project format — schemas 1–7
+# CapSnagit editable project format — schemas 1–8
 
-Schema 1 was introduced in v0.3.0-preview, schema 2 in v0.5.0-preview, schema 3 in v0.10.0-preview, schema 4 in v0.27.0-preview, schema 5 in v0.36.0-preview and schema 6 in v0.37.0-preview and schema 7 in v0.38.0-preview (same binary framing). Independently designed, private local document format, filename extension **.capsnap**. It is not SNAG/SNAGX and does not import proprietary formats. No ZIP dependency, extraction paths, external references, executable macros, user tracking or network access. Not a sanitized sharing format.
+Schema 1 was introduced in v0.3.0-preview, schema 2 in v0.5.0-preview, schema 3 in v0.10.0-preview, schema 4 in v0.27.0-preview, schema 5 in v0.36.0-preview and schema 6 in v0.37.0-preview and schema 7 in v0.38.0-preview and schema 8 in v0.40.0-preview (same binary framing). Independently designed, private local document format, filename extension **.capsnap**. It is not SNAG/SNAGX and does not import proprietary formats. No ZIP dependency, extraction paths, external references, executable macros, user tracking or network access. Not a sanitized sharing format.
 
 ## Binary framing
 
@@ -20,7 +20,7 @@ File length must exactly equal the sum; trailing chunks and unsupported schemas 
 
 ## Manifest
 
-Exactly two top-level keys: integer `schema` (1, 2, 3, 4, 5, 6 or 7), and array `layers` (at most 100 objects). Layers are drawn bottom to top, in working-bitmap physical pixel coordinates. Example:
+Exactly two top-level keys: integer `schema` (1, 2, 3, 4, 5, 6, 7 or 8), and array `layers` (at most 100 objects). Layers are drawn bottom to top, in working-bitmap physical pixel coordinates. Example:
 ```json
 {"schema":1,"layers":[{"tool":"arrow","x1":12,"y1":15,"x2":100,"y2":80,"width":4,"color":"#fff05443","text":"","visible":true}]}
 ```
@@ -40,7 +40,8 @@ Schema 4 extends schema 3 with tool identifiers `arrow-open`, `arrow-double`, an
 
 Schema 5 extends schema 4 with exactly one integer field `textAlignment` on every layer (12 fields total). Values are -1 (tool default), 0 (left), 1 (center), or 2 (right); non-default values are valid only for bounded Text boxes and Callout layers; point-text and all other tools require -1. Text annotations may use distinct x1/y1 and x2/y2 to define a bounded word-wrapped text box; identical anchors retain the legacy point-text behavior. Explicit text-box dimensions must be at least two pixels per axis. Callout alignment expands its text box to a bounded width when needed. Older readers reject schema 5; schema 1–4 files continue to load with tool-default alignment. Invalid alignment metadata fails closed.\n\nSchema 6 extends schema 5 with exactly two fields on every layer: `fontFamily` (string, empty for the system default, otherwise trimmed and at most 128 characters with no control characters) and `fontWeight` (integer -1, 0 or 1). Non-default font metadata is valid only for Text and Callout. Weight -1 preserves the legacy bold style, 0 is normal and 1 is bold. Font family is passed to the local Qt font resolver; availability and rasterization can vary by host. Older readers reject schema 6; schema 1–5 files continue to load with the legacy system font and bold weight. Invalid font metadata fails closed.\n\nSchema 7 extends schema 6 with exactly two boolean fields on every layer: `fontItalic` and `fontUnderline` (16 fields total). They default to false and may be true only for Text and Callout. The renderer applies these styles to both glyphs and corresponding hit bounds. Older readers reject schema 7; schema 1–6 files continue to load with italic and underline disabled. Invalid style metadata fails closed.
 
-Writer schema selection uses the highest required presentation schema: schema 7 when italic or underline is enabled; schema 6 when a font family or explicit weight is set; schema 5 when explicit text alignment is set; otherwise schema 4 for new line styles, schema 3 for stamps, schema 2 for other nonlegacy layers, or schema 1 for legacy-only layers.
+Writer schema selection uses the highest required presentation schema: schema 8 when any shape has an explicit fill style or secondary fill color; schema 7 when italic or underline is enabled; schema 6 when a font family or explicit weight is set; schema 5 when explicit text alignment is set; otherwise schema 4 for new line styles, schema 3 for stamps, schema 2 for other nonlegacy layers, or schema 1 for legacy-only layers.
+Schema 8 extends schema 7 with exactly two fields on every layer: `fillStyle` (integer -1, 0, 1, 2 or 3) and `fillColor2` (string, empty or a valid ARGB hex color; 18 fields total). Fill metadata is valid only for Rectangle, Ellipse, FilledRectangle, FilledEllipse and Polygon. -1 uses the tool default (outline Rectangle/Ellipse are unfilled; filled shapes and Polygon are solid), 0 means no fill, 1 solid, 2 linear gradient from the layer's top-left bounds to bottom-right using the layer color and `fillColor2`, and 3 a dense hatch using the layer color. Gradient style requires a valid secondary color; all other styles require an empty secondary color. Invalid fill metadata fails closed. Older readers reject schema 8; schema 1–7 continue to load with tool-default fills.
 Original/base PNG payloads represent decoded image pixels, not original file encoding or exact external metadata. PNG encoder/decoder behavior for unusual color profiles and bit depths still needs device testing.
 
 ## Safety and workflow
