@@ -138,3 +138,7 @@ Verify the font picker is enabled for Text and Callout creation and for selected
 
 ### Italic and underline styles (P2.13 / v0.38.0)
 Verify the font picker preserves italic and underline state when editing an existing Text or Callout layer and when creating new layers. Confirm each style changes glyph rendering and hit bounds without changing text, color, anchors, alignment, family or weight; undo/redo restores the prior style. Save/reopen schema 7 with text and callout examples, verify strict boolean metadata, reject style metadata on non-text layers, and reopen schemas 1–6 with both styles disabled. Cross-host font rasterization and advanced typography remain acceptance items.
+
+
+### Filled polygon annotations (P2.14 / v0.39.0)
+Verify the Polygon tool captures a bounded freehand point list and fills the enclosed shape with the selected color. Confirm at least three distinct non-collinear vertices are required, out-of-canvas points are rejected, layer movement translates every point, and hit bounds remain selectable. Save/reopen a polygon in schema 2 and verify tool identity and all vertices; older schema 1 readers must not be used for polygon layers. Pattern/gradient fills and self-intersection handling remain open.

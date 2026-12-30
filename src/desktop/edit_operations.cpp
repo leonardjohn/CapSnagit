@@ -15,7 +15,7 @@
 #include <vector>
 #include <utility>
 namespace capsnag {
-bool isStrokeTool(EditTool tool){return tool==EditTool::Pen||tool==EditTool::Marker;}
+bool isStrokeTool(EditTool tool){return tool==EditTool::Pen||tool==EditTool::Marker||tool==EditTool::Polygon;}
 bool isGeometryTool(EditTool tool){return tool==EditTool::Crop||tool==EditTool::CutRows||tool==EditTool::CutColumns;}
 bool isPrivacyTool(EditTool tool){return tool==EditTool::Redact||tool==EditTool::Pixelate||tool==EditTool::Blur;}
 static QImage cutBand(const QImage& source,QRect region,bool rows){
@@ -57,7 +57,7 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
     if(result.isNull()||isGeometryTool(tool)||tool==EditTool::Select||!result.rect().contains(from)||!result.rect().contains(to)||
        (from==to&&tool!=EditTool::Text&&tool!=EditTool::Step&&!isStrokeTool(tool))||
        ((tool==EditTool::Text||tool==EditTool::Callout||tool==EditTool::Step)&&text.trimmed().isEmpty()))return false;
-    if(isStrokeTool(tool)&&(points.size()<2||points.size()>maxStrokePoints||
+    if(isStrokeTool(tool)&&(points.size()<(tool==EditTool::Polygon?3u:2u)||points.size()>maxStrokePoints||
        !std::all_of(points.begin(),points.end(),[&](QPoint p){return result.rect().contains(p); })))return false;
     const QRect region=QRect(from,to).normalized().intersected(result.rect());
     QImage part;
@@ -84,6 +84,11 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
         if(tool==EditTool::Marker){ink.setAlpha(std::min(ink.alpha(),105));painter.setPen(QPen(ink,std::min(128,thickness*3),Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));}
         QPolygon polygon;polygon.reserve(int(points.size()));for(auto p:points)polygon.append(p);
         painter.drawPolyline(polygon);break;
+    }
+    case EditTool::Polygon:{
+        if(points.size()<3)return false;
+        QPolygon polygon;polygon.reserve(int(points.size()));for(auto p:points)polygon.append(p);
+        painter.setBrush(ink);painter.drawPolygon(polygon);break;
     }
     case EditTool::Line: painter.drawLine(from,to); break;
     case EditTool::DashedLine:{

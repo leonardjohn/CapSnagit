@@ -13,6 +13,7 @@ QString annotationName(EditTool tool){
     case EditTool::ArrowOpen:return QStringLiteral("arrow-open");
     case EditTool::ArrowDouble:return QStringLiteral("arrow-double");
     case EditTool::DashedLine:return QStringLiteral("line-dashed");
+    case EditTool::Polygon:return QStringLiteral("polygon");
     case EditTool::Rectangle:return QStringLiteral("rectangle");
     case EditTool::Ellipse:return QStringLiteral("ellipse");
     case EditTool::Line:return QStringLiteral("line");
@@ -40,7 +41,7 @@ bool parseAnnotationName(const QString& name,EditTool& tool){
     for(auto candidate:{EditTool::Arrow,EditTool::Rectangle,EditTool::Ellipse,EditTool::Line,EditTool::Highlight,EditTool::Text,EditTool::Pixelate,EditTool::Redact,
         EditTool::Pen,EditTool::Marker,EditTool::Callout,EditTool::Step,EditTool::Spotlight,
         EditTool::Magnify,EditTool::Blur,EditTool::FilledRectangle,EditTool::FilledEllipse,EditTool::TextPatch,EditTool::Stamp,
-        EditTool::ArrowOpen,EditTool::ArrowDouble,EditTool::DashedLine}){
+        EditTool::ArrowOpen,EditTool::ArrowDouble,EditTool::DashedLine,EditTool::Polygon}){
         if(name==annotationName(candidate)){tool=candidate;return true;}
     }
     return false;
@@ -73,6 +74,14 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
            layer.points.front()!=layer.from||layer.points.back()!=layer.to||
            !std::all_of(layer.points.begin(),layer.points.end(),[&](QPoint p){return bounds.contains(p);})||
            std::all_of(layer.points.begin(),layer.points.end(),[&](QPoint p){return p==layer.from;}))return bad();
+        if(layer.tool==EditTool::Polygon){
+            std::vector<QPoint> unique;
+            for(const auto point:layer.points)if(std::find(unique.begin(),unique.end(),point)==unique.end())unique.push_back(point);
+            if(unique.size()<3)return bad();
+            qint64 twiceArea=0;
+            for(std::size_t i=0;i<layer.points.size();++i){const auto a=layer.points[i],b=layer.points[(i+1)%layer.points.size()];twiceArea+=qint64(a.x())*b.y()-qint64(b.x())*a.y();}
+            if(twiceArea==0)return bad();
+        }
         return true;
     }
     if(!layer.points.empty())return bad();

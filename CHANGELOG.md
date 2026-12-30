@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.0-preview — filled polygon annotations
+
+- Add a freehand filled-polygon drawing tool using the existing bounded stroke point pipeline.
+- Require at least three distinct non-collinear vertices, preserve point coordinates through layer movement and project schema 2, and render a filled interior with the selected color.
+- Add polygon validation, interior/exterior pixel rendering and project save/reopen regressions. Pattern and gradient fills remain open.
+
 ## 0.38.0-preview — italic and underline typography
 
 - Extend the Text and Callout font picker with italic and underline styles.
