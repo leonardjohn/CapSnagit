@@ -203,3 +203,8 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 - Save/reopen schema 7 with styled Text and Callout layers; verify both boolean fields and strict rejection on non-text layers.
 - Reopen schemas 1–6 and confirm italic/underline default to disabled.
 - Cross-host font rasterization and advanced typography remain pending.
+## P2.14 filled polygon
+- Draw a polygon using the freehand point path and confirm the enclosed area is filled with the selected color and the outline follows the vertices.
+- Verify three distinct non-collinear vertices are required, all points remain inside the image, and movement translates every vertex.
+- Save/reopen a polygon project and verify all vertices and the Polygon tool identifier survive using schema 2.
+- Pattern/gradient fills and self-intersection handling remain pending.
