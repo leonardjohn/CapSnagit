@@ -554,7 +554,14 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
             if(!batch.ok())reason=batch.message;
             else frames=batch.frames;
         }
-        const bool valid=validBefore&&!frames.empty();
+        bool valid=validBefore&&!frames.empty();
+        // The live overlay was drawn against the originally selected display geometry.
+        // Refuse if the backend reports changed topology/geometry before the pixel read;
+        // otherwise the same global rectangle could be silently applied to a different frame.
+        if(valid&&useLiveRegion&&frames.front().logicalGeometry!=sources.front().logicalGeometry){
+            valid=false;
+            reason=tr("Display geometry changed during region selection. Select the region again.");
+        }
         const QPoint pointerAfter=withMarker&&valid?QCursor::pos():QPoint{};
         if(valid)result=mode==CaptureMode::AllDisplays?composeLogicalDisplays(frames,reason):frames.front().pixels;
         std::vector<QRect> selectedRegions;
