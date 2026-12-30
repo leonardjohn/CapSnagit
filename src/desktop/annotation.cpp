@@ -5,6 +5,7 @@
 #include <QRect>
 #include <QPainter>
 #include <algorithm>
+#include <cstdlib>
 namespace capsnag {
 QString annotationName(EditTool tool){
     switch(tool){
@@ -60,6 +61,9 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
        !layer.color.isValid()||layer.thickness<1||layer.thickness>128||layer.text.size()>maxAnnotationText)
         return bad();
     if(layer.tool!=EditTool::Stamp&&!layer.asset.isEmpty())return bad();
+    const bool textTool=layer.tool==EditTool::Text||layer.tool==EditTool::Callout;
+    if((textTool&&(layer.textAlignment< -1||layer.textAlignment>2))||(!textTool&&layer.textAlignment!=-1)||
+       (layer.tool==EditTool::Text&&layer.from==layer.to&&layer.textAlignment!=-1))return bad();
     if(isStrokeTool(layer.tool)){
         if(!layer.text.isEmpty()||layer.points.size()<2||layer.points.size()>maxStrokePoints||
            layer.points.front()!=layer.from||layer.points.back()!=layer.to||
@@ -72,7 +76,8 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
         bool ok=false;const int n=layer.text.toInt(&ok);
         if(!ok||n<1||n>999||QString::number(n)!=layer.text||layer.from!=layer.to)return bad();
     }else if(layer.tool==EditTool::Text||layer.tool==EditTool::Callout){
-        if(layer.text.trimmed().isEmpty()||(layer.tool==EditTool::Callout&&layer.from==layer.to))return bad();
+        if(layer.text.trimmed().isEmpty()||(layer.tool==EditTool::Callout&&layer.from==layer.to)||
+           (layer.tool==EditTool::Text&&layer.from!=layer.to&&(std::abs(layer.to.x()-layer.from.x())<2||std::abs(layer.to.y()-layer.from.y())<2)))return bad();
     }else if(layer.tool==EditTool::Stamp){
         if(layer.from==layer.to||!validStamp(layer.text,layer.asset))return bad();
     }else if(layer.tool==EditTool::TextPatch){
@@ -92,7 +97,7 @@ QImage renderAnnotations(const QImage& base,const std::vector<Annotation>& layer
     auto result=base.convertToFormat(QImage::Format_ARGB32_Premultiplied);
     if(result.isNull()){error=QStringLiteral("Could not allocate annotation canvas.");return {};}
     for(const auto& layer:layers){
-        if(layer.visible&&!paintAnnotation(result,layer.tool,layer.from,layer.to,layer.color,layer.thickness,layer.text,layer.points,layer.asset)){
+        if(layer.visible&&!paintAnnotation(result,layer.tool,layer.from,layer.to,layer.color,layer.thickness,layer.text,layer.points,layer.asset,layer.textAlignment)){
             error=QStringLiteral("Could not render annotation.");return {};
         }
     }

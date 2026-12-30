@@ -53,7 +53,7 @@ QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
     return result;
 }
 bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
-                     const QColor& color,int thickness,const QString& text,const std::vector<QPoint>& points,const QByteArray& asset){
+                     const QColor& color,int thickness,const QString& text,const std::vector<QPoint>& points,const QByteArray& asset,int textAlignment){
     if(result.isNull()||isGeometryTool(tool)||tool==EditTool::Select||!result.rect().contains(from)||!result.rect().contains(to)||
        (from==to&&tool!=EditTool::Text&&tool!=EditTool::Step&&!isStrokeTool(tool))||
        ((tool==EditTool::Text||tool==EditTool::Callout||tool==EditTool::Step)&&text.trimmed().isEmpty()))return false;
@@ -123,8 +123,11 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
     case EditTool::Highlight:
         ink.setAlpha(85); painter.fillRect(region,ink); break;
     case EditTool::Text: {
-        QFont font=painter.font(); font.setPixelSize(std::clamp(thickness*5,12,128)); font.setBold(true);
-        painter.setFont(font); painter.drawText(from,text.left(2048)); break;
+        QFont font=painter.font();font.setPixelSize(std::clamp(thickness*5,12,128));font.setBold(true);painter.setFont(font);
+        const Qt::Alignment alignment=textAlignment==0?Qt::AlignLeft:textAlignment==1?Qt::AlignHCenter:textAlignment==2?Qt::AlignRight:Qt::AlignLeft;
+        if(from==to)painter.drawText(from,text.left(2048));
+        else painter.drawText(region,Qt::TextWordWrap|Qt::AlignVCenter|alignment,text.left(2048));
+        break;
     }
     case EditTool::TextPatch:{
         ink.setAlpha(255);painter.fillRect(region,ink);
@@ -143,11 +146,14 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
         const int padding=std::min(8,std::max(0,(maxW-1)/4));
         const QRect measure(0,0,std::max(1,maxW-2*padding),maxH);
         const QRect measured=QFontMetrics(font).boundingRect(measure,Qt::TextWordWrap|Qt::AlignLeft,text);
-        const int boxW=std::clamp(measured.width()+2*padding,1,maxW),boxH=std::clamp(measured.height()+2*padding,1,maxH);
+        int boxW=std::clamp(measured.width()+2*padding,1,maxW);
+        if(textAlignment!=-1)boxW=std::max(boxW,std::min(maxW,220));
+        const int boxH=std::clamp(measured.height()+2*padding,1,maxH);
         QRect box(std::clamp(from.x(),0,result.width()-boxW),std::clamp(from.y(),0,result.height()-boxH),boxW,boxH);
         painter.drawLine(box.center(),to);painter.setBrush(Qt::white);painter.drawRoundedRect(box,5,5);
         painter.setPen(Qt::black);
-        painter.drawText(box.adjusted(padding,padding,-padding,-padding),Qt::TextWordWrap|Qt::AlignCenter,text);
+        const Qt::Alignment alignment=textAlignment==0?Qt::AlignLeft:textAlignment==1?Qt::AlignHCenter:textAlignment==2?Qt::AlignRight:Qt::AlignCenter;
+        painter.drawText(box.adjusted(padding,padding,-padding,-padding),Qt::TextWordWrap|alignment,text);
         break;
     }
     case EditTool::Step:{

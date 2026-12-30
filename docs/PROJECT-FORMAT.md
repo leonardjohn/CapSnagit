@@ -1,6 +1,6 @@
-# CapSnagit editable project format — schemas 1–4
+# CapSnagit editable project format — schemas 1–5
 
-Schema 1 introduced in v0.3.0-preview, schema 2 in v0.5.0-preview, schema 3 in v0.10.0-preview and schema 4 in v0.27.0-preview (same binary framing). Independently designed, private local document format, filename extension **.capsnap**. It is not SNAG/SNAGX and does not import proprietary formats. No ZIP dependency, extraction paths, external references, executable macros, user tracking or network access. Not a sanitized sharing format.
+Schema 1 introduced in v0.3.0-preview, schema 2 in v0.5.0-preview, schema 3 in v0.10.0-preview and schema 4 in v0.27.0-preview and schema 5 in v0.36.0-preview (same binary framing). Independently designed, private local document format, filename extension **.capsnap**. It is not SNAG/SNAGX and does not import proprietary formats. No ZIP dependency, extraction paths, external references, executable macros, user tracking or network access. Not a sanitized sharing format.
 
 ## Binary framing
 
@@ -20,7 +20,7 @@ File length must exactly equal the sum; trailing chunks and unsupported schemas 
 
 ## Manifest
 
-Exactly two top-level keys: integer `schema` (1, 2, 3 or 4), and array `layers` (at most 100 objects). Layers are drawn bottom to top, in working-bitmap physical pixel coordinates. Example:
+Exactly two top-level keys: integer `schema` (1, 2, 3, 4 or 5), and array `layers` (at most 100 objects). Layers are drawn bottom to top, in working-bitmap physical pixel coordinates. Example:
 ```json
 {"schema":1,"layers":[{"tool":"arrow","x1":12,"y1":15,"x2":100,"y2":80,"width":4,"color":"#fff05443","text":"","visible":true}]}
 ```
@@ -38,7 +38,7 @@ Schema 3 adds **stamp** and exactly one field `stampPng` on every layer (canonic
 
 Schema 4 extends schema 3 with tool identifiers `arrow-open`, `arrow-double`, and `line-dashed`. All eleven existing fields retain the same validation. Line styles require distinct in-bounds anchors, empty text, points and stampPng; mixed projects can contain any valid older tools and stamps. The writer chooses schema 4 only when a new style is present; schema 1–3 readers reject the new schema and schema 1–3 manifests cannot declare the new identifiers.
 
-Original/base PNG payloads represent decoded image pixels, not original file encoding or exact external metadata. PNG encoder/decoder behavior for unusual color profiles and bit depths still needs device testing.
+Schema 5 extends schema 4 with exactly one integer field `textAlignment` on every layer (12 fields total). Values are -1 (tool default), 0 (left), 1 (center), or 2 (right); non-default values are valid only for bounded Text boxes and Callout layers; point-text and all other tools require -1. Text annotations may use distinct x1/y1 and x2/y2 to define a bounded word-wrapped text box; identical anchors retain the legacy point-text behavior. Explicit text-box dimensions must be at least two pixels per axis. Callout alignment expands its text box to a bounded width when needed. Older readers reject schema 5; schema 1–4 files continue to load with tool-default alignment. Invalid alignment metadata fails closed.\n\nOriginal/base PNG payloads represent decoded image pixels, not original file encoding or exact external metadata. PNG encoder/decoder behavior for unusual color profiles and bit depths still needs device testing.
 
 ## Safety and workflow
 

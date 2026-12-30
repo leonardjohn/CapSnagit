@@ -81,6 +81,7 @@ private:
     QPushButton* export_ = nullptr;
     QComboBox* tool_ = nullptr;
     QSpinBox* stroke_ = nullptr;
+    QComboBox* textAlign_=nullptr;
     QComboBox* zoom_=nullptr;
     QComboBox* snap_=nullptr;
     QComboBox* stylesBox_=nullptr;

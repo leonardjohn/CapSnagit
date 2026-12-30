@@ -13,6 +13,8 @@ struct Annotation {
     bool visible=true;
     std::vector<QPoint> points; // Stroke tools only; physical coordinates.
     QByteArray asset; // Custom stamp only, bounded PNG; never a file path.
+    // -1 preserves the tool's legacy default; 0/1/2 are left/center/right for text and callouts.
+    int textAlignment=-1;
 };
 constexpr int maxAnnotations=100;
 constexpr int maxAnnotationText=2048;

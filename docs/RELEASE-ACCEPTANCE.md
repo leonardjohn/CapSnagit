@@ -1,4 +1,4 @@
-# CapSnagit v0.35.0-preview — local acceptance guide
+# CapSnagit v0.36.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -183,3 +183,11 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 25. Live region overlay: on each stable-display OS, select a region while the desktop remains live; verify overlay boundaries, focus, Escape cancellation, topmost behavior, no overlay pixels in the final image, exact physical crop and mixed-DPI/negative-origin mapping. Change display geometry/scale before capture and verify refusal. On Wayland, verify the system portal remains in control and the frozen-frame region selector is used instead.
 
 26. Live overlay UI regression: verify synthetic drag geometry is returned exactly, an undersized selection is not accepted, and Escape cancels with no region. Repeat manually on native window systems to verify real desktop composition and focus.
+
+## P2.11 text alignment and schema 5
+- Verify legacy point-text defaults remain visually unchanged.
+- Drag a bounded text box and check left, center and right alignment with wrapping; verify alignment edits on selected Text and Callout layers are undoable and redoable.
+- Verify callout text-box alignment does not move the leader target or alter text/color.
+- Save/reopen a schema 5 project containing both aligned text and callout layers; verify exact alignment and geometry.
+- Reopen schema 1–4 fixtures and confirm legacy tool-default alignment remains unchanged.
+- Cross-host font rasterization, font family/style selection, native screen-reader announcement and keyboard endpoint editing remain pending acceptance.

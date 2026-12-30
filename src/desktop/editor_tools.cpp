@@ -87,13 +87,21 @@ QRect annotationHitBounds(const Annotation& layer,QSize canvas){
     auto r=annotationAnchors(layer);int pad=std::max(4,layer.thickness/2);
     if(layer.tool==EditTool::Step)pad=std::max(8,layer.thickness*3);
     else if(layer.tool==EditTool::Text){
-        QFont font;font.setPixelSize(std::clamp(layer.thickness*5,12,128));font.setBold(true);
-        r=QFontMetrics(font).boundingRect(layer.text).translated(layer.from);pad=4;
+        if(layer.from!=layer.to)r=QRect(layer.from,layer.to).normalized();
+        else{QFont font;font.setPixelSize(std::clamp(layer.thickness*5,12,128));font.setBold(true);r=QFontMetrics(font).boundingRect(layer.text).translated(layer.from);}
+        pad=4;
     }else if(layer.tool==EditTool::Callout){
-        // Conservative control-point estimate, not a hit mask of every rendered glyph.
+        // Mirror the renderer bounds; this is a control-box hit region, not a glyph mask.
         QFont font;font.setPixelSize(std::clamp(layer.thickness*3,12,72));font.setBold(true);
-        auto box=QFontMetrics(font).boundingRect(QRect(0,0,std::min(canvas.width(),320),canvas.height()),Qt::TextWordWrap,layer.text);
-        box.moveTopLeft(layer.from);r=r.united(box);pad=8;
+        const int maxW=std::max(1,std::min(canvas.width(),320)),maxH=canvas.height();
+        const int padding=std::min(8,std::max(0,(maxW-1)/4));
+        const QRect measure(0,0,std::max(1,maxW-2*padding),maxH);
+        const QRect measured=QFontMetrics(font).boundingRect(measure,Qt::TextWordWrap|Qt::AlignLeft,layer.text);
+        int boxW=std::clamp(measured.width()+2*padding,1,maxW);
+        if(layer.textAlignment!=-1)boxW=std::max(boxW,std::min(maxW,220));
+        const int boxH=std::clamp(measured.height()+2*padding,1,maxH);
+        QRect box(std::clamp(layer.from.x(),0,canvas.width()-boxW),std::clamp(layer.from.y(),0,canvas.height()-boxH),boxW,boxH);
+        r=r.united(box);pad=8;
     }
     return r.adjusted(-pad,-pad,pad,pad).intersected(QRect(QPoint(0,0),canvas));
 }
