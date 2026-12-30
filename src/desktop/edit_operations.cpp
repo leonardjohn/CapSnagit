@@ -4,6 +4,7 @@
 #include "core/stitch.hpp"
 #include "core/workspace.hpp"
 #include <QPainter>
+#include <QLinearGradient>
 #include <QFont>
 #include <QPen>
 #include <QPolygonF>
@@ -53,7 +54,7 @@ QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
     return result;
 }
 bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
-                     const QColor& color,int thickness,const QString& text,const std::vector<QPoint>& points,const QByteArray& asset,int textAlignment,const QString& fontFamily,int fontWeight,bool fontItalic,bool fontUnderline){
+                     const QColor& color,int thickness,const QString& text,const std::vector<QPoint>& points,const QByteArray& asset,int textAlignment,const QString& fontFamily,int fontWeight,bool fontItalic,bool fontUnderline,int fillStyle,const QColor& fillColor2){
     if(result.isNull()||isGeometryTool(tool)||tool==EditTool::Select||!result.rect().contains(from)||!result.rect().contains(to)||
        (from==to&&tool!=EditTool::Text&&tool!=EditTool::Step&&!isStrokeTool(tool))||
        ((tool==EditTool::Text||tool==EditTool::Callout||tool==EditTool::Step)&&text.trimmed().isEmpty()))return false;
@@ -75,11 +76,20 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
     auto ink=color.isValid()?color:QColor(Qt::red);
     thickness=std::clamp(thickness,1,128);
     painter.setPen(QPen(ink, thickness, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    const bool fillTool=tool==EditTool::Rectangle||tool==EditTool::Ellipse||tool==EditTool::FilledRectangle||tool==EditTool::FilledEllipse||tool==EditTool::Polygon;
+    if(fillTool&&(fillStyle< -1||fillStyle>3||(fillStyle==2&&!fillColor2.isValid())||(fillStyle!=2&&fillColor2.isValid())))return false;
+    const auto fillBrush=[&](const QRect& area){
+        const int style=fillStyle==-1?((tool==EditTool::FilledRectangle||tool==EditTool::FilledEllipse||tool==EditTool::Polygon)?1:0):fillStyle;
+        if(style==0)return QBrush(Qt::NoBrush);
+        if(style==1)return QBrush(ink);
+        if(style==2){QLinearGradient gradient(area.topLeft(),area.bottomRight());gradient.setColorAt(0.0,ink);gradient.setColorAt(1.0,fillColor2);return QBrush(gradient);}
+        return QBrush(ink,Qt::Dense4Pattern);
+    };
     switch (tool) {
-    case EditTool::Rectangle: painter.drawRect(region); break;
-    case EditTool::Ellipse: painter.drawEllipse(region); break;
-    case EditTool::FilledRectangle:painter.fillRect(region,ink);break;
-    case EditTool::FilledEllipse:painter.setBrush(ink);painter.drawEllipse(region);break;
+    case EditTool::Rectangle: painter.setBrush(fillBrush(region));painter.drawRect(region);break;
+    case EditTool::Ellipse: painter.setBrush(fillBrush(region));painter.drawEllipse(region);break;
+    case EditTool::FilledRectangle:painter.setBrush(fillBrush(region));painter.drawRect(region);break;
+    case EditTool::FilledEllipse:painter.setBrush(fillBrush(region));painter.drawEllipse(region);break;
     case EditTool::Pen:case EditTool::Marker:{
         if(tool==EditTool::Marker){ink.setAlpha(std::min(ink.alpha(),105));painter.setPen(QPen(ink,std::min(128,thickness*3),Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));}
         QPolygon polygon;polygon.reserve(int(points.size()));for(auto p:points)polygon.append(p);
@@ -87,8 +97,9 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
     }
     case EditTool::Polygon:{
         if(points.size()<3)return false;
-        QPolygon polygon;polygon.reserve(int(points.size()));for(auto p:points)polygon.append(p);
-        painter.setBrush(ink);painter.drawPolygon(polygon);break;
+        QPolygon polygon;polygon.reserve(int(points.size()));QRect polygonBounds;
+        for(auto p:points){polygon.append(p);polygonBounds=polygonBounds.isNull()?QRect(p,QSize(1,1)):polygonBounds.united(QRect(p,QSize(1,1)));}
+        painter.setBrush(fillBrush(polygonBounds));painter.drawPolygon(polygon);break;
     }
     case EditTool::Line: painter.drawLine(from,to); break;
     case EditTool::DashedLine:{
