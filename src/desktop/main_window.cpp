@@ -275,13 +275,13 @@ MainWindow::MainWindow() {
         QFont initial;
         if(selectedLayer_>=0&&selectedLayer_<int(document_.annotations().size())){
             const auto& layer=document_.annotations()[std::size_t(selectedLayer_)];
-            if(layer.tool==EditTool::Text||layer.tool==EditTool::Callout){if(!layer.fontFamily.isEmpty())initial.setFamily(layer.fontFamily);initial.setBold(layer.fontWeight==-1||layer.fontWeight==1);}
-        }else{if(!fontFamily_.isEmpty())initial.setFamily(fontFamily_);initial.setBold(fontWeight_==-1||fontWeight_==1);}
+            if(layer.tool==EditTool::Text||layer.tool==EditTool::Callout){if(!layer.fontFamily.isEmpty())initial.setFamily(layer.fontFamily);initial.setBold(layer.fontWeight==-1||layer.fontWeight==1);initial.setItalic(layer.fontItalic);initial.setUnderline(layer.fontUnderline);}
+        }else{if(!fontFamily_.isEmpty())initial.setFamily(fontFamily_);initial.setBold(fontWeight_==-1||fontWeight_==1);initial.setItalic(fontItalic_);initial.setUnderline(fontUnderline_);}
         bool ok=false;const QFont selected=QFontDialog::getFont(&ok,initial,this,tr("Text font"));if(!ok)return;
-        fontFamily_=selected.family();fontWeight_=selected.bold()?1:0;
+        fontFamily_=selected.family();fontWeight_=selected.bold()?1:0;fontItalic_=selected.italic();fontUnderline_=selected.underline();
         if(selectedLayer_>=0&&selectedLayer_<int(document_.annotations().size())){
             auto layer=document_.annotations()[std::size_t(selectedLayer_)];
-            if(layer.tool==EditTool::Text||layer.tool==EditTool::Callout){layer.fontFamily=fontFamily_;layer.fontWeight=fontWeight_;commitSelected(std::move(layer),tr("Text font updated"));}
+            if(layer.tool==EditTool::Text||layer.tool==EditTool::Callout){layer.fontFamily=fontFamily_;layer.fontWeight=fontWeight_;layer.fontItalic=fontItalic_;layer.fontUnderline=fontUnderline_;commitSelected(std::move(layer),tr("Text font updated"));}
         }
         font_->setText(tr("Font: %1").arg(fontFamily_));
     });
@@ -723,7 +723,7 @@ void MainWindow::applySelection(QPoint from,QPoint to) {
         return;
     }
     Annotation annotation{tool,from,to,color_,stroke_->value(),text,true};
-    if(tool==EditTool::Text||tool==EditTool::Callout){annotation.textAlignment=textAlign_->currentData().toInt();annotation.fontFamily=fontFamily_;annotation.fontWeight=fontWeight_;}
+    if(tool==EditTool::Text||tool==EditTool::Callout){annotation.textAlignment=textAlign_->currentData().toInt();annotation.fontFamily=fontFamily_;annotation.fontWeight=fontWeight_;annotation.fontItalic=fontItalic_;annotation.fontUnderline=fontUnderline_;}
     annotation.asset=std::move(asset);if(tool==EditTool::TextPatch)annotation.color.setAlpha(255);
     QString reason;
     if(!document_.addAnnotation(std::move(annotation),reason)){error(reason);return;}
@@ -737,8 +737,8 @@ void MainWindow::selectLayer(int index){
         preview_->setEndpointHandles(supportsEndpointHandles(layer.tool),layer.from,layer.to);
         const bool textTool=layer.tool==EditTool::Text||layer.tool==EditTool::Callout;
         textAlign_->setEnabled(textTool);font_->setEnabled(textTool);
-        if(textTool){fontFamily_=layer.fontFamily;fontWeight_=layer.fontWeight;font_->setText(fontFamily_.isEmpty()?tr("Font…"):tr("Font: %1").arg(fontFamily_));}
-        else{fontFamily_.clear();fontWeight_=-1;font_->setText(tr("Font…"));}
+        if(textTool){fontFamily_=layer.fontFamily;fontWeight_=layer.fontWeight;fontItalic_=layer.fontItalic;fontUnderline_=layer.fontUnderline;font_->setText(fontFamily_.isEmpty()?tr("Font…"):tr("Font: %1").arg(fontFamily_));}
+        else{fontFamily_.clear();fontWeight_=-1;fontItalic_=false;fontUnderline_=false;font_->setText(tr("Font…"));}
         {
             const QSignalBlocker blocker(textAlign_);
             if(textTool){const int alignmentIndex=textAlign_->findData(layer.textAlignment);textAlign_->setCurrentIndex(alignmentIndex>=0?alignmentIndex:0);}
