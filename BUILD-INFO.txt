@@ -1,7 +1,7 @@
 Project: CapSnagit
 Version: 0.33.0-preview
 Scope: incomplete development candidate, no production parity certification
-Current milestone: P1.5 live drag-region overlay on stable-display providers with exact logical-to-physical mapping; Wayland retains portal-authorized frozen-frame selection. P1.5 exact-commit CI and native overlay acceptance pending.
+Current milestone: P1.6 macOS Accessibility visible-object capture, stacked on P1.5 live drag-region overlay. P1.6 code and docs are committed on p1.6-macos-accessibility-object-capture-current; CI and native permission/Retina acceptance pending. P1.5 exact-head Linux x64 and Windows x64 Build/Test passed in run 52715879611; macOS Intel and Apple Silicon jobs remain queued.
 Repository: leonardjohn/CapSnagit (public; owner changed visibility 2026-12-27)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture requires XDG Desktop Portal ScreenCast, PipeWire and Qt Multimedia FFmpeg support
@@ -10,5 +10,6 @@ P1.1 corrective commit c62d4d2: run 52538455042 Build and Test PASS on Linux x64
 P1.2 exact-commit run 52546341594: Linux x64, Windows x64 and macOS Intel Build/Test PASS. Apple Silicon retry job 163148472254 is queued; no result yet.
 P1.3 exact-commit run 52559157761: Linux x64 and Windows x64 Build/Test PASS. macOS Intel retry job 163148498732 is queued; Apple Silicon retry is still blocked by the active run. No native Windows frame or Wayland compositor acceptance is claimed.
 P1.4 exact-commit run 52560801299: Linux x64 Build/Test PASS including the editor-only build with CAPSNAGIT_BUILD_RECORDING=OFF; Windows x64 and macOS Intel Build/Test PASS. Apple Silicon retry job 163148512337 is queued.
-P1.5 current head 79bb761: live region overlay, physical-pixel mapping and stale-display-geometry refusal committed. Exact-head CI run 52715536074 is active/queued across Linux x64, Windows x64, macOS Intel and Apple Silicon; no result yet. Prior run 52564895467 passed Linux x64 and Windows x64; macOS Intel retry job 163147316904 is in progress. Native overlay/device acceptance remains NOT YET VERIFIED.
+P1.5 exact-head commit f588abf: live region overlay, physical-pixel mapping and stale-display-geometry refusal committed. Run 52715879611: Linux x64 and Windows x64 Build/Test PASS; macOS Intel job 163149249770 and Apple Silicon job 163149249432 remain queued. Native overlay focus, physical mapping, topology and live device acceptance remain NOT YET VERIFIED.
+P1.6: adds macOS Accessibility API object capture; only role and bounds are queried, secure/unclassified text fields and offscreen/cross-display/unstable targets are refused, and only visible pixels are captured. Accessibility permission is user-granted in System Settings. Exact-head CI and native macOS permission/Retina acceptance pending.
 Third-party binary inclusion: SDK deployment only in CI; public CI artifacts include deployed SDK runtime; distribution license review pending
