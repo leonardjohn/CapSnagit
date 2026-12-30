@@ -1,7 +1,7 @@
 Project: CapSnagit
-Version: 0.36.0-preview
+Version: 0.37.0-preview
 Scope: incomplete development candidate, no production parity certification
-Current milestone: P2.11 editable text-box alignment and project schema 5, stacked on P2.10 callout anchors and P2.9 line/arrow endpoint handles. Alignment controls, strict schema parsing, rendering, hit-testing and project roundtrip tests are committed; exact-head CI pending. Font family/style selection and cross-host typography validation remain open. P1.6 code head 5dad671a passed run 52723157394 on Linux x64, Windows x64, macOS Intel and Apple Silicon; the follow-up BUILD-INFO commit was tested separately. Native macOS Accessibility permission/Retina/multi-display acceptance remains pending.
+Current milestone: P2.12 per-layer font family and normal/bold weight controls, stacked on P2.11 text alignment/schema 5, P2.10 callout anchors and P2.9 line/arrow endpoint handles. Font picker, schema 6 parsing, rendering/hit bounds and project roundtrip tests are committed; exact-head CI pending. Italic/underline and cross-host typography validation remain open. P1.6 code head 5dad671a passed run 52723157394 on Linux x64, Windows x64, macOS Intel and Apple Silicon; the follow-up BUILD-INFO commit was tested separately. Native macOS Accessibility permission/Retina/multi-display acceptance remains pending.
 Repository: leonardjohn/CapSnagit (public; owner changed visibility 2026-12-27)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture requires XDG Desktop Portal ScreenCast, PipeWire and Qt Multimedia FFmpeg support
