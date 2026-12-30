@@ -46,7 +46,7 @@ int main(int argc,char** argv){
     mouse(canvas,QEvent::MouseMove,zoomFinish,Qt::NoButton,Qt::LeftButton);
     mouse(canvas,QEvent::MouseButtonRelease,zoomFinish,Qt::LeftButton,Qt::NoButton);
     check(endpoint==0&&moved==QPoint(45,50),"endpoint mapping remains exact at 200 percent zoom");
-    canvas.setEndpointHandles(false,{},{});
+    canvas.setEndpointHandles(false,{},{});canvas.setZoomPercent(0);app.processEvents();
     mouse(canvas,QEvent::MouseButtonPress,posFor(d,image.size(),{20,20}),Qt::LeftButton,Qt::LeftButton);
     mouse(canvas,QEvent::MouseMove,posFor(d,image.size(),{25,25}),Qt::NoButton,Qt::LeftButton);
     mouse(canvas,QEvent::MouseButtonRelease,posFor(d,image.size(),{25,25}),Qt::LeftButton,Qt::NoButton);
