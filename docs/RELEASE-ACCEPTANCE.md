@@ -1,4 +1,4 @@
-# CapSnagit v0.30.0-preview — local acceptance guide
+# CapSnagit v0.33.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -21,7 +21,7 @@ Use synthetic data only. Record OS/version/architecture, git commit, exact artif
 5. Export PNG, JPEG, BMP, WebP or TIFF where Qt reports encoder availability. Clipboard copying only on explicit user command. Verify codec support and no unintended file replacement.
 6. If trusted local Tesseract with selected language data is installed, invoke OCR from the Edit menu. Verify recognized text, bounding boxes and confidence in the review dialog; cancel without copying, retry and explicitly copy reviewed text. Timeout, cancellation and missing executable must report failure without changing the workspace.
 7. Open Recording > Local recording studio (experimental). Select display and no audio, start, pause/resume, stop, save to a new MP4 path. Confirm indicator, permission, codec and playback. See extended recording cases below; no claim of real-device sync or encoder reliability until tested.
-8. Close or replace unexported workspace; confirm no silent replacement. On Wayland, display capture/recording are disabled; verify local image editing still works.
+8. Close or replace unexported workspace; confirm no silent replacement. On Wayland, verify monitor still capture through the system XDG ScreenCast portal and PipeWire, with portal-controlled source selection and frozen-frame region cropping. Deny/cancel portal access and confirm no fallback to XWayland or another display. Window capture and recording remain backend-dependent; verify unsupported sources fail clearly while local image editing remains available.
 9. Inspect no app-generated network traffic using your normal local tooling; this is planned security acceptance, not validated by source alone.
 
 ## New capture and library cases
