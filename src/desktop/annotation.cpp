@@ -78,6 +78,9 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
             std::vector<QPoint> unique;
             for(const auto point:layer.points)if(std::find(unique.begin(),unique.end(),point)==unique.end())unique.push_back(point);
             if(unique.size()<3)return bad();
+            qint64 twiceArea=0;
+            for(std::size_t i=0;i<layer.points.size();++i){const auto a=layer.points[i],b=layer.points[(i+1)%layer.points.size()];twiceArea+=qint64(a.x())*b.y()-qint64(b.x())*a.y();}
+            if(twiceArea==0)return bad();
         }
         return true;
     }
