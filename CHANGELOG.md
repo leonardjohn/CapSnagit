@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.38.0-preview — italic and underline typography
+
+- Extend the Text and Callout font picker with italic and underline styles.
+- Apply style metadata to rendering and hit bounds; persist changes through the existing undo/redo path.
+- Introduce editable project schema 7 with strict per-layer italic/underline booleans; continue reading schemas 1–6 unchanged.
+- Add rendering, validation, and schema 7 text/callout project roundtrip regressions. Cross-host font rasterization and advanced typography remain open.
+
 ## 0.37.0-preview — font family and weight controls
 
 - Add a font picker for Text and Callout annotations, storing the selected family and normal/bold weight per layer.
