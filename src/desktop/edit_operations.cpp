@@ -53,7 +53,7 @@ QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
     return result;
 }
 bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
-                     const QColor& color,int thickness,const QString& text,const std::vector<QPoint>& points,const QByteArray& asset,int textAlignment){
+                     const QColor& color,int thickness,const QString& text,const std::vector<QPoint>& points,const QByteArray& asset,int textAlignment,const QString& fontFamily,int fontWeight){
     if(result.isNull()||isGeometryTool(tool)||tool==EditTool::Select||!result.rect().contains(from)||!result.rect().contains(to)||
        (from==to&&tool!=EditTool::Text&&tool!=EditTool::Step&&!isStrokeTool(tool))||
        ((tool==EditTool::Text||tool==EditTool::Callout||tool==EditTool::Step)&&text.trimmed().isEmpty()))return false;
@@ -123,7 +123,7 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
     case EditTool::Highlight:
         ink.setAlpha(85); painter.fillRect(region,ink); break;
     case EditTool::Text: {
-        QFont font=painter.font();font.setPixelSize(std::clamp(thickness*5,12,128));font.setBold(true);painter.setFont(font);
+        QFont font=painter.font();if(!fontFamily.isEmpty())font.setFamily(fontFamily);font.setPixelSize(std::clamp(thickness*5,12,128));font.setBold(fontWeight==-1||fontWeight==1);painter.setFont(font);
         const Qt::Alignment alignment=textAlignment==0?Qt::AlignLeft:textAlignment==1?Qt::AlignHCenter:textAlignment==2?Qt::AlignRight:Qt::AlignLeft;
         if(from==to)painter.drawText(from,text.left(2048));
         else painter.drawText(region,Qt::TextWordWrap|Qt::AlignVCenter|alignment,text.left(2048));
@@ -141,7 +141,7 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
         break;
     }
     case EditTool::Callout:{
-        QFont font=painter.font();font.setPixelSize(std::clamp(thickness*3,12,72));font.setBold(true);painter.setFont(font);
+        QFont font=painter.font();if(!fontFamily.isEmpty())font.setFamily(fontFamily);font.setPixelSize(std::clamp(thickness*3,12,72));font.setBold(fontWeight==-1||fontWeight==1);painter.setFont(font);
         const int maxW=std::max(1,std::min(result.width(),320)),maxH=result.height();
         const int padding=std::min(8,std::max(0,(maxW-1)/4));
         const QRect measure(0,0,std::max(1,maxW-2*padding),maxH);
