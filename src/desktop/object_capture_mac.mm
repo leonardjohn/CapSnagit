@@ -26,7 +26,7 @@ private:
     T value_=nullptr;
 };
 bool copyBounds(AXUIElementRef element,CGRect& bounds,QString& error){
-    AXUIElementSetMessagingTimeout(element,2.0f);
+    if(AXUIElementSetMessagingTimeout(element,2.0f)!=kAXErrorSuccess){error=QStringLiteral("Could not bound Accessibility geometry-query time.");return false;}
     CFRef<CFTypeRef> position,size;
     if(AXUIElementCopyAttributeValue(element,kAXPositionAttribute,position.out())!=kAXErrorSuccess||
        AXUIElementCopyAttributeValue(element,kAXSizeAttribute,size.out())!=kAXErrorSuccess||
@@ -46,7 +46,7 @@ bool copyBounds(AXUIElementRef element,CGRect& bounds,QString& error){
     return true;
 }
 bool isSecureElement(AXUIElementRef element,bool& secure,QString& error){
-    AXUIElementSetMessagingTimeout(element,2.0f);
+    if(AXUIElementSetMessagingTimeout(element,2.0f)!=kAXErrorSuccess){error=QStringLiteral("Could not bound Accessibility role-query time.");return false;}
     secure=false;
     CFRef<CFTypeRef> roleValue,subroleValue;
     if(AXUIElementCopyAttributeValue(element,kAXRoleAttribute,roleValue.out())!=kAXErrorSuccess||!roleValue.get()||
@@ -102,7 +102,7 @@ QImage captureAccessibleObject(QString& error){
     const QRect screenGeometry=screen->geometry();
     CFRef<AXUIElementRef> system(AXUIElementCreateSystemWide());
     if(!system.get()){error=QStringLiteral("Could not initialize the macOS accessibility provider.");return {};}
-    AXUIElementSetMessagingTimeout(system.get(),2.0f);
+    if(AXUIElementSetMessagingTimeout(system.get(),2.0f)!=kAXErrorSuccess){error=QStringLiteral("Could not bound system Accessibility hit-test time.");return {};}
     CFRef<AXUIElementRef> element;
     if(AXUIElementCopyElementAtPosition(system.get(),float(pointer.x()),float(pointer.y()),element.out())!=kAXErrorSuccess||!element.get()){
         error=QStringLiteral("No accessible object is available at the pointer. Use manual region capture.");return {};
