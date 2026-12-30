@@ -126,3 +126,7 @@ Offscreen Qt canvas regression verifies visible endpoint handles, exact image-co
 
 ### Direct callout anchor editing (P2.10 / v0.35.0)
 Verify the selected callout exposes independent handles for its text-box origin and leader target. Drag each without changing the other anchor, callout text or color; confirm clamped image-space coordinates, one undo/redo entry, project roundtrip and cancellation on Escape/focus loss. Automated editor tests cover endpoint capability and hit-testing of both anchors; the canvas endpoint interaction suite covers the shared drag path. Native visual layout, long-text clipping, Retina scaling, screen-reader announcement and keyboard endpoint editing remain acceptance checks.
+
+
+### Text box alignment and project schema 5 (P2.11 / v0.36.0)
+Verify point-text defaults remain visually compatible; drag a bounded text region and test left, center and right alignment with wrapping. Change alignment on an already selected Text or Callout layer and verify a single undo/redo entry, unchanged text/color/anchors and updated rendering. Validate schema 5 emits `textAlignment` for every layer, accepts only -1/0/1/2, rejects alignment on non-text tools and undersized explicit text boxes, and roundtrips text/callout geometry. Reopen schema 1–4 fixtures and verify legacy default alignment is retained. Font family/style selection and cross-host font rasterization remain acceptance items.
