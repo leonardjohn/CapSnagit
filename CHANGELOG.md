@@ -2,7 +2,7 @@
 
 ## 0.36.0-preview — editable text alignment
 
-- Add left/center/right alignment controls for text annotations and callouts, including editable bounded text boxes with word wrapping.
+- Add left/center/right alignment controls for bounded text annotations and callouts, including editable text boxes with word wrapping.
 - Allow selected text/callout layers to update alignment in one undoable edit; preserve the legacy point-text and default callout rendering when alignment is not explicitly set.
 - Introduce editable project schema 5 with strict per-layer alignment validation and backward reading of schemas 1–4; add rendering, hit-testing and save/reopen regressions.
 - Font family/style selection and cross-host typography validation remain open.
