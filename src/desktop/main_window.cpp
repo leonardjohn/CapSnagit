@@ -305,6 +305,7 @@ MainWindow::MainWindow() {
         const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
         preview_->setStrokeMode(isStrokeTool(tool));
         textAlign_->setEnabled(tool==EditTool::Text||tool==EditTool::Callout);
+        font_->setEnabled(tool==EditTool::Text||tool==EditTool::Callout);
         if(tool!=EditTool::Select)selectLayer(-1);
         if(tool==EditTool::Callout)statusBar()->showMessage(tr("Drag from text box position to target; enter callout text."),8000);
         else if(tool==EditTool::Select)statusBar()->showMessage(tr("Click a visible layer or drag its anchors. Scroll to pan when zoomed."),8000);
