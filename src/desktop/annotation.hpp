@@ -19,6 +19,9 @@ struct Annotation {
     int fontWeight=-1; // -1 preserves legacy bold; 0 normal; 1 bold.
     bool fontItalic=false;
     bool fontUnderline=false;
+    // -1 uses the tool default; 0 none, 1 solid, 2 linear gradient, 3 hatch.
+    int fillStyle=-1;
+    QColor fillColor2;
 };
 constexpr int maxAnnotations=100;
 constexpr int maxAnnotationText=2048;
