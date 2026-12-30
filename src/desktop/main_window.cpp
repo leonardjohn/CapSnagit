@@ -100,7 +100,7 @@ MainWindow::MainWindow() {
           {EditTool::ArrowOpen,"Open arrow"},{EditTool::ArrowDouble,"Double-ended arrow"},{EditTool::DashedLine,"Dashed line"},
           {EditTool::Rectangle,"Rectangle"},{EditTool::Ellipse,"Ellipse"},{EditTool::Line,"Line"},
           {EditTool::FilledRectangle,"Filled rectangle"},{EditTool::FilledEllipse,"Filled ellipse"},
-          {EditTool::Pen,"Pen"},{EditTool::Marker,"Marker"},{EditTool::Highlight,"Highlight"},{EditTool::Text,"Text"},
+          {EditTool::Pen,"Pen"},{EditTool::Marker,"Marker"},{EditTool::Polygon,"Filled polygon"},{EditTool::Highlight,"Highlight"},{EditTool::Text,"Text"},
           {EditTool::Callout,"Text callout"},{EditTool::Step,"Numbered step"},{EditTool::Spotlight,"Spotlight"},
           {EditTool::Magnify,"Magnify 2×"},{EditTool::Blur,"Soft blur"},{EditTool::Pixelate,"Pixelate"},
           {EditTool::Redact,"Solid cover"},{EditTool::Stamp,"Stamp"},{EditTool::TextPatch,"Information overlay"},{EditTool::Select,"Select / move"},{EditTool::Crop,"Crop"},{EditTool::CutRows,"Cut out rows"},{EditTool::CutColumns,"Cut out columns"}})
@@ -832,7 +832,7 @@ void MainWindow::applyStroke(std::vector<QPoint> points){
     if(points.size()>maxStrokePoints){error(tr("Stroke exceeded 512 points; use shorter strokes."));return;}
     Annotation layer{tool,points.front(),points.back(),color_,stroke_->value(),{},true,std::move(points)};
     QString reason;if(!document_.addAnnotation(std::move(layer),reason)){error(reason);return;}
-    scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable freehand stroke added"));
+    scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tool==EditTool::Polygon?tr("Filled polygon added"):tr("Editable freehand stroke added"));
 }
 void MainWindow::addFrame(){
     if(document_.workspace().busy()||document_.image().isNull())return;
