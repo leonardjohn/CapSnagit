@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.35.0-preview — direct callout anchor editing
+
+- Extend the canvas endpoint-handle interaction to selected callouts, exposing independent text-box anchor and leader-target handles.
+- Preserve callout text and color while moving either anchor; use the existing atomic undo/redo document update path and clamp coordinates to the image.
+- Add capability and hit-target regressions for callout anchors; retain explicit native visual and screen-reader acceptance requirements.
+
 ## 0.34.0-preview — direct line and arrow endpoint editing
 
 - Add visible draggable endpoint handles for selected solid/dashed lines and open/filled/double-ended arrows.
