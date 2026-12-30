@@ -762,10 +762,17 @@ void MainWindow::selectLayer(int index){
         textAlign_->setEnabled(textTool);font_->setEnabled(textTool);
         if(textTool){fontFamily_=layer.fontFamily;fontWeight_=layer.fontWeight;fontItalic_=layer.fontItalic;fontUnderline_=layer.fontUnderline;font_->setText(fontFamily_.isEmpty()?tr("Font…"):tr("Font: %1").arg(fontFamily_));}
         else{fontFamily_.clear();fontWeight_=-1;fontItalic_=false;fontUnderline_=false;font_->setText(tr("Font…"));}
+        const bool fillTool=supportsFillStyle(layer.tool);fillStyle_->setEnabled(fillTool);fillColor2Button_->setEnabled(fillTool&&layer.fillStyle==2);
+        if(fillTool){if(layer.fillColor2.isValid())fillColor2_=layer.fillColor2;fillColor2Button_->setText(fillColor2_.isValid()?tr("Gradient: %1").arg(fillColor2_.name(QColor::HexRgb)):tr("Gradient color…"));}
         {
             const QSignalBlocker blocker(textAlign_);
             if(textTool){const int alignmentIndex=textAlign_->findData(layer.textAlignment);textAlign_->setCurrentIndex(alignmentIndex>=0?alignmentIndex:0);}
             else textAlign_->setCurrentIndex(0);
+        }
+        {
+            const QSignalBlocker blocker(fillStyle_);
+            if(fillTool){const int fillIndex=fillStyle_->findData(layer.fillStyle);fillStyle_->setCurrentIndex(fillIndex>=0?fillIndex:0);}
+            else fillStyle_->setCurrentIndex(0);
         }
     }else{
         preview_->setSelectionRectangle({});
@@ -774,7 +781,9 @@ void MainWindow::selectLayer(int index){
         const bool textTool=activeTool==EditTool::Text||activeTool==EditTool::Callout;
         textAlign_->setEnabled(textTool);font_->setEnabled(textTool);
         font_->setText(fontFamily_.isEmpty()?tr("Font…"):tr("Font: %1").arg(fontFamily_));
+        const bool fillTool=supportsFillStyle(activeTool);fillStyle_->setEnabled(fillTool);fillColor2Button_->setEnabled(fillTool&&fillStyle_->currentData().toInt()==2);
         const QSignalBlocker blocker(textAlign_);textAlign_->setCurrentIndex(0);
+        const QSignalBlocker fillBlocker(fillStyle_);if(!fillTool)fillStyle_->setCurrentIndex(0);
     }
 }
 bool MainWindow::commitSelected(Annotation layer,const QString& message){
