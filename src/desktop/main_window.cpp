@@ -274,9 +274,16 @@ MainWindow::MainWindow() {
         if(selectedLayer_<0||selectedLayer_>=int(document_.annotations().size()))return;
         auto layer=document_.annotations()[std::size_t(selectedLayer_)];
         if(endpoint==0)layer.from=point;else if(endpoint==1)layer.to=point;else return;
-        if(layer.from==layer.to){statusBar()->showMessage(tr("A line or arrow must keep two distinct endpoints."),5000);return;}
+        if(layer.from==layer.to){statusBar()->showMessage(tr("A line, arrow or callout must keep distinct anchors."),5000);return;}
         commitSelected(std::move(layer),tr("Annotation endpoint moved — undo restores the previous geometry"));
     };
+    connect(textAlign_,&QComboBox::currentIndexChanged,this,[this](int){
+        if(selectedLayer_<0||selectedLayer_>=int(document_.annotations().size()))return;
+        auto layer=document_.annotations()[std::size_t(selectedLayer_)];
+        if(layer.tool!=EditTool::Text&&layer.tool!=EditTool::Callout)return;
+        const int alignment=textAlign_->currentData().toInt();if(layer.textAlignment==alignment)return;
+        layer.textAlignment=alignment;commitSelected(std::move(layer),tr("Text alignment updated"));
+    });
     connect(tool_,&QComboBox::currentIndexChanged,this,[this](int){
         const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
         preview_->setStrokeMode(isStrokeTool(tool));
@@ -712,14 +719,17 @@ void MainWindow::selectLayer(int index){
         preview_->setEndpointHandles(supportsEndpointHandles(layer.tool),layer.from,layer.to);
         const bool textTool=layer.tool==EditTool::Text||layer.tool==EditTool::Callout;
         textAlign_->setEnabled(textTool);
-        if(textTool){const int alignmentIndex=textAlign_->findData(layer.textAlignment);textAlign_->setCurrentIndex(alignmentIndex>=0?alignmentIndex:0);}
-        else textAlign_->setCurrentIndex(0);
+        {
+            const QSignalBlocker blocker(textAlign_);
+            if(textTool){const int alignmentIndex=textAlign_->findData(layer.textAlignment);textAlign_->setCurrentIndex(alignmentIndex>=0?alignmentIndex:0);}
+            else textAlign_->setCurrentIndex(0);
+        }
     }else{
         preview_->setSelectionRectangle({});
         preview_->setEndpointHandles(false,{},{});
         const auto activeTool=static_cast<EditTool>(tool_->currentData().toInt());
         textAlign_->setEnabled(activeTool==EditTool::Text||activeTool==EditTool::Callout);
-        textAlign_->setCurrentIndex(0);
+        const QSignalBlocker blocker(textAlign_);textAlign_->setCurrentIndex(0);
     }
 }
 bool MainWindow::commitSelected(Annotation layer,const QString& message){
