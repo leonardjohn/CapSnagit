@@ -3,6 +3,7 @@
 #include <QApplication>
 #include <QMouseEvent>
 #include <QKeyEvent>
+#include <QFocusEvent>
 #include <cstdlib>
 #include <iostream>
 using namespace capsnag;
@@ -34,6 +35,17 @@ int main(int argc,char** argv){
     QKeyEvent escape(QEvent::KeyPress,Qt::Key_Escape,Qt::NoModifier);QApplication::sendEvent(&canvas,&escape);
     mouse(canvas,QEvent::MouseButtonRelease,posFor(d,image.size(),{40,40}),Qt::LeftButton,Qt::NoButton);
     check(endpoint==-1,"Escape cancels endpoint drag without committing");
+    mouse(canvas,QEvent::MouseButtonPress,posFor(d,image.size(),{20,20}),Qt::LeftButton,Qt::LeftButton);
+    QFocusEvent focusOut(QEvent::FocusOut,Qt::OtherFocusReason);QApplication::sendEvent(&canvas,&focusOut);
+    mouse(canvas,QEvent::MouseButtonRelease,posFor(d,image.size(),{45,45}),Qt::LeftButton,Qt::NoButton);
+    check(endpoint==-1,"focus loss cancels endpoint drag without committing");
+    canvas.setZoomPercent(200);canvas.setEndpointHandles(true,{20,20},{80,60});app.processEvents();
+    const QRect zoomed=imageDisplayRect(canvas.size(),image.size(),200);
+    const QPointF zoomStart=posFor(zoomed,image.size(),{20,20}),zoomFinish=posFor(zoomed,image.size(),{45,50});
+    mouse(canvas,QEvent::MouseButtonPress,zoomStart,Qt::LeftButton,Qt::LeftButton);
+    mouse(canvas,QEvent::MouseMove,zoomFinish,Qt::NoButton,Qt::LeftButton);
+    mouse(canvas,QEvent::MouseButtonRelease,zoomFinish,Qt::LeftButton,Qt::NoButton);
+    check(endpoint==0&&moved==QPoint(45,50),"endpoint mapping remains exact at 200 percent zoom");
     canvas.setEndpointHandles(false,{},{});
     mouse(canvas,QEvent::MouseButtonPress,posFor(d,image.size(),{20,20}),Qt::LeftButton,Qt::LeftButton);
     mouse(canvas,QEvent::MouseMove,posFor(d,image.size(),{25,25}),Qt::NoButton,Qt::LeftButton);
