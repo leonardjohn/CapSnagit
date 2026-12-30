@@ -62,6 +62,7 @@ void Canvas::updateKeyboardDescription(){
         description+=tr(" Position: %1, %2.").arg(keyboardPoint_.x()).arg(keyboardPoint_.y());
         if(keyboardSelecting_)description+=tr(" Selection started.");
         else if(!canEdit())description+=tr(" Read-only preview.");
+        if(endpointHandles_)description+=tr(" Selected line or arrow has draggable start and end endpoint handles.");
     }
     if(accessibleDescription()!=description){
         setAccessibleDescription(description);
