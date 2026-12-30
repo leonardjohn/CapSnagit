@@ -57,7 +57,7 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
     if(result.isNull()||isGeometryTool(tool)||tool==EditTool::Select||!result.rect().contains(from)||!result.rect().contains(to)||
        (from==to&&tool!=EditTool::Text&&tool!=EditTool::Step&&!isStrokeTool(tool))||
        ((tool==EditTool::Text||tool==EditTool::Callout||tool==EditTool::Step)&&text.trimmed().isEmpty()))return false;
-    if(isStrokeTool(tool)&&(points.size()<2||points.size()>maxStrokePoints||
+    if(isStrokeTool(tool)&&(points.size()<(tool==EditTool::Polygon?3u:2u)||points.size()>maxStrokePoints||
        !std::all_of(points.begin(),points.end(),[&](QPoint p){return result.rect().contains(p); })))return false;
     const QRect region=QRect(from,to).normalized().intersected(result.rect());
     QImage part;
