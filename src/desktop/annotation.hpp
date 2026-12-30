@@ -17,6 +17,8 @@ struct Annotation {
     int textAlignment=-1;
     QString fontFamily; // Empty preserves the system default for Text and Callout.
     int fontWeight=-1; // -1 preserves legacy bold; 0 normal; 1 bold.
+    bool fontItalic=false;
+    bool fontUnderline=false;
 };
 constexpr int maxAnnotations=100;
 constexpr int maxAnnotationText=2048;
