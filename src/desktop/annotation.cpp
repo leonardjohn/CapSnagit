@@ -101,7 +101,7 @@ QImage renderAnnotations(const QImage& base,const std::vector<Annotation>& layer
     auto result=base.convertToFormat(QImage::Format_ARGB32_Premultiplied);
     if(result.isNull()){error=QStringLiteral("Could not allocate annotation canvas.");return {};}
     for(const auto& layer:layers){
-        if(layer.visible&&!paintAnnotation(result,layer.tool,layer.from,layer.to,layer.color,layer.thickness,layer.text,layer.points,layer.asset,layer.textAlignment,layer.fontFamily,layer.fontWeight)){
+        if(layer.visible&&!paintAnnotation(result,layer.tool,layer.from,layer.to,layer.color,layer.thickness,layer.text,layer.points,layer.asset,layer.textAlignment,layer.fontFamily,layer.fontWeight,layer.fontItalic,layer.fontUnderline)){
             error=QStringLiteral("Could not render annotation.");return {};
         }
     }
