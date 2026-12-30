@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.34.0-preview — direct line and arrow endpoint editing
+
+- Add visible draggable endpoint handles for selected solid/dashed lines and open/filled/double-ended arrows.
+- Drag either endpoint independently in image coordinates; preserve annotation style and project schema, clamp to image bounds, and reject zero-length geometry.
+- Commit endpoint changes as one document update so normal undo/redo restores the prior geometry; add offscreen Qt interaction tests for both endpoints, cancellation and unchanged normal selection.
+- Native visual, high-DPI and accessibility acceptance remain pending.
+
 ## 0.33.0-preview — live drag-region capture
 
 - Add a live full-display selection overlay for region capture on providers with stable display identities (macOS CoreGraphics, Windows DXGI, Linux X11).
