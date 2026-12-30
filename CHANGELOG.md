@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.37.0-preview — font family and weight controls
+
+- Add a font picker for Text and Callout annotations, storing the selected family and normal/bold weight per layer.
+- Render and hit-test using the selected font while preserving the legacy system-font bold default when no explicit metadata is set.
+- Introduce editable project schema 6 with bounded font-family and weight metadata; continue reading schemas 1–5 unchanged.
+- Add rendering and schema 6 project roundtrip regressions. Italic/underline, advanced typography and cross-host font rasterization remain open.
+
 ## 0.36.0-preview — editable text alignment
 
 - Add left/center/right alignment controls for bounded text annotations and callouts, including editable text boxes with word wrapping.
