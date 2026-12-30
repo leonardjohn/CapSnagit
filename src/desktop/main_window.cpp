@@ -76,6 +76,9 @@
 #include <QVBoxLayout>
 
 namespace capsnag {
+namespace {
+bool supportsEndpointHandles(EditTool tool){return tool==EditTool::Arrow||tool==EditTool::ArrowOpen||tool==EditTool::ArrowDouble||tool==EditTool::Line||tool==EditTool::DashedLine;}
+}
 MainWindow::MainWindow() {
     setWindowTitle(QStringLiteral("CapSnagit"));
     resize(1100,720); setMinimumSize(700,470);
@@ -266,6 +269,13 @@ MainWindow::MainWindow() {
     connect(color,&QPushButton::clicked,this,[this]{ const auto selected=QColorDialog::getColor(color_,this,tr("Annotation color"),QColorDialog::ShowAlphaChannel);if(selected.isValid())color_=selected; });
     preview_->onSelection=[this](QPoint from,QPoint to){applySelection(from,to);};
     preview_->onStroke=[this](std::vector<QPoint> points){applyStroke(std::move(points));};
+    preview_->onEndpointMoved=[this](int endpoint,QPoint point){
+        if(selectedLayer_<0||selectedLayer_>=int(document_.annotations().size()))return;
+        auto layer=document_.annotations()[std::size_t(selectedLayer_)];
+        if(endpoint==0)layer.from=point;else if(endpoint==1)layer.to=point;else return;
+        if(layer.from==layer.to){statusBar()->showMessage(tr("A line or arrow must keep two distinct endpoints."),5000);return;}
+        commitSelected(std::move(layer),tr("Annotation endpoint moved — undo restores the previous geometry"));
+    };
     connect(tool_,&QComboBox::currentIndexChanged,this,[this](int){
         const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
         preview_->setStrokeMode(isStrokeTool(tool));
@@ -691,7 +701,14 @@ void MainWindow::applySelection(QPoint from,QPoint to) {
 }
 void MainWindow::selectLayer(int index){
     selectedLayer_=index>=0&&index<int(document_.annotations().size())?index:-1;
-    preview_->setSelectionRectangle(selectedLayer_>=0?annotationHitBounds(document_.annotations()[std::size_t(selectedLayer_)],document_.image().size()):QRect{});
+    if(selectedLayer_>=0){
+        const auto& layer=document_.annotations()[std::size_t(selectedLayer_)];
+        preview_->setSelectionRectangle(annotationHitBounds(layer,document_.image().size()));
+        preview_->setEndpointHandles(supportsEndpointHandles(layer.tool),layer.from,layer.to);
+    }else{
+        preview_->setSelectionRectangle({});
+        preview_->setEndpointHandles(false,{},{});
+    }
 }
 bool MainWindow::commitSelected(Annotation layer,const QString& message){
     if(selectedLayer_<0||selectedLayer_>=int(document_.annotations().size())||document_.workspace().busy())return false;
