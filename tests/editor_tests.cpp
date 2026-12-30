@@ -48,7 +48,7 @@ int main(int argc,char** argv){
     QImage polygonBase(100,100,QImage::Format_ARGB32);polygonBase.fill(Qt::white);
     const auto polygonImage=renderAnnotations(polygonBase,{polygon},error);
     check(!polygonImage.isNull()&&polygonImage.pixelColor(40,40)==Qt::red&&polygonImage.pixelColor(90,90)==Qt::white,"polygon fills its interior and preserves outside pixels");
-    auto shortPolygon=polygon;shortPolygon.points.pop_back();shortPolygon.to=shortPolygon.points.back();
+    auto shortPolygon=polygon;shortPolygon.points.resize(2);shortPolygon.to=shortPolygon.points.back();
     auto flatPolygon=polygon;flatPolygon.points={{10,10},{40,40},{80,80}};flatPolygon.to=flatPolygon.points.back();
     check(!validAnnotation(shortPolygon,QSize(100,100),error)&&!validAnnotation(flatPolygon,QSize(100,100),error),"polygon rejects fewer than three distinct vertices and zero area");
     ImageDocument polygonDoc;check(polygonDoc.setImage(polygonBase,error)&&polygonDoc.addAnnotation(polygon,error),"polygon added to document");
