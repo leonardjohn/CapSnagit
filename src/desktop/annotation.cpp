@@ -66,7 +66,7 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
         std::any_of(layer.fontFamily.begin(),layer.fontFamily.end(),[](QChar ch){const ushort code=ch.unicode();return code<0x20||(code>=0x7f&&code<=0x9f);})||
         layer.fontWeight< -1||layer.fontWeight>1;
     if((textTool&&(layer.textAlignment< -1||layer.textAlignment>2||invalidFont))||
-       (!textTool&&(layer.textAlignment!=-1||!layer.fontFamily.isEmpty()||layer.fontWeight!=-1))||
+       (!textTool&&(layer.textAlignment!=-1||!layer.fontFamily.isEmpty()||layer.fontWeight!=-1||layer.fontItalic||layer.fontUnderline))||
        (layer.tool==EditTool::Text&&layer.from==layer.to&&layer.textAlignment!=-1))return bad();
     if(isStrokeTool(layer.tool)){
         if(!layer.text.isEmpty()||layer.points.size()<2||layer.points.size()>maxStrokePoints||
