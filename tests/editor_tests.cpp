@@ -85,6 +85,8 @@ int main(int argc,char** argv){
     const auto fontTextImage=renderAnnotations(base,{fontText},error);
     check(!fontTextImage.isNull()&&fontTextImage!=rightTextImage,"font family and weight alter text rendering");
     ImageDocument fontDoc;check(fontDoc.setImage(base,error)&&fontDoc.addAnnotation(fontText,error)&&fontDoc.addAnnotation(fontCallout,error),"font-styled text and callout layers added");
+    auto changedFont=fontText;changedFont.fontFamily="Serif";changedFont.fontWeight=1;
+    check(fontDoc.updateAnnotation(0,changedFont,error)&&fontDoc.undo()&&fontDoc.annotations()[0].fontFamily=="Sans Serif"&&fontDoc.annotations()[0].fontWeight==0&&fontDoc.redo()&&fontDoc.annotations()[0].fontFamily=="Serif"&&fontDoc.annotations()[0].fontWeight==1&&fontDoc.undo(),"font family and weight changes are undoable and redoable");
     const auto fontProject=dir.filePath("font-styles.capsnap");check(fontDoc.saveProject(fontProject,false,error),"schema 6 font project saved");
     QFile fontFile(fontProject);check(fontFile.open(QIODevice::ReadOnly),"read schema 6 project");const auto fontBytes=fontFile.readAll();fontFile.close();
     check(fontBytes.contains(R"("schema":6)")&&fontBytes.contains(R"("fontFamily":"Sans Serif")")&&fontBytes.contains(R"("fontWeight":0)"),"schema 6 manifest stores font metadata");
