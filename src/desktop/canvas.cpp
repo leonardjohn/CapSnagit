@@ -163,7 +163,7 @@ void Canvas::paintEvent(QPaintEvent*) {
         p.drawRect(QRect(from_,to_).normalized().intersected(d));
         p.drawLine(from_,to_);
     }
-    if(hasFocus()&&!dragging_){
+    if(hasFocus()&&!dragging_&&!draggingEndpoint_){
         p.setBrush(Qt::NoBrush);
         const auto pos=widgetPoint(keyboardPoint_);
         if(keyboardSelecting_){
