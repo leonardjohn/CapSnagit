@@ -47,3 +47,7 @@ Scope note: product/edition details change. Local substitutes and target feature
 
 ## Local speech-to-caption adapter (consulted December 27, 2026)
 - T26: whisper.cpp local CLI supported flags, model and audio inputs, output SRT: https://github.com/ggml-org/whisper.cpp/blob/master/examples/cli/README.md ; https://github.com/ggml-org/whisper.cpp . Separate user-provided executable and model; no upstream model/binary copied, packaged or downloaded by CapSnagit. Actual inference compatibility depends on the selected installation.
+
+
+## macOS accessible object capture
+- T27: Apple Accessibility API point hit-testing uses top-left-relative screen coordinates; AXUIElementCopyAttributeValue retrieves requested attributes; AXIsProcessTrustedWithOptions can prompt asynchronously for user-granted Accessibility trust. These API references document the provider contract, not CapSnagit acceptance: https://developer.apple.com/documentation/applicationservices/1462077-axuielementcopyelementatposition ; https://developer.apple.com/documentation/applicationservices/1462085-axuielementcopyattributevalue ; https://developer.apple.com/documentation/applicationservices/1459186-axisprocesstrustedwithoptions
