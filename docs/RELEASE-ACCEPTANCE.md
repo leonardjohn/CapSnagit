@@ -197,3 +197,9 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 - Save/reopen a schema 6 project and verify font family and weight on text and callout layers.
 - Verify schemas 1–5 still load with the legacy system-font bold default; malformed family strings and unsupported weights fail closed.
 - Italic/underline, advanced typography, cross-host font substitution/rasterization and native accessibility remain pending.
+## P2.13 italic and underline
+- Verify italic and underline toggles in the font picker for Text and Callout layers.
+- Confirm rendered glyphs and hit bounds update, and that changing styles is undoable/redoable without changing other text properties.
+- Save/reopen schema 7 with styled Text and Callout layers; verify both boolean fields and strict rejection on non-text layers.
+- Reopen schemas 1–6 and confirm italic/underline default to disabled.
+- Cross-host font rasterization and advanced typography remain pending.
