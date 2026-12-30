@@ -87,6 +87,9 @@ private:
     int fontWeight_=-1;
     bool fontItalic_=false;
     bool fontUnderline_=false;
+    QComboBox* fillStyle_=nullptr;
+    QPushButton* fillColor2Button_=nullptr;
+    QColor fillColor2_=Qt::white;
     QComboBox* zoom_=nullptr;
     QComboBox* snap_=nullptr;
     QComboBox* stylesBox_=nullptr;
