@@ -47,6 +47,7 @@ int main(int argc,char** argv){
     mouse(canvas,QEvent::MouseMove,zoomFinish,Qt::NoButton,Qt::LeftButton);
     mouse(canvas,QEvent::MouseButtonRelease,zoomFinish,Qt::LeftButton,Qt::NoButton);
     check(endpoint==0&&moved==QPoint(45,50),"endpoint mapping remains exact at 200 percent zoom");
+    endpoint=-1;
     canvas.setEndpointHandles(false,{},{});canvas.setZoomPercent(0);app.processEvents();
     check(!canvas.accessibleDescription().contains("draggable start and end endpoint handles"),"endpoint accessibility description clears when selection ends");
     mouse(canvas,QEvent::MouseButtonPress,posFor(d,image.size(),{20,20}),Qt::LeftButton,Qt::LeftButton);
