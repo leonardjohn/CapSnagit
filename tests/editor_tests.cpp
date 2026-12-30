@@ -31,6 +31,9 @@ int main(int argc,char** argv){
     check(hitAnnotation({a,b},QSize(100,100),{18,18})==1,"topmost visible hit");
     b.visible=false;check(hitAnnotation({a,b},QSize(100,100),{18,18})==0,"hidden layer skipped");
     check(hitAnnotation({a,b},QSize(100,100),{99,99})==-1,"miss");
+    Annotation callout{EditTool::Callout,{12,12},{82,76},Qt::red,4,"Move this explanation",true};
+    check(supportsEndpointHandles(EditTool::Callout)&&supportsEndpointHandles(EditTool::Arrow)&&supportsEndpointHandles(EditTool::Line)&&!supportsEndpointHandles(EditTool::Rectangle),"endpoint handles are limited to line, arrow and callout types");
+    check(hitAnnotation({callout},QSize(100,100),callout.from)==0&&hitAnnotation({callout},QSize(100,100),callout.to)==0,"callout text anchor and leader target are selectable");
     Annotation stroke{EditTool::Pen,{10,10},{20,20},Qt::red,4,{},true,{{10,10},{30,5},{20,20}}};
     check(translateAnnotation(stroke,QSize(100,100),{100,-100},0,error),"bounded move");
     check(stroke.points[1]==QPoint(99,0)&&stroke.from==QPoint(79,5)&&stroke.to==QPoint(89,15),"all stroke points translated equally");
