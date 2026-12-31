@@ -148,6 +148,11 @@ bool captureGuideSequence(QWidget* editor, QWidget* main,GuideDocument& guide){
     QObject::connect(start,&QPushButton::clicked,&controller,[&]{
         if(!gate.start(limit->value()))return;
         periodic=mode->currentIndex()==1;clickMode=mode->currentIndex()==2;
+        if(clickMode&&QMessageBox::question(&controller,QObject::tr("Start click-triggered steps?"),
+            QObject::tr("CapSnagit will temporarily listen for left-button clicks only while this visible session is active. It records no keystrokes, typed text, button-up events or click history. A click inside the selected display triggers one local in-memory frame and stores only that click position as the step marker. Start only on content you are authorized to capture."),
+            QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes){
+            gate.stop();return;
+        }
         if(clickMode&&!clickCapture.start(error)){
             gate.stop();status->setText(error);return;
         }
