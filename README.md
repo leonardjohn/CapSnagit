@@ -1,5 +1,5 @@
 # CapSnagit
-**Offline-first cross-platform screen capture project** · Acceptance development preview · v0.36.0-preview
+**Offline-first cross-platform screen capture project** · Acceptance development preview · v0.37.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
@@ -162,3 +162,5 @@ The editor accepts images within 64 Mi pixels, 32,768 pixels per side and 256 Mi
 Image exports (including reviewed secure PNG), editable project saves and guide/PDF exports stage new files privately in the selected destination directory. A complete payload is published with a non-replacing filesystem operation; if another file appears before publication, no unapproved overwrite occurs. Unsupported filesystems report an error. On POSIX files are owner-only; on Windows verify inherited ACLs. Explicitly approved replacement remains a distinct atomic-save path. Temporary data can persist after abrupt interruption; neither this mechanism nor redaction is an independent security certification or secure erasure guarantee. See the [security review](docs/SECURITY-REVIEW.md), including limits of source signature scanning and the dependency/runtime review.
 
 - Direct canvas multi-selection: Shift-drag marquee and Shift-click membership toggling for visible nonprivacy annotation layers; drag a selected member to move the group with one shared snapped/clamped offset and one undo entry.
+
+- Geometry-aware layer selection follows shape fills/outlines, concave polygon interiors, line/arrow segments and heads, and freehand paths; text/callout and rectangular effects retain conservative bounds.
