@@ -70,7 +70,7 @@ int main(int argc,char** argv){
     check(!noFillImage.isNull()&&noFillImage.pixelColor(50,50)==Qt::white,"no-fill leaves shape interior unchanged");
     auto gradientPolygon=polygon;gradientPolygon.fillStyle=2;gradientPolygon.color=Qt::red;gradientPolygon.fillColor2=Qt::green;
     const auto gradientPolygonImage=renderAnnotations(polygonBase,{gradientPolygon},error);
-    const auto polygonGradientStart=gradientPolygonImage.pixelColor(50,20),polygonGradientEnd=gradientPolygonImage.pixelColor(50,70);
+    const auto polygonGradientStart=gradientPolygonImage.isNull()?QColor():gradientPolygonImage.pixelColor(50,20),polygonGradientEnd=gradientPolygonImage.isNull()?QColor():gradientPolygonImage.pixelColor(50,70);
     check(!gradientPolygonImage.isNull()&&polygonGradientStart.red()>polygonGradientStart.green()&&polygonGradientEnd.green()>polygonGradientEnd.red(),"gradient fill applies to polygon geometry");
     auto invalidFillStyle=solidRect;invalidFillStyle.fillStyle=4;
     auto unexpectedSecondary=solidRect;unexpectedSecondary.fillColor2=Qt::blue;
