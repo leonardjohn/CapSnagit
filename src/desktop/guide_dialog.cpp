@@ -98,7 +98,7 @@ bool captureGuideSequence(QWidget* editor, QWidget* main,GuideDocument& guide){
         }
         // The persistent controller is hidden briefly so it cannot contaminate the captured step.
         controller.hide();
-        QTimer::singleShot(180,&controller,[&]{
+        QTimer::singleShot(180,&controller,[&,clickPoint]{
             if(!gate.canCapture()){controller.show();clickPending=false;return;}
             if(!screen||screen->geometry()!=geometry||!qFuzzyCompare(screen->devicePixelRatio(),dpr)||!screenPermissionStillGranted(error)){
                 controller.show();ended(error.isEmpty()?QObject::tr("Stopped: display changed or disconnected. Review captured frames."):error);return;
