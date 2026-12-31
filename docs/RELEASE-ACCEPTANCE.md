@@ -207,7 +207,7 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 - Capture two vertically overlapping frames with exact pixels; confirm the exact matcher remains in use.
 - Change one or a few pixels in the overlap; confirm a unique high-confidence tolerant match appends the new region without duplicate rows.
 - Change a large part of the overlap; confirm the operation refuses to append and preserves the current workspace.
-- Use uniform/repeating content and confirm ambiguous matches are rejected rather than guessed.
+- Use uniform/repeating content and confirm ambiguous matches are rejected rather than guessed. Verify tolerant matching refuses a near-identical full-frame repeat and requires at least 16 newly revealed rows/columns.
 - Repeat horizontally; verify dimensions, alpha and pixels at the seam. Confirm manual scroll, stationary region and review are still required.
 
 ## P2.18 precise canvas hit testing
