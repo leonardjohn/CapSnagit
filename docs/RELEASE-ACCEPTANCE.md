@@ -208,7 +208,7 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 - Change one or a few pixels in the overlap; confirm a unique high-confidence tolerant match appends the new region without duplicate rows.
 - Change a large part of the overlap; confirm the operation refuses to append and preserves the current workspace.
 - Use uniform/repeating content and confirm ambiguous matches are rejected rather than guessed. Verify tolerant matching refuses a near-identical full-frame repeat and requires at least 16 newly revealed rows/columns.
-- Repeat horizontally; verify dimensions, alpha and pixels at the seam. Confirm manual scroll, stationary region and review are still required. Verify multi-tile grid assembly still rejects nonexact seams.
+- Repeat horizontally; verify dimensions, alpha and pixels at the seam. Confirm tolerant joins display a distinct warning to inspect the seam, while exact joins retain the normal review message. Confirm manual scroll, stationary region and review are still required. Verify multi-tile grid assembly still rejects nonexact seams.
 
 ## P2.18 precise canvas hit testing
 - Select outline rectangles and ellipses at their borders; verify their empty interiors do not select. Filled variants must select their interior.
