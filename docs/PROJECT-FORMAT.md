@@ -1,6 +1,6 @@
 # CapSnagit editable project format — schemas 1–7
 
-Schema 1 introduced in v0.3.0-preview, schema 2 in v0.5.0-preview, schema 3 in v0.10.0-preview, schema 4 in v0.27.0-preview schema 5 with editable text styling and schema 6 with italic/underline and schema 7 with shape fill metadata (same binary framing). Independently designed, private local document format, filename extension **.capsnap**. It is not SNAG/SNAGX and does not import proprietary formats. No ZIP dependency, extraction paths, external references, executable macros, user tracking or network access. Not a sanitized sharing format.
+Schema 1 was introduced in v0.3.0-preview, schema 2 in v0.5.0-preview, schema 3 in v0.10.0-preview, schema 4 in v0.27.0-preview, schema 5 with editable text styling, schema 6 with italic/underline and schema 7 with shape fill metadata (same binary framing). Independently designed, private local document format, filename extension **.capsnap**. It is not SNAG/SNAGX and does not import proprietary formats. No ZIP dependency, extraction paths, external references, executable macros, user tracking or network access. Not a sanitized sharing format.
 
 ## Binary framing
 
