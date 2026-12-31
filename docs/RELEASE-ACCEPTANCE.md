@@ -1,4 +1,4 @@
-# CapSnagit v0.42.0-preview — local acceptance guide
+# CapSnagit v0.43.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -203,6 +203,13 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 - Save/reopen schema 7 with styled Text and Callout layers; verify both boolean fields and strict rejection on non-text layers.
 - Reopen schemas 1–6 and confirm italic/underline default to disabled.
 - Cross-host font rasterization and advanced typography remain pending.
+## P2.18 precise canvas hit testing
+- Select outline rectangles and ellipses at their borders; verify their empty interiors do not select. Filled variants must select their interior.
+- Click the corners of ellipse and polygon bounding boxes outside the actual shape; verify no false selection.
+- Select concave polygon interior, edge and outside points; select line/arrow segments and heads; verify freehand path hits follow the stroke rather than its full bounds.
+- Verify thick marker/arrowhead extents, topmost visible ordering and hidden-layer skipping. Text/callout control boxes remain approximate.
+- Test on native pointer devices at standard and Retina scaling; record visual target and accessibility results separately.
+
 ## P2.17 direct canvas multi-selection
 - In Select mode, Shift-drag a marquee across visible annotations and confirm every intersecting hit bound is added to the selection.
 - Shift-click an existing selected layer to remove it, and Shift-click an unselected layer to add it.

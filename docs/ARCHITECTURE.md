@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.42.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.43.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -220,6 +220,10 @@ The Qt Multimedia QWindowCapture workflow is a still-capture feature, not a reco
 
 On providers with stable display identities, Region capture first shows a translucent topmost overlay on the selected display. The user drags a logical-coordinate rectangle while seeing the live desktop. The overlay is dismissed before capture begins; the app waits briefly, captures the same validated display, then maps the global logical rectangle to the actual physical frame dimensions. Mapping uses independent X/Y scales, negative desktop origins, floor on the leading edges and ceil on trailing edges, followed by strict bounds validation. If display topology or scale changes, the backend refuses the capture. Wayland portal-selected sources retain frozen-frame selection because the compositor owns source selection and does not expose a stable monitor identity or permit a general global overlay.
 
+
+## Precise canvas hit testing (P2.18)
+
+`hitAnnotation` first applies bounded canvas/hit bounds, then performs tool-specific geometry tests: point-to-segment distance for lines, arrows and freehand paths; actual ellipse equations and rectangle border/interior checks; and even-odd point-in-polygon plus edge distance for polygons. Filled/unfilled state follows the layer's persisted fill style. Arrowhead and marker hit bounds account for their rendered extents. Text, callout, stamp and rectangular-effect selection continues to use bounded control rectangles; this is not glyph-level or pixel-mask selection. The implementation remains in image coordinates and is exercised with synthetic offscreen tests; native pointer/Retina acceptance remains pending.
 
 ## Direct canvas multi-selection (P2.17)
 

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(CapSnagit VERSION 0.42.0 LANGUAGES CXX)
+project(CapSnagit VERSION 0.43.0 LANGUAGES CXX)
 option(CAPSNAGIT_BUILD_RECORDING "Build experimental Qt Multimedia recording studio" ON)
 option(CAPSNAGIT_BUILD_GUI "Build the Qt desktop application and image codec tests" ON)
 option(CAPSNAGIT_REQUIRE_FFMPEG "Require trusted fixture FFmpeg executable for media adapter integration tests" OFF)

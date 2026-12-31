@@ -143,6 +143,9 @@ Verify the font picker preserves italic and underline state when editing an exis
 ### Filled polygon annotations (P2.14 / v0.39.0)
 Verify the Polygon tool captures a bounded freehand point list and fills the enclosed shape with the selected color. Confirm at least three distinct non-collinear vertices are required, out-of-canvas points are rejected, layer movement translates every point, and hit bounds remain selectable. Save/reopen a polygon in schema 2 and verify tool identity and all vertices; older schema 1 readers must not be used for polygon layers. Self-intersection policy remains open.
 
+### Precise canvas hit testing (P2.18 / v0.43.0)
+Verify unfilled rectangles and ellipses select only their outlines while filled variants select their interiors; ellipse bounding-box corners must not hit. Verify polygon hit tests follow concave interiors and edges, line/arrow hits follow their actual segments/head geometry, and freehand hits follow the sampled path rather than its bounding rectangle. Test thick marker and arrowhead extents, hidden-layer skipping and topmost ordering. Text/callout and rectangular effects retain approximate control-box selection. Native pointer precision, Retina scaling, keyboard and screen-reader acceptance remain pending.
+
 ### Direct canvas multi-selection (P2.17 / v0.42.0)
 In Select mode, Shift-drag a marquee across two or more visible layers and verify all intersecting hit bounds are added; Shift-click toggles the topmost layer in/out. Drag a selected layer and verify all selected layers preserve relative geometry and move by one shared snapped/clamped offset in a single undo/redo step. Confirm hidden layers, privacy effects and information overlays are excluded, a normal click outside clears the group, and multi-select accessibility guidance appears only in Select mode. Precise shape hit-testing and native pointer/keyboard/screen-reader acceptance remain pending.
 

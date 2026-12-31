@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.42.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.43.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; public source repository (owner changed visibility on 2026-12-27 for standard CI); local-only processing and private application data.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -151,6 +151,8 @@ P1.5 adds a live drag-region overlay for stable-display providers. The overlay i
 
 
 **P2.14 filled polygon update (v0.39.0-preview):** Add a freehand filled polygon tool using bounded point lists, selected color and the existing stroke drawing pipeline. Reject fewer than three distinct vertices and zero-area geometry. Polygon layers move with all points and persist in existing project schema 2; tests cover fill pixels, invalid geometry and save/reopen.
+
+**P2.18 precise canvas hit testing (v0.43.0-preview):** Selection hit testing follows actual rectangle/ellipse fill and outline geometry, polygon interior/edges, line/arrow segments and freehand paths instead of accepting every point inside their bounding boxes. Arrowhead and thick-marker hit bounds account for rendered extents. Text/callout control boxes and other rectangular effects remain approximate. Synthetic regressions cover outline/fill distinctions and false-positive bounding-box corners; native pointer, Retina and accessibility hit-target acceptance remain open.
 
 **P2.17 direct canvas multi-selection (v0.42.0-preview):** In Select mode, Shift-drag adds visible annotation layers whose hit bounds intersect a marquee; Shift-click toggles the topmost hit layer. Dragging any selected layer moves the group with one shared clamped/snapped offset and a single undo entry. Hidden layers, privacy effects and information overlays are excluded from group operations. The gesture is exposed through the canvas accessibility description. Precise geometry hit-testing and native pointer/keyboard/screen-reader acceptance remain open.
 
