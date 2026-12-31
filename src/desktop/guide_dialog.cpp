@@ -183,6 +183,7 @@ bool captureGuideSequence(QWidget* editor, QWidget* main,GuideDocument& guide){
     if(result!=QDialog::Accepted||pending.steps.size()==guide.steps.size())return false;
     guide=std::move(pending);return true;
 }
+}
 void editGuide(QWidget* parent,const ImageDocument& current,CaptureAvailability availability){
     GuideEditorDialog dialog(parent);dialog.setWindowTitle(QObject::tr("Local illustrated guide"));dialog.resize(1120,760);
     GuideDocument guide;bool dirty=false;
