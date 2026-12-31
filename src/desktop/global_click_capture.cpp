@@ -24,6 +24,9 @@ bool clickCaptureSessionAllowed(const QString& platform,const QString& session){
     if(p==QStringLiteral("windows")||p==QStringLiteral("cocoa"))return true;
     return p==QStringLiteral("xcb")&&(s.isEmpty()||s==QStringLiteral("x11"));
 }
+bool clickCapturePointAllowed(QPoint point,const QRect& selectedDisplay,const QRect& controllerBounds){
+    return selectedDisplay.contains(point)&&!controllerBounds.contains(point);
+}
 struct GlobalClickCapture::Impl {
     explicit Impl(GlobalClickCapture* owner):owner(owner){}
     GlobalClickCapture* owner;
