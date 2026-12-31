@@ -337,6 +337,7 @@ QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,S
     }
     const auto a=base.convertToFormat(QImage::Format_ARGB32),b=frame.convertToFormat(QImage::Format_ARGB32);
     if(a.isNull()||b.isNull()){error=QStringLiteral("Not enough image memory.");return {};}
+    if(a==b){error=QStringLiteral("The next frame is identical to the current frame; no new content can be appended.");return {};}
     auto overlap=uniqueVerticalOverlap(lineHashes(a,axis),lineHashes(b,axis),16);
     bool tolerantMatch=false;
     if(!overlap&&allowTolerantMatch){overlap=confidentApproximateOverlap(a,b,axis);tolerantMatch=overlap>0;}
