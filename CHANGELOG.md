@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.44.0-preview — confidence-based guided scroll overlap
+
+- Preserve the exact unique-overlap path, then use bounded sampled color-difference scoring when minor pixel changes prevent an exact match.
+- Require a unique low-error alignment, verify the complete overlap, and refuse repeated/ambiguous patterns or large content changes.
+- Support vertical and horizontal guided scroll append; retain manual seam correction and user-controlled scrolling.
+- Add sparse-change acceptance and large/ambiguous-change rejection regressions. This does not automate scrolling or guarantee dynamic-content reconstruction.
+
 ## 0.43.0-preview — precise canvas hit testing
 
 - Use actual line/arrow/polyline distance, ellipse equations, rectangle borders and polygon point-in-path geometry when selecting annotations.
