@@ -19,7 +19,10 @@ int main(int argc,char** argv){
           result.comparedPixels==1920&&result.differentPixels==0,"exact vertical seam reconstruction and counts");
     check(result.image.textKeys().isEmpty()&&a.text("fixture")=="source metadata","fresh result without source metadata");
     b.setPixel(1,0,qRgba(190,90,12,180));b.setPixel(3,10,qRgba(70,220,31,195));b.setPixel(4,19,qRgba(71,221,32,196));
-    check(appendScrollFrame(a,b,error).isNull(),"automatic exact matcher refuses dynamic changes");
+    bool tolerantUsed=false;
+    check(appendScrollFrame(a,b,error,StitchAxis::Vertical,true,&tolerantUsed)==source&&tolerantUsed,"confidence matcher accepts sparse pixel changes and reports tolerant use");
+    auto heavilyChanged=b;for(int y=0;y<5;++y)for(int x=0;x<96;++x)heavilyChanged.setPixel(x,y,qRgb(0,0,0));
+    tolerantUsed=true;check(appendScrollFrame(a,heavilyChanged,error,StitchAxis::Vertical,true,&tolerantUsed).isNull()&&!tolerantUsed,"confidence matcher refuses large dynamic overlap changes");
     check(composeManualSeam(a,b,StitchAxis::Vertical,20,10,result,error)&&result.differentPixels==3&&result.comparedPixels==1920,"manual mismatch count");
     auto expected=source;expected.setPixel(3,40,b.pixel(3,10));expected.setPixel(4,49,b.pixel(4,19));
     check(result.image==expected,"manual seam keeps current prefix, next suffix and exact alpha");

@@ -266,7 +266,7 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.37.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.38.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -537,7 +537,7 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
             error(tr("Start with a region capture on the intended scrolling source."));return;
         }
         if(!approveFlatten())return;
-        if(QMessageBox::question(this,tr("Guided scroll capture"),tr("Scroll the original content %1 during the countdown, leaving at least 16 pixels of exact overlap. Keep the region stationary; the result is appended only on a unique exact match.").arg(mode==CaptureMode::AppendDown?tr("down"):tr("right")),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
+        if(QMessageBox::question(this,tr("Guided scroll capture"),tr("Scroll the original content %1 during the countdown, leaving at least 16 pixels of overlap and at least 16 pixels of new content. Keep the region stationary and avoid sticky or repeated content; CapSnagit appends only on a unique high-confidence alignment and refuses large or ambiguous changes.").arg(mode==CaptureMode::AppendDown?tr("down"):tr("right")),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
     }else if(!approveReplaceDocument())return;
 
     auto backend=std::shared_ptr<CaptureBackend>(createCaptureBackend().release());
@@ -622,12 +622,13 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
             if(result.size()!=lastFrameSize_){result=QImage{};reason=tr("Physical frame size changed. Select a new region.");}
             else {selectedRegions.push_back(lastRegion_);result=cropExactRegion(result,lastRegion_,reason);}
         }
-        if(append&&!result.isNull())result=appendScrollFrame(document_.image(),result,reason,mode==CaptureMode::AppendDown?StitchAxis::Vertical:StitchAxis::Horizontal);
+        bool tolerantOverlapUsed=false;
+        if(append&&!result.isNull())result=appendScrollFrame(document_.image(),result,reason,mode==CaptureMode::AppendDown?StitchAxis::Vertical:StitchAxis::Horizontal,true,&tolerantOverlapUsed);
         const bool success=!result.isNull()&&(append?document_.apply(result,reason):document_.setImage(result,reason));
         document_.workspace().endCapture();
         if(!success){updateWorkspace(tr("Capture failed"));error(reason.isEmpty()?tr("Capture unavailable."):reason);return;}
         unsaved_=true;
-        if(append){updateWorkspace(tr("Exact scrolling frame appended — review seam"));return;}
+        if(append){updateWorkspace(tolerantOverlapUsed?tr("High-confidence tolerant overlap appended — inspect seam carefully"):tr("Exact scrolling frame appended — review seam"));return;}
         projectWorkspace_=false;
         scrollAnchorValid_=mode==CaptureMode::Region||mode==CaptureMode::FixedRegion||mode==CaptureMode::RepeatRegion;
         QString status=mode==CaptureMode::AllDisplays?tr("Logical-scale display composite — review before sharing"):tr("Capture complete — review before sharing");
@@ -973,9 +974,10 @@ void MainWindow::appendFrame(StitchAxis axis){
     const auto path=QFileDialog::getOpenFileName(this,tr("Choose next overlapping frame"),{},tr("Images (*.png *.jpg *.bmp *.webp)"));if(path.isEmpty())return;
     ImageDocument frame;QString reason;
     if(!frame.load(path,reason)){error(reason);return;}
-    const auto merged=appendScrollFrame(document_.image(),frame.image(),reason,axis);
+    bool tolerantOverlapUsed=false;
+    const auto merged=appendScrollFrame(document_.image(),frame.image(),reason,axis,true,&tolerantOverlapUsed);
     if(merged.isNull()){error(reason);return;}
-    editResult(merged,tr("Exact overlapping frame appended"));
+    editResult(merged,tolerantOverlapUsed?tr("High-confidence tolerant overlap appended — inspect seam carefully"):tr("Exact overlapping frame appended"));
 }
 void MainWindow::manualSeam(){
     if(document_.workspace().busy()||ocrBusy_||document_.image().isNull())return;

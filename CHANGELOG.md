@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.38.0-preview — confidence-gated guided scrolling
+
+- Prefer exact row/column overlap matching; when exact matching fails, allow only a unique low-error tolerant alignment with bounded full-resolution RGBA verification.
+- Require at least 16 pixels of overlap and 16 pixels of newly revealed content; reject repeated/ambiguous patterns and large dynamic changes without modifying the workspace.
+- Report when a tolerant match was used and require visual seam review; add vertical/horizontal, sparse-change, periodic-pattern, repeated-frame and high-change regressions.
+- Keep matching local-only and preserve existing manual grid/seam behavior. Native live-scroll, sticky-header and mixed-DPI acceptance remain pending.
+
 ## 0.37.0-preview — precise canvas hit testing
 
 - Select rectangle/ellipse outlines and fills using actual geometry; reject transparent interiors and bounding-box corner false positives.
