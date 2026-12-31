@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.37.0-preview — precise canvas hit testing
+
+- Select rectangle/ellipse outlines and fills using actual geometry; reject transparent interiors and bounding-box corner false positives.
+- Follow concave polygon interiors/edges, line/arrow segments and heads, and freehand paths; include thick marker and arrowhead extents.
+- Keep text/callout and rectangular effects on conservative control bounds; add synthetic geometry regressions. Native pointer/Retina/accessibility acceptance remains pending.
+
 ## 0.36.0-preview — direct canvas multi-selection
 
 - Add Shift-drag marquee selection and Shift-click membership toggling for visible annotation layers.
