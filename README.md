@@ -1,5 +1,5 @@
 # CapSnagit
-**Offline-first cross-platform screen capture project** · Acceptance development preview · v0.37.0-preview
+**Offline-first cross-platform screen capture project** · Acceptance development preview · v0.44.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
@@ -59,7 +59,7 @@ Choose Capture > Manage capture presets. Add a name, capture mode, delay (0–30
 
 Assign F1–F11 if desired (one unique key per preset), then explicitly enable global capture shortcuts for this session. On macOS the chord is Command+Shift+F-key; on Windows/X11 it is Ctrl+Shift+F-key. A shortcut opens a confirmation, never silently captures. Conflict or unsupported session disables registration; editing presets and app exit unregisters them. No generic keyboard hooks or input logs. Wayland and offscreen registration are disabled. Physical keyboard/layout and OS permission acceptance remain pending.
 
-Capture a region of a static scrolling page. Then choose Capture > Append next region down/right (guided scroll), scroll the external content during the countdown (minimum 3 seconds), and leave at least 16 exact overlapping rows/columns. Only a unique exact match is appended; ambiguous/full-repeat/dynamic overlap is rejected without modifying your workspace. Keep the chosen region stationary. You can also use Edit > Append overlapping file down/right on local fixtures. Two-axis grid assembly, automated scroll injection, sticky-header correction and seam controls remain planned.
+Capture a region of a static scrolling page. Then choose Capture > Append next region down/right (guided scroll), scroll the external content during the countdown (minimum 3 seconds), and leave at least 16 overlapping rows/columns. Exact matches are preferred; a unique high-confidence match can tolerate sparse pixel changes and is explicitly flagged for seam review. Ambiguous/repeated patterns, full-frame repeats or large overlap changes are rejected without modifying your workspace. Keep the chosen region stationary. You can also use Edit > Append overlapping file down/right on local fixtures. Two-axis grid assembly, automated scroll injection, sticky-header correction and seam controls remain planned.
 
 ## Editable annotations and local project workflow
 
