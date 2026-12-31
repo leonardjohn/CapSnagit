@@ -122,3 +122,7 @@ Local project preview (v0.28): small schema-4 private project with visible cover
 
 ### Direct line and arrow endpoint editing (P2.9 / v0.34.0)
 Offscreen Qt canvas regression verifies visible endpoint handles, exact image-coordinate movement of the first and second anchor at fit and 200% zoom, one callback per completed drag, Escape and focus-loss cancellation without a commit, and preservation of the normal selection gesture when handles are disabled. Exercise line, arrow, dashed, open and double-ended styles in document-level tests; verify project roundtrip and undo/redo retain style and endpoint geometry. The canvas accessibility description announces the two draggable anchors; native screen-reader announcement, keyboard endpoint editing, visual hit targets, Retina/mixed-DPI accuracy and drag behavior under platform compositors remain acceptance checks.
+
+
+### Direct callout anchor editing (P2.10 / v0.35.0)
+Verify the selected callout exposes independent handles for its text-box origin and leader target. Drag each without changing the other anchor, callout text or color; confirm clamped image-space coordinates, one undo/redo entry, project roundtrip and cancellation on Escape/focus loss. Automated editor tests cover endpoint capability and hit-testing of both anchors; the canvas endpoint interaction suite covers the shared drag path. Native visual layout, long-text clipping, Retina scaling, screen-reader announcement and keyboard endpoint editing remain acceptance checks.

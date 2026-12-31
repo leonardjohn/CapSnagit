@@ -18,7 +18,7 @@ int main(int argc,char** argv){
     int endpoint=-1,selections=0;QPoint moved;
     canvas.onEndpointMoved=[&](int index,QPoint point){endpoint=index;moved=point;};
     canvas.onSelection=[&](QPoint,QPoint){++selections;};
-    check(canvas.accessibleDescription().contains("draggable start and end endpoint handles"),"selected endpoint handles are described to accessibility clients");
+    check(canvas.accessibleDescription().contains("draggable anchor handles"),"selected endpoint handles are described to accessibility clients");
     app.processEvents();const QRect d=imageDisplayRect(canvas.size(),image.size(),0);
     const QPointF start=posFor(d,image.size(),{20,20}),finish=posFor(d,image.size(),{31,37});
     mouse(canvas,QEvent::MouseButtonPress,start,Qt::LeftButton,Qt::LeftButton);
@@ -49,7 +49,7 @@ int main(int argc,char** argv){
     check(endpoint==0&&moved==QPoint(45,50),"endpoint mapping remains exact at 200 percent zoom");
     endpoint=-1;
     canvas.setEndpointHandles(false,{},{});canvas.setZoomPercent(0);app.processEvents();
-    check(!canvas.accessibleDescription().contains("draggable start and end endpoint handles"),"endpoint accessibility description clears when selection ends");
+    check(!canvas.accessibleDescription().contains("draggable anchor handles"),"endpoint accessibility description clears when selection ends");
     mouse(canvas,QEvent::MouseButtonPress,posFor(d,image.size(),{20,20}),Qt::LeftButton,Qt::LeftButton);
     mouse(canvas,QEvent::MouseMove,posFor(d,image.size(),{25,25}),Qt::NoButton,Qt::LeftButton);
     mouse(canvas,QEvent::MouseButtonRelease,posFor(d,image.size(),{25,25}),Qt::LeftButton,Qt::NoButton);
