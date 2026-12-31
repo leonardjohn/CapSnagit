@@ -40,6 +40,27 @@ int main(int argc,char** argv){
           "ellipse outline hit excludes transparent center");
     Annotation filledEllipse{EditTool::FilledEllipse,{10,10},{50,50},Qt::red,2,{},true};
     check(hitAnnotation({filledEllipse},QSize(100,100),{30,30})==0,"filled ellipse interior hit");
+    Annotation polygon{EditTool::Polygon,{10,10},{10,10},Qt::red,3,{},true,{{10,10},{90,10},{70,80},{10,10}}};
+    check(validAnnotation(polygon,QSize(100,100),error),"closed polygon path validates");
+    const auto polygonImage=renderAnnotations(base,{polygon},error);
+    check(!polygonImage.isNull()&&polygonImage!=base,"outline polygon renders");
+    check(hitAnnotation({polygon},QSize(100,100),{50,10})==0&&hitAnnotation({polygon},QSize(100,100),{50,40})==-1,
+          "outline polygon hit excludes interior");
+    auto filledPolygon=polygon;filledPolygon.tool=EditTool::FilledPolygon;
+    const auto filledPolygonImage=renderAnnotations(base,{filledPolygon},error);
+    check(!filledPolygonImage.isNull()&&hitAnnotation({filledPolygon},QSize(100,100),{50,40})==0,
+          "filled polygon renders and hits interior");
+    auto crossing=polygon;crossing.points={{10,10},{90,90},{10,90},{90,10},{10,10}};
+    check(!validAnnotation(crossing,QSize(100,100),error),"self-intersecting polygon rejected");
+    ImageDocument polygonDoc;check(polygonDoc.setImage(base,error)&&polygonDoc.addAnnotation(polygon,error),"polygon document created");
+    const auto polygonPath=dir.filePath("polygon.capsnap");
+    check(polygonDoc.saveProject(polygonPath,false,error),"polygon schema 2 project saved");
+    ImageDocument polygonReopened;
+    check(polygonReopened.openProject(polygonPath,error)&&polygonReopened.annotations().size()==1&&
+          polygonReopened.annotations()[0].points==polygon.points,"polygon path project roundtrip");
+    QFile polygonFile(polygonPath);check(polygonFile.open(QIODevice::ReadOnly),"read polygon project");
+    const auto polygonBytes=polygonFile.readAll();polygonFile.close();
+    check(polygonBytes.contains(R"("schema":2)"),"polygon uses existing schema 2 points field");
     Annotation stroke{EditTool::Pen,{10,10},{20,20},Qt::red,4,{},true,{{10,10},{30,5},{20,20}}};
     check(translateAnnotation(stroke,QSize(100,100),{100,-100},0,error),"bounded move");
     check(stroke.points[1]==QPoint(99,0)&&stroke.from==QPoint(79,5)&&stroke.to==QPoint(89,15),"all stroke points translated equally");
