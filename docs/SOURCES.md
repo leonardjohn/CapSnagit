@@ -51,3 +51,9 @@ Scope note: product/edition details change. Local substitutes and target feature
 
 ## macOS accessible object capture
 - T27: Apple Accessibility API point hit-testing uses top-left-relative screen coordinates; AXUIElementCopyAttributeValue retrieves requested attributes; AXIsProcessTrustedWithOptions can prompt asynchronously for user-granted Accessibility trust. These API references document the provider contract, not CapSnagit acceptance: https://developer.apple.com/documentation/applicationservices/1462077-axuielementcopyelementatposition ; https://developer.apple.com/documentation/applicationservices/1462085-axuielementcopyattributevalue ; https://developer.apple.com/documentation/applicationservices/1459186-axisprocesstrustedwithoptions ; https://developer.apple.com/documentation/applicationservices/1459345-axuielementsetmessagingtimeout
+
+
+## Click-triggered guide capture (P3.2)
+- T28: Windows low-level mouse hook (WH_MOUSE_LL) observes the left-button-down notification only: https://learn.microsoft.com/en-us/windows/win32/winmsg/lowlevelmouseproc
+- T29: macOS listen-only Core Graphics event taps and Input Monitoring consent: https://developer.apple.com/documentation/coregraphics/cgeventtapcreate ; https://developer.apple.com/documentation/coregraphics/cgpreflightlisteneventaccess ; https://developer.apple.com/documentation/coregraphics/cgrequestlisteneventaccess
+- T30: XCB QueryPointer reports the current pointer button mask; the X11 listener polls only Button1Mask and retains no event history: https://xcb.freedesktop.org/manual/group__XCB__Core__API.html

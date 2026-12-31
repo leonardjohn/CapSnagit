@@ -3,10 +3,12 @@
 #include "desktop/image_document.hpp"
 #include "desktop/canvas.hpp"
 #include "desktop/capture_support.hpp"
+#include "desktop/global_click_capture.hpp"
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
+#include <QElapsedTimer>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -60,11 +62,16 @@ bool captureGuideSequence(QWidget* editor, QWidget* main,GuideDocument& guide){
     const auto geometry=screen->geometry();const qreal dpr=screen->devicePixelRatio();
     if(!screenPermission(error)){warn(editor,error);return false;}
     QDialog controller(nullptr,Qt::Window|Qt::WindowStaysOnTopHint);
-    controller.setWindowTitle(QObject::tr("CapSnagit capture session"));controller.resize(420,240);
+    controller.setAttribute(Qt::WA_ShowWithoutActivating);
+    controller.setWindowTitle(QObject::tr("CapSnagit capture session"));controller.resize(460,270);
     auto* layout=new QVBoxLayout(&controller);
-    auto* notice=new QLabel(QObject::tr("Capture is local and in-memory. This visible control may appear in the selected display; move it to another display if possible. Only start with safe content."));
+    auto* notice=new QLabel(QObject::tr("Frames stay local and in memory until reviewed. The controller briefly hides during each capture. Click mode observes only left-click coordinates, never keyboard input or typed text. Keep private content out of the selected display."));
     notice->setWordWrap(true);layout->addWidget(notice);
-    auto* mode=new QComboBox;mode->addItem(QObject::tr("Manual steps (3-second delay)"));mode->addItem(QObject::tr("Periodic frames"));layout->addWidget(mode);
+    auto* mode=new QComboBox;
+    mode->addItem(QObject::tr("Manual steps (3-second delay)"));
+    mode->addItem(QObject::tr("Periodic frames"));
+    mode->addItem(QObject::tr("Click-triggered steps (left-click only)"));
+    layout->addWidget(mode);
     auto* row=new QHBoxLayout;layout->addLayout(row);
     auto* interval=new QSpinBox;interval->setRange(2,60);interval->setValue(5);interval->setSuffix(QObject::tr(" s"));interval->setAccessibleName(QObject::tr("Periodic interval"));
     row->addWidget(new QLabel(QObject::tr("Interval")));row->addWidget(interval);
@@ -76,48 +83,113 @@ bool captureGuideSequence(QWidget* editor, QWidget* main,GuideDocument& guide){
     auto* stop=new QPushButton(QObject::tr("Stop and review"));auto* discard=new QPushButton(QObject::tr("Discard"));
     for(auto* b:{start,now,stop,discard})controls->addWidget(b);
     GuideDocument pending=guide;SequenceGate gate;QTimer timer;timer.setSingleShot(true);
+    QTimer clickTimer;clickTimer.setSingleShot(true);
+    GlobalClickCapture clickCapture;
     QSize expected;
-    bool periodic=false,started=false;
+    bool periodic=false,clickMode=false,started=false,clickPending=false;
+    QPoint pendingClick(-1,-1);QElapsedTimer clickCooldown;
     auto ended=[&](const QString& reason){
-        gate.stop();timer.stop();now->setEnabled(false);status->setText(reason);
+        gate.stop();timer.stop();clickTimer.stop();clickCapture.stop();clickPending=false;
+        now->setEnabled(false);status->setText(reason);
     };
-    auto frame=[&]{
+    auto frame=[&](QPoint clickPoint=QPoint(-1,-1)){
         if(!gate.canCapture())return;
         if(!screen||screen->geometry()!=geometry||!qFuzzyCompare(screen->devicePixelRatio(),dpr)||!screenPermissionStillGranted(error)){
             ended(error.isEmpty()?QObject::tr("Stopped: display changed or disconnected. Review captured frames."):error);return;
         }
-        const auto image=screen->grabWindow(0).toImage();
-        if(image.isNull()||(!expected.isEmpty()&&image.size()!=expected)||
-           !appendGuideStep(pending,image,QString{},error)){
-            ended(error.isEmpty()?QObject::tr("Stopped: capture unavailable or frame size changed."):error);return;
-        }
-        expected=image.size();
-        if(!gate.admitFrame()){pending.steps.pop_back();ended(QObject::tr("Capture session stopped."));return;}
-        if(!gate.canCapture()||guidePixels(pending)>=maxGuidePixels){
-            ended(QObject::tr("Stopped — frame or pixel limit reached. Review %1 captured frames.").arg(gate.captured()));return;
-        }
-        status->setText(QObject::tr("ACTIVE — %1 frame(s) captured. %2").arg(gate.captured()).arg(periodic?QObject::tr("Next frame in %1 s.").arg(interval->value()):QObject::tr("Select Capture step when ready.")));
-        if(periodic)timer.start(interval->value()*1000);else now->setEnabled(true);
+        // The persistent controller is hidden briefly so it cannot contaminate the captured step.
+        controller.hide();
+        QTimer::singleShot(180,&controller,[&,clickPoint]{
+            if(!gate.canCapture()){controller.show();clickPending=false;return;}
+            if(!screen||screen->geometry()!=geometry||!qFuzzyCompare(screen->devicePixelRatio(),dpr)||!screenPermissionStillGranted(error)){
+                controller.show();ended(error.isEmpty()?QObject::tr("Stopped: display changed or disconnected. Review captured frames."):error);return;
+            }
+            const auto image=screen->grabWindow(0).toImage();
+            controller.show();controller.raise();
+            if(image.isNull()||(!expected.isEmpty()&&image.size()!=expected)){
+                ended(QObject::tr("Stopped: capture unavailable or frame size changed."));return;
+            }
+            QPoint marker(-1,-1);
+            if(clickPoint!=QPoint(-1,-1)){
+                QString mapError;
+                const auto mapped=mapLogicalRegionToPixels(QRect(clickPoint,QSize(1,1)),geometry,image.size(),mapError);
+                if(!mapped.isValid()){
+                    ended(mapError.isEmpty()?QObject::tr("Click position could not be mapped to the captured pixels."):mapError);return;
+                }
+                marker=mapped.topLeft();
+            }
+            if(!appendGuideStep(pending,image,QString{},error)){
+                ended(error.isEmpty()?QObject::tr("Could not append the captured frame."):error);return;
+            }
+            if(marker!=QPoint(-1,-1))pending.steps.back().marker=marker;
+            expected=image.size();
+            if(!gate.admitFrame()){pending.steps.pop_back();ended(QObject::tr("Capture session stopped."));return;}
+            clickPending=false;if(clickMode)clickCooldown.restart();
+            if(!gate.canCapture()||guidePixels(pending)>=maxGuidePixels){
+                ended(QObject::tr("Stopped — frame or pixel limit reached. Review %1 captured frames.").arg(gate.captured()));return;
+            }
+            if(periodic){
+                status->setText(QObject::tr("ACTIVE — %1 frame(s) captured. Next frame in %2 s.").arg(gate.captured()).arg(interval->value()));
+                timer.start(interval->value()*1000);
+            }else if(clickMode){
+                status->setText(QObject::tr("ACTIVE — %1 step(s) captured. Left-click inside the selected display to capture another; click coordinates only are retained.").arg(gate.captured()));
+            }else{
+                status->setText(QObject::tr("ACTIVE — %1 step(s) captured. Select Capture step when ready.").arg(gate.captured()));
+                now->setEnabled(true);
+            }
+        });
     };
+    clickCapture.acceptsPoint=[&](QPoint point){
+        return clickCapturePointAllowed(point,geometry,controller.frameGeometry());
+    };
+    clickCapture.onClick=[&](QPoint point){
+        if(!clickMode||!gate.canCapture()||clickPending||
+           (clickCooldown.isValid()&&clickCooldown.elapsed()<800))return;
+        clickPending=true;pendingClick=point;clickCooldown.restart();
+        status->setText(QObject::tr("ACTIVE — left click detected. Capturing the step after a short delay…"));
+        clickTimer.start(350);
+    };
+    clickCapture.onUnavailable=[&]{controller.show();controller.raise();ended(QObject::tr("Click listener stopped unexpectedly. Review the steps already captured."));};
     QObject::connect(mode,&QComboBox::currentIndexChanged,&controller,[&](int i){interval->setEnabled(i==1&&!started);});
     QObject::connect(start,&QPushButton::clicked,&controller,[&]{
         if(!gate.start(limit->value()))return;
-        started=true;periodic=mode->currentIndex()==1;start->setEnabled(false);mode->setEnabled(false);interval->setEnabled(false);limit->setEnabled(false);
-        status->setText(periodic?QObject::tr("ACTIVE — next frame in %1 s.").arg(interval->value()):QObject::tr("ACTIVE — use Capture step to take a frame after 3 seconds."));
-        now->setEnabled(!periodic);if(periodic)timer.start(interval->value()*1000);
+        periodic=mode->currentIndex()==1;clickMode=mode->currentIndex()==2;
+        if(clickMode&&QMessageBox::question(&controller,QObject::tr("Start click-triggered steps?"),
+            QObject::tr("CapSnagit will temporarily listen for left-button clicks only while this visible session is active. It records no keystrokes, typed text, button-up events or click history. A click inside the selected display triggers one local in-memory frame and stores only that click position as the step marker. Start only on content you are authorized to capture."),
+            QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes){
+            gate.stop();return;
+        }
+        if(clickMode&&!clickCapture.start(error)){
+            gate.stop();status->setText(error);return;
+        }
+        started=true;start->setEnabled(false);mode->setEnabled(false);interval->setEnabled(false);limit->setEnabled(false);
+        if(periodic){
+            status->setText(QObject::tr("ACTIVE — next frame in %1 s.").arg(interval->value()));
+            timer.start(interval->value()*1000);
+        }else if(clickMode){
+            status->setText(QObject::tr("ACTIVE — left-click inside the selected display to capture a step. Only click coordinates are observed; no keyboard or text input is collected."));
+        }else{
+            status->setText(QObject::tr("ACTIVE — use Capture step to take a frame after 3 seconds."));
+        }
+        now->setEnabled(!periodic&&!clickMode);
     });
     QObject::connect(now,&QPushButton::clicked,&controller,[&]{
-        if(!gate.canCapture()||periodic||timer.isActive())return;
+        if(!gate.canCapture()||periodic||clickMode||timer.isActive())return;
         now->setEnabled(false);status->setText(QObject::tr("ACTIVE — capturing step in 3 seconds."));timer.start(3000);
     });
-    QObject::connect(&timer,&QTimer::timeout,&controller,frame);
-    QObject::connect(stop,&QPushButton::clicked,&controller,[&]{gate.stop();timer.stop();controller.accept();});
-    QObject::connect(discard,&QPushButton::clicked,&controller,[&]{gate.stop();timer.stop();controller.reject();});
+    QObject::connect(&timer,&QTimer::timeout,&controller,[&]{frame();});
+    QObject::connect(&clickTimer,&QTimer::timeout,&controller,[&]{
+        const auto point=pendingClick;
+        if(clickMode&&clickPending&&gate.canCapture())frame(point);
+        else clickPending=false;
+    });
+    QObject::connect(stop,&QPushButton::clicked,&controller,[&]{ended(QObject::tr("Stopped — review the captured steps."));controller.accept();});
+    QObject::connect(discard,&QPushButton::clicked,&controller,[&]{ended(QObject::tr("Discarded."));controller.reject();});
     now->setEnabled(false);interval->setEnabled(false);
-    // Controller is a separate visible window. Hide the full guide and editor, not the indicator.
+    // Controller is a separate visible window. Hide the full guide and editor, not the session indicator.
     editor->hide();const bool mainVisible=main&&main->isVisible();if(mainVisible)main->hide();
     const bool quitOnLast=QApplication::quitOnLastWindowClosed();QApplication::setQuitOnLastWindowClosed(false);
-    const int result=controller.exec();gate.stop();timer.stop();QApplication::setQuitOnLastWindowClosed(quitOnLast);
+    const int result=controller.exec();ended(QObject::tr("Session ended."));QApplication::setQuitOnLastWindowClosed(quitOnLast);
     if(mainVisible)main->show();editor->show();editor->raise();editor->activateWindow();
     if(result!=QDialog::Accepted||pending.steps.size()==guide.steps.size())return false;
     guide=std::move(pending);return true;

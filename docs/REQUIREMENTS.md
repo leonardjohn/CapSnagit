@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.44.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.45.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; public source repository (owner changed visibility on 2026-12-27 for standard CI); local-only processing and private application data.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -151,3 +151,6 @@ P1.5 adds a live drag-region overlay for stable-display providers. The overlay i
 
 
 **P3.1 confidence-based guided scroll overlap (v0.44.0-preview):** Support vertical and horizontal manual guided scrolling when sparse pixel changes prevent exact matching. Use bounded candidate sampling, a unique low-error threshold, full-overlap verification and a minimum 16-pixel newly revealed region. Reject repeated/ambiguous patterns, high-error overlaps and near-identical full-frame repeats. Report tolerant matches distinctly and require seam review. Automated scrolling, sticky-header correction and guaranteed dynamic-content reconstruction are not provided; native scroll/Retina acceptance remains pending.
+
+
+**P3.2 click-triggered guide steps (v0.45.0-preview):** Add an explicitly confirmed, visible per-session left-click listener on Windows, macOS and X11. A left click inside the selected display triggers one delayed in-memory frame and stores only the mapped click coordinate as that step's marker. No keyboard events, typed text, button-up events, click history, network access or automatic file publication. The controller hides briefly for the capture. Wayland/XWayland/offscreen fail closed; native Input Monitoring, hook, focus and capture acceptance remain pending.
