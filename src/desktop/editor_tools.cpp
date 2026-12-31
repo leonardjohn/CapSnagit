@@ -74,7 +74,8 @@ bool hitEllipse(const QRect& bounds,QPoint p,int tolerance,bool filled){
     };
     if(filled)return ellipseValue(rx,ry)<=1.0;
     const double outer=ellipseValue(rx+tolerance,ry+tolerance);
-    const double inner=ellipseValue(std::max(0.5,rx-tolerance),std::max(0.5,ry-tolerance));
+    if(rx<=tolerance||ry<=tolerance)return outer<=1.0;
+    const double inner=ellipseValue(rx-tolerance,ry-tolerance);
     return outer<=1.0&&inner>=1.0;
 }
 bool hitArrowHead(QPoint p,QPoint tip,QPoint other,int tolerance,int thickness,bool filled){
