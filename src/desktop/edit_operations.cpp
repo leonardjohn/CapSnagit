@@ -154,7 +154,7 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
     }
     case EditTool::Callout:{
         QFont font=painter.font();if(!fontFamily.isEmpty())font.setFamily(fontFamily);
-        font.setPixelSize(std::clamp(thickness*3,12,72));font.setBold(bold);painter.setFont(font);
+        font.setPixelSize(std::clamp(thickness*3,12,72));font.setBold(bold);font.setItalic(italic);font.setUnderline(underline);painter.setFont(font);
         const int maxW=std::max(1,std::min(result.width(),320)),maxH=result.height();
         const int padding=std::min(8,std::max(0,(maxW-1)/4));
         const QRect measure(0,0,std::max(1,maxW-2*padding),maxH);
