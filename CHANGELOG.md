@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.0-preview — direct annotation endpoint handles
+
+- Add visible start/end handles for a single selected non-stroke annotation and allow direct endpoint dragging on the canvas.
+- Validate edited geometry before commit; preserve one-step undo and existing explicit warnings when moving privacy effects or text patches.
+- Hide endpoint handles for multi-layer selections and add an offscreen UI test for exact image-coordinate reporting. Native visual/accessibility acceptance remains pending.
+
 ## 0.33.0-preview — geometry-aware annotation hit testing
 
 - Replace bounding-box-only hit selection for line/arrow segments, freehand paths, rectangle/ellipse outlines and filled regions with stroke-aware geometry tests.
