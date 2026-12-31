@@ -82,6 +82,9 @@ private:
     QPushButton* copy_ = nullptr;
     QPushButton* export_ = nullptr;
     QComboBox* tool_ = nullptr;
+    QComboBox* fillStyle_=nullptr;
+    QPushButton* fillColor2Button_=nullptr;
+    QColor fillColor2_=Qt::white;
     QSpinBox* stroke_ = nullptr;
     QComboBox* zoom_=nullptr;
     QComboBox* snap_=nullptr;
