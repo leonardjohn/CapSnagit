@@ -242,3 +242,9 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 - Verify three distinct non-collinear vertices are required, all points remain inside the image, and movement translates every vertex.
 - Save/reopen a polygon project and verify all vertices and the Polygon tool identifier survive using schema 2.
 - Pattern/gradient fills and self-intersection handling remain pending.
+
+## Click-triggered guide session (P3.2)
+
+81. On Windows 11 x64, macOS Intel and Apple Silicon, and Linux X11, create a guide with synthetic content and start a click-triggered session. Confirm the separate consent prompt, visible controller, left-click-only trigger, bounded frame count and in-memory behavior. Click in the selected display and verify the step image and marker coordinate; click on another display and verify no frame. Confirm the controller briefly hides and returns without being included in the captured image. Stop and verify no additional frames; discard and verify existing guide steps remain unchanged. Save/reopen only after review.
+
+82. On macOS, deny Input Monitoring first, confirm the listener does not start and the UI explains how to grant permission and retry; grant/revoke during testing and verify fail-closed stop. On Windows, exercise hook registration failure. On Linux X11, test a normal click and a short click; polling may miss very short presses, so manual capture must remain available. Under Wayland, XWayland-in-Wayland, offscreen and unknown sessions, confirm click mode is refused and manual/local import remain available. Verify no keyboard, typed text, mouse-up or persistent click history is observed or saved. Use synthetic, non-sensitive content only.
