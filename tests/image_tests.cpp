@@ -58,8 +58,9 @@ int main(int argc, char** argv) {
     check(doc.restoreOriginal(error)&&doc.image().size()==source.size(),"restore original");
     QImage longImage(16,64,QImage::Format_ARGB32);
     for(int y=0;y<longImage.height();++y)for(int x=0;x<longImage.width();++x)longImage.setPixel(x,y,qRgb(y,x,(y+x)%256));
-    auto merged=appendScrollFrame(longImage.copy(0,0,16,40),longImage.copy(0,20,16,44),error);
-    check(merged.size()==longImage.size()&&merged==longImage,"exact scrolling merge");
+    bool tolerantUsed=true;
+    auto merged=appendScrollFrame(longImage.copy(0,0,16,40),longImage.copy(0,20,16,44),error,StitchAxis::Vertical,true,&tolerantUsed);
+    check(merged.size()==longImage.size()&&merged==longImage&&!tolerantUsed,"exact scrolling merge reports exact match");
     QImage blank(16,40,QImage::Format_ARGB32);blank.fill(Qt::white);
     check(appendScrollFrame(blank,blank,error).isNull(),"ambiguous scrolling merge refused");
     const auto repeatedFrame=longImage.copy(0,0,16,40);
@@ -190,8 +191,8 @@ int main(int argc, char** argv) {
     QImage uniform(60,40,QImage::Format_ARGB32);uniform.fill(Qt::white);
     check(appendScrollFrame(uniform,uniform,error,StitchAxis::Horizontal).isNull(),"horizontal duplicate or ambiguous content refused");
     QImage changedFrame=wide.copy(36,0,60,40);changedFrame.setPixel(1,1,qRgb(251,251,251));
-    const auto tolerantHorizontal=appendScrollFrame(wide.copy(0,0,60,40),changedFrame,error,StitchAxis::Horizontal);
-    check(tolerantHorizontal==wide,"confidence-based horizontal overlap tolerates an isolated pixel change");
+    const auto tolerantHorizontal=appendScrollFrame(wide.copy(0,0,60,40),changedFrame,error,StitchAxis::Horizontal,true,&tolerantUsed);
+    check(tolerantHorizontal==wide&&tolerantUsed,"confidence-based horizontal overlap tolerates sparse changes and reports tolerant use");
     QImage badOverlap=wide.copy(36,0,60,40);
     for(int y=0;y<badOverlap.height();++y)for(int x=0;x<24;++x)badOverlap.setPixel(x,y,qRgb(0,0,0));
     check(appendScrollFrame(wide.copy(0,0,60,40),badOverlap,error,StitchAxis::Horizontal).isNull(),"low-confidence horizontal overlap rejected");
