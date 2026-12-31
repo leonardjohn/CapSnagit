@@ -192,3 +192,6 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 
 
 29. Direct canvas multi-selection: in Select mode, Shift-drag a marquee across visible layers and verify image-coordinate hit-bound selection. Shift-click toggles membership. Drag a selected member and verify group offsets, snapping/clamping, one undo/redo entry and no movement of hidden/privacy/information-overlay layers. Confirm normal click clearing and Select-mode-only accessibility guidance. Repeat on all native hosts and record pointer scaling, keyboard and screen-reader behavior.
+
+
+30. Precise canvas hit testing: test rectangle/ellipse outlines, filled and no-fill variants, ellipse corners, concave polygons, line/arrow segments and arrowheads, and pen/marker paths. Confirm hit targets include rendered thickness but exclude transparent bounding-box areas. Verify topmost visible ordering and hidden-layer skipping. Repeat on native pointer devices at standard and Retina scaling; separately record keyboard and screen-reader behavior. Text/callout and rectangular effects remain approximate.
