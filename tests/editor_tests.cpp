@@ -53,7 +53,16 @@ int main(int argc,char** argv){
     check(!validAnnotation(shortPolygon,QSize(100,100),error)&&!validAnnotation(flatPolygon,QSize(100,100),error),"polygon rejects fewer than three distinct vertices and zero area");
     auto crossingPolygon=polygon;crossingPolygon.points={{10,10},{90,90},{10,80},{80,10}};crossingPolygon.from=crossingPolygon.points.front();crossingPolygon.to=crossingPolygon.points.back();
     auto explicitlyClosedPolygon=polygon;explicitlyClosedPolygon.points.push_back(explicitlyClosedPolygon.points.front());explicitlyClosedPolygon.to=explicitlyClosedPolygon.points.back();
-    check(!validAnnotation(crossingPolygon,QSize(100,100),error)&&validAnnotation(explicitlyClosedPolygon,QSize(100,100),error),"polygon rejects nonzero-area self-intersections and accepts an explicit closing vertex");
+    auto touchingPolygon=polygon;touchingPolygon.points={{10,10},{90,10},{50,50},{90,90},{10,90},{50,50}};touchingPolygon.to=touchingPolygon.points.back();
+    auto concavePolygon=polygon;concavePolygon.points={{10,10},{90,10},{50,40},{90,90},{10,90}};concavePolygon.to=concavePolygon.points.back();
+    check(!validAnnotation(crossingPolygon,QSize(100,100),error)&&!validAnnotation(touchingPolygon,QSize(100,100),error)&&validAnnotation(explicitlyClosedPolygon,QSize(100,100),error)&&validAnnotation(concavePolygon,QSize(100,100),error),"polygon rejects crossings and nonadjacent touches while accepting explicit closure and simple concavity");
+    Annotation maximumPolygon{EditTool::Polygon,{10,10},{10,17},Qt::red,2,{},true};
+    for(int i=0;i<128;++i)maximumPolygon.points.emplace_back(10+7*i,10);
+    for(int i=0;i<128;++i)maximumPolygon.points.emplace_back(906,10+7*i);
+    for(int i=0;i<128;++i)maximumPolygon.points.emplace_back(906-7*i,906);
+    for(int i=0;i<128;++i)maximumPolygon.points.emplace_back(10,906-7*i);
+    maximumPolygon.from=maximumPolygon.points.front();maximumPolygon.to=maximumPolygon.points.back();
+    check(maximumPolygon.points.size()==maxStrokePoints&&validAnnotation(maximumPolygon,QSize(1000,1000),error),"maximum 512-point simple polygon remains valid under bounded topology checks");
     ImageDocument polygonDoc;check(polygonDoc.setImage(polygonBase,error)&&polygonDoc.addAnnotation(polygon,error),"polygon added to document");
     const auto polygonProject=dir.filePath("polygon.capsnap");check(polygonDoc.saveProject(polygonProject,false,error),"polygon schema 2 project saved");
     QFile polygonFile(polygonProject);check(polygonFile.open(QIODevice::ReadOnly),"read polygon project");const auto polygonBytes=polygonFile.readAll();polygonFile.close();
