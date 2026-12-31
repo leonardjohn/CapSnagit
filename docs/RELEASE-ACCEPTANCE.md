@@ -189,3 +189,6 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 
 
 28. Configurable shape fills: on rectangles, ellipses, outline polygons and filled polygons, test tool defaults, no-fill, solid, linear gradient and hatch. Choose a secondary gradient color and verify direction, outline preservation and clipping. Change selected-layer fill style/color and verify undo/redo. Save/reopen schema 7 and confirm both metadata fields; reopen schemas 1–6 with legacy defaults. Repeat on all native targets and inspect rendering, scaling, color management and keyboard/screen-reader access.
+
+
+29. Direct canvas multi-selection: in Select mode, Shift-drag a marquee across visible layers and verify image-coordinate hit-bound selection. Shift-click toggles membership. Drag a selected member and verify group offsets, snapping/clamping, one undo/redo entry and no movement of hidden/privacy/information-overlay layers. Confirm normal click clearing and Select-mode-only accessibility guidance. Repeat on all native hosts and record pointer scaling, keyboard and screen-reader behavior.
