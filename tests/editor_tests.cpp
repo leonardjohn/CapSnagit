@@ -49,6 +49,10 @@ int main(int argc,char** argv){
     check(!leftCalloutImage.isNull()&&!rightCalloutImage.isNull()&&leftCalloutImage!=rightCalloutImage,"callout alignment changes rendered text placement");
     check(hitAnnotation({leftCallout},QSize(100,100),{90,30})==0,"expanded aligned callout text box remains selectable");
     Annotation stroke{EditTool::Pen,{10,10},{20,20},Qt::red,4,{},true,{{10,10},{30,5},{20,20}}};
+    Annotation diagonalStroke{EditTool::Pen,{10,10},{90,90},Qt::red,4,{},true,{{10,10},{90,90}}};
+    Annotation diagonalLine{EditTool::Line,{10,10},{90,90},Qt::red,2,{},true};
+    check(hitAnnotation({diagonalStroke},QSize(100,100),{50,50})==0&&hitAnnotation({diagonalStroke},QSize(100,100),{10,90})==-1,"freehand hit testing follows the actual stroke path");
+    check(hitAnnotation({diagonalLine},QSize(100,100),{50,50})==0&&hitAnnotation({diagonalLine},QSize(100,100),{10,90})==-1,"line hit testing rejects empty bounding-box corners");
     check(translateAnnotation(stroke,QSize(100,100),{100,-100},0,error),"bounded move");
     check(stroke.points[1]==QPoint(99,0)&&stroke.from==QPoint(79,5)&&stroke.to==QPoint(89,15),"all stroke points translated equally");
     Annotation polygon{EditTool::Polygon,{10,10},{10,80},Qt::red,3,{},true,{{10,10},{80,10},{80,80},{10,80}}};
@@ -63,6 +67,7 @@ int main(int argc,char** argv){
     auto explicitlyClosedPolygon=polygon;explicitlyClosedPolygon.points.push_back(explicitlyClosedPolygon.points.front());explicitlyClosedPolygon.to=explicitlyClosedPolygon.points.back();
     auto touchingPolygon=polygon;touchingPolygon.points={{10,10},{90,10},{50,50},{90,90},{10,90},{50,50}};touchingPolygon.to=touchingPolygon.points.back();
     auto concavePolygon=polygon;concavePolygon.points={{10,10},{90,10},{50,40},{90,90},{10,90}};concavePolygon.to=concavePolygon.points.back();
+    check(hitAnnotation({concavePolygon},QSize(100,100),{50,20})==-1&&hitAnnotation({concavePolygon},QSize(100,100),{50,70})==0,"polygon hit testing follows the concave interior rather than its bounding box");
     auto duplicateEdgePolygon=polygon;duplicateEdgePolygon.points={{10,10},{90,10},{90,10},{90,90},{10,90}};duplicateEdgePolygon.to=duplicateEdgePolygon.points.back();
     auto overlappingAdjacentPolygon=polygon;overlappingAdjacentPolygon.points={{10,10},{90,10},{50,10},{90,90},{10,90}};overlappingAdjacentPolygon.to=overlappingAdjacentPolygon.points.back();
     check(!validAnnotation(crossingPolygon,QSize(100,100),error)&&!validAnnotation(touchingPolygon,QSize(100,100),error)&&!validAnnotation(duplicateEdgePolygon,QSize(100,100),error)&&!validAnnotation(overlappingAdjacentPolygon,QSize(100,100),error)&&validAnnotation(explicitlyClosedPolygon,QSize(100,100),error)&&validAnnotation(concavePolygon,QSize(100,100),error),"polygon rejects crossings, touches and overlapping edges while accepting explicit closure and simple concavity");
