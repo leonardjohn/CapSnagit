@@ -9,7 +9,7 @@
 using namespace capsnag;
 static void check(bool ok,const char* label){if(!ok){std::cerr<<"FAIL: "<<label<<"\n";std::exit(1);}std::cout<<"PASS: "<<label<<"\n";}
 static QPointF posFor(const QRect& display,QSize image,QPoint pixel){return QPointF(display.x()+(pixel.x()+0.5)*display.width()/image.width(),display.y()+(pixel.y()+0.5)*display.height()/image.height());}
-static void mouse(Canvas& canvas,QEvent::Type type,QPointF pos,Qt::MouseButton button,Qt::MouseButtons buttons){QMouseEvent event(type,pos,button,buttons,Qt::NoModifier);QApplication::sendEvent(&canvas,&event);}
+static void mouse(Canvas& canvas,QEvent::Type type,QPointF pos,Qt::MouseButton button,Qt::MouseButtons buttons,Qt::KeyboardModifiers modifiers=Qt::NoModifier){QMouseEvent event(type,pos,button,buttons,modifiers);QApplication::sendEvent(&canvas,&event);}
 int main(int argc,char** argv){
     QApplication app(argc,argv);
     Canvas canvas;canvas.resize(500,360);canvas.show();
@@ -54,5 +54,13 @@ int main(int argc,char** argv){
     mouse(canvas,QEvent::MouseMove,posFor(d,image.size(),{25,25}),Qt::NoButton,Qt::LeftButton);
     mouse(canvas,QEvent::MouseButtonRelease,posFor(d,image.size(),{25,25}),Qt::LeftButton,Qt::NoButton);
     check(selections==1&&endpoint==-1,"disabling handles preserves normal canvas selection");
+    int modifierSelections=0;bool additive=false;QPoint selectedFrom,selectedTo;
+    canvas.onSelectionWithModifiers=[&](QPoint from,QPoint to,bool add){++modifierSelections;additive=add;selectedFrom=from;selectedTo=to;};
+    const QPointF marqueeStart=posFor(d,image.size(),{10,12}),marqueeEnd=posFor(d,image.size(),{35,42});
+    mouse(canvas,QEvent::MouseButtonPress,marqueeStart,Qt::LeftButton,Qt::LeftButton,Qt::ShiftModifier);
+    mouse(canvas,QEvent::MouseMove,marqueeEnd,Qt::NoButton,Qt::LeftButton,Qt::ShiftModifier);
+    mouse(canvas,QEvent::MouseButtonRelease,marqueeEnd,Qt::LeftButton,Qt::NoButton,Qt::ShiftModifier);
+    check(modifierSelections==1&&additive&&selectedFrom==QPoint(10,12)&&selectedTo==QPoint(35,42),"Shift-drag is delivered as an additive image-coordinate marquee");
+    check(canvas.accessibleDescription().contains("Hold Shift and drag"),"multi-selection gesture is described to accessibility clients");
     return 0;
 }
