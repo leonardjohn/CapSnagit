@@ -18,7 +18,7 @@ bool isPrivacyTool(EditTool tool);
 bool paintAnnotation(QImage& target, EditTool tool, QPoint from, QPoint to,
                      const QColor& color, int thickness, const QString& text = {},
                      const std::vector<QPoint>& points = {}, const QByteArray& asset = {},
-                     const QString& fontFamily = {}, int textAlignment = 0, bool bold = true, bool italic = false, bool underline = false);
+                     const QString& fontFamily = {}, int textAlignment = 0, bool bold = true, bool italic = false, bool underline = false, int fillStyle = -1, const QColor& fillColor2 = {});
 QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
                  const QColor& color, int thickness, const QString& text = {});
 QImage addImageFrame(const QImage& source,int border,int shadow,const QColor& color,QString& error);

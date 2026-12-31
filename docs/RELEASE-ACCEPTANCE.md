@@ -1,4 +1,4 @@
-# CapSnagit v0.33.0-preview — local acceptance guide
+# CapSnagit v0.35.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -186,3 +186,6 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 
 
 27. Italic and underline text styles: edit Text, Callout and Text-patch layers and toggle italic/underline independently. Verify glyph rendering and selection bounds update, existing family/bold/alignment/text/geometry remain unchanged, and invalid metadata on non-text layers is rejected. Save/reopen schema 6 and verify both booleans; reopen schemas 1–5 and confirm both default false. Repeat with available host fonts on macOS Intel, Apple Silicon, Windows and Linux; record fallback/rasterization differences and keyboard/screen-reader behavior.
+
+
+28. Configurable shape fills: on rectangles, ellipses, outline polygons and filled polygons, test tool defaults, no-fill, solid, linear gradient and hatch. Choose a secondary gradient color and verify direction, outline preservation and clipping. Change selected-layer fill style/color and verify undo/redo. Save/reopen schema 7 and confirm both metadata fields; reopen schemas 1–6 with legacy defaults. Repeat on all native targets and inspect rendering, scaling, color management and keyboard/screen-reader access.

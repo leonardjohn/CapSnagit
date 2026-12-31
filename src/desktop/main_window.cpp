@@ -76,6 +76,9 @@
 #include <QVBoxLayout>
 
 namespace capsnag {
+namespace {
+bool supportsFillStyle(EditTool tool){return tool==EditTool::Rectangle||tool==EditTool::Ellipse||tool==EditTool::FilledRectangle||tool==EditTool::FilledEllipse||isPolygonTool(tool);}
+}
 MainWindow::MainWindow() {
     setWindowTitle(QStringLiteral("CapSnagit"));
     resize(1100,720); setMinimumSize(700,470);
@@ -107,8 +110,12 @@ MainWindow::MainWindow() {
         tool_->addItem(tr(entry.second),int(entry.first));
     stroke_=new QSpinBox; stroke_->setRange(1,128); stroke_->setValue(4); stroke_->setAccessibleName(tr("Stroke width"));
     auto* color=new QPushButton(tr("Color…"));
+    fillStyle_=new QComboBox;fillStyle_->setAccessibleName(tr("Shape fill style"));
+    fillStyle_->addItem(tr("Tool default"),-1);fillStyle_->addItem(tr("No fill"),0);fillStyle_->addItem(tr("Solid"),1);fillStyle_->addItem(tr("Linear gradient"),2);fillStyle_->addItem(tr("Hatch"),3);fillStyle_->setEnabled(false);
+    fillColor2Button_=new QPushButton(tr("Gradient color…"));fillColor2Button_->setAccessibleName(tr("Gradient end color"));fillColor2Button_->setEnabled(false);
     delay_=new QSpinBox; delay_->setRange(0,30); delay_->setSuffix(tr(" s")); delay_->setAccessibleName(tr("Capture delay"));
     tools->addWidget(new QLabel(tr("Tool"))); tools->addWidget(tool_); tools->addWidget(new QLabel(tr("Width"))); tools->addWidget(stroke_); tools->addWidget(color);
+    tools->addWidget(new QLabel(tr("Fill")));tools->addWidget(fillStyle_);tools->addWidget(fillColor2Button_);
     tools->addStretch(); tools->addWidget(new QLabel(tr("Capture delay"))); tools->addWidget(delay_);
     column->addLayout(tools);
     auto* controls=new QHBoxLayout;
@@ -259,12 +266,31 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.34.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.35.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
     connect(export_,&QPushButton::clicked,this,&MainWindow::exportImage);
     connect(color,&QPushButton::clicked,this,[this]{ const auto selected=QColorDialog::getColor(color_,this,tr("Annotation color"),QColorDialog::ShowAlphaChannel);if(selected.isValid())color_=selected; });
+    connect(fillStyle_,&QComboBox::currentIndexChanged,this,[this](int){
+        const int style=fillStyle_->currentData().toInt();
+        const auto active=static_cast<EditTool>(tool_->currentData().toInt());
+        fillColor2Button_->setEnabled(supportsFillStyle(active)&&style==2);
+        if(selectedLayer_<0||selectedLayer_>=int(document_.annotations().size()))return;
+        auto layer=document_.annotations()[std::size_t(selectedLayer_)];
+        if(!supportsFillStyle(layer.tool)||layer.fillStyle==style)return;
+        layer.fillStyle=style;layer.fillColor2=style==2?fillColor2_:QColor();
+        commitSelected(std::move(layer),tr("Shape fill style updated"));
+    });
+    connect(fillColor2Button_,&QPushButton::clicked,this,[this]{
+        const auto selected=QColorDialog::getColor(fillColor2_,this,tr("Gradient end color"));
+        if(!selected.isValid())return;
+        fillColor2_=selected;fillColor2Button_->setText(tr("Gradient: %1").arg(selected.name(QColor::HexRgb)));
+        if(selectedLayer_<0||selectedLayer_>=int(document_.annotations().size()))return;
+        auto layer=document_.annotations()[std::size_t(selectedLayer_)];
+        if(!supportsFillStyle(layer.tool)||layer.fillStyle!=2)return;
+        layer.fillColor2=selected;commitSelected(std::move(layer),tr("Gradient end color updated"));
+    });
     preview_->onSelection=[this](QPoint from,QPoint to){applySelection(from,to);};
     preview_->onSelectionWithModifiers=[this](QPoint from,QPoint to,int modifiers){moveSelection(from,to,modifiers);};
     preview_->onAnchorDrag=[this](bool moveStart,QPoint point){moveAnchor(moveStart,point);};
@@ -272,6 +298,7 @@ MainWindow::MainWindow() {
     connect(tool_,&QComboBox::currentIndexChanged,this,[this](int){
         const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
         preview_->setStrokeMode(isStrokeTool(tool)||isPolygonTool(tool));
+        fillStyle_->setEnabled(supportsFillStyle(tool));fillColor2Button_->setEnabled(supportsFillStyle(tool)&&fillStyle_->currentData().toInt()==2);
         if(tool!=EditTool::Select)selectLayer(-1);
         if(tool==EditTool::Callout)statusBar()->showMessage(tr("Drag from text box position to target; enter callout text."),8000);
         else if(tool==EditTool::Select)statusBar()->showMessage(tr("Click a visible layer to select; Shift/Ctrl/Command-click adds or removes layers. Drag any selected layer to move the group; use Align selected layer anchors for group alignment. Scroll to pan when zoomed."),10000);
@@ -687,6 +714,7 @@ void MainWindow::applySelection(QPoint from,QPoint to) {
         return;
     }
     Annotation annotation{tool,from,to,color_,stroke_->value(),text,true};
+    if(supportsFillStyle(tool)){annotation.fillStyle=fillStyle_->currentData().toInt();if(annotation.fillStyle==2)annotation.fillColor2=fillColor2_;}
     annotation.asset=std::move(asset);if(tool==EditTool::TextPatch)annotation.color.setAlpha(255);
     if(tool==EditTool::Text)annotation.to=from;
     QString reason;
@@ -696,6 +724,20 @@ void MainWindow::applySelection(QPoint from,QPoint to) {
 void MainWindow::selectLayer(int index){
     selectedLayer_=index>=0&&index<int(document_.annotations().size())?index:-1;
     selectedLayers_.clear();if(selectedLayer_>=0)selectedLayers_.push_back(selectedLayer_);
+    {
+        const QSignalBlocker blocker(fillStyle_);
+        if(selectedLayer_>=0){
+            const auto& layer=document_.annotations()[std::size_t(selectedLayer_)];
+            const bool fill=supportsFillStyle(layer.tool);fillStyle_->setEnabled(fill);
+            const int index=fillStyle_->findData(layer.fillStyle);fillStyle_->setCurrentIndex(index>=0?index:0);
+            if(layer.fillColor2.isValid()){fillColor2_=layer.fillColor2;fillColor2Button_->setText(tr("Gradient: %1").arg(fillColor2_.name(QColor::HexRgb)));}
+            fillColor2Button_->setEnabled(fill&&layer.fillStyle==2);
+        }else{
+            const auto active=static_cast<EditTool>(tool_->currentData().toInt());
+            const bool fill=supportsFillStyle(active);fillStyle_->setEnabled(fill);
+            fillColor2Button_->setEnabled(fill&&fillStyle_->currentData().toInt()==2);
+        }
+    }
     refreshSelectionOverlay();
 }
 void MainWindow::refreshSelectionOverlay(){
@@ -852,6 +894,7 @@ void MainWindow::applyStroke(std::vector<QPoint> points){
             polygon.push_back(polygon.front());
         }
         layer=Annotation{tool,polygon.front(),polygon.front(),color_,stroke_->value(),{},true,std::move(polygon)};
+        layer.fillStyle=fillStyle_->currentData().toInt();if(layer.fillStyle==2)layer.fillColor2=fillColor2_;
     }else{
         layer=Annotation{tool,points.front(),points.back(),color_,stroke_->value(),{},true,std::move(points)};
     }

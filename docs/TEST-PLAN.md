@@ -122,3 +122,7 @@ Local project preview (v0.28): small schema-4 private project with visible cover
 
 ### Italic and underline text styles (P2.13 / v0.34.0)
 Verify Text, Callout and Text-patch properties expose independent italic and underline controls. Confirm style changes update glyph rendering and hit bounds while preserving font family, bold, alignment, text and geometry; verify undo/redo through the existing layer update path. Save/reopen schema 6 and verify both booleans; reject style metadata on non-text layers; reopen schemas 1–5 with both styles disabled. Repeat with installed fonts on all four native targets and record font fallback, clipping, keyboard and screen-reader behavior.
+
+
+### Configurable shape fills (P2.15 / v0.35.0)
+For rectangle, ellipse, filled variants and both polygon tools, verify Tool default, No fill, Solid, Linear gradient and Hatch. Confirm gradient transitions from the primary color to the chosen secondary color across shape bounds, hatch differs from solid, and all fills are clipped to the shape while preserving its outline. Edit fill style and gradient color on a selected layer; verify undo/redo restores both. Save/reopen schema 7 with gradient and hatch examples; verify fillStyle/fillColor2 and reject invalid styles, missing gradient colors, unexpected secondary colors and fill metadata on non-shape layers. Reopen schemas 1–6 and confirm legacy fill defaults.

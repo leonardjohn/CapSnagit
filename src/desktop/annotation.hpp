@@ -18,6 +18,8 @@ struct Annotation {
     bool bold=true;
     bool italic=false;
     bool underline=false;
+    int fillStyle=-1; // -1 tool default, 0 none, 1 solid, 2 linear gradient, 3 hatch.
+    QColor fillColor2;
 };
 constexpr int maxAnnotations=100;
 constexpr int maxAnnotationText=2048;
