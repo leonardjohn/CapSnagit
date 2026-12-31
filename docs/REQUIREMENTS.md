@@ -157,3 +157,5 @@ P1.5 adds a live drag-region overlay for stable-display providers. The overlay i
 
 
 **P3.3 expanded local sensitive-data heuristics (v0.46.0-preview):** Extend opt-in OCR review candidates to formatted US SSNs with group sanity checks, MOD-97-valid IBANs, common GitHub/AWS/Google/Stripe credential prefixes, JWT-like three-part tokens and PEM private-key headers. Existing email, phone, Luhn card and labeled-secret candidates remain. Every candidate is unchecked and user-reviewed; no automatic cover, network call or event/content logging is introduced. Detection is heuristic and non-exhaustive; false positives, OCR errors and misses remain expected. Real-engine and locale-specific accuracy acceptance is pending.
+
+**P4.1 camera still capture:** A user can choose an available camera, grant OS permission, preview locally, and explicitly accept one fresh bounded frame into the image workspace. Camera still capture is built independently of the optional recording studio. Cancel, denial, no frame, stale frame or device loss preserves the current workspace; no automatic file write.
