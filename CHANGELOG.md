@@ -2,7 +2,7 @@
 
 - Add an explicitly confirmed click-triggered guide session on Windows, macOS and Linux X11. A left click inside the selected display captures one bounded in-memory frame and stores only its mapped position as the step marker.
 - Windows uses a temporary low-level mouse hook; macOS uses a listen-only Core Graphics event tap with Input Monitoring consent; X11 polls the left-button state. Wayland/XWayland/offscreen fail closed.
-- No keyboard/text/button-up handling, persistent click history or automatic file writes. The visible controller briefly hides during capture; native permission, focus, timing and privacy acceptance remain pending.
+- No keyboard/text/button-up handling, persistent click history or automatic file writes. The visible controller briefly hides during capture; an 800 ms debounce suppresses duplicate/double-click steps. Native permission, focus, timing and privacy acceptance remain pending.
 
 # Changelog
 
