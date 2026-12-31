@@ -65,6 +65,16 @@ int main(int argc,char** argv){
     Annotation solidRect=hatchRect;solidRect.fillStyle=1;
     const auto solidImage=renderAnnotations(polygonBase,{solidRect},error);
     check(!hatchImage.isNull()&&!solidImage.isNull()&&hatchImage!=solidImage,"hatch fill differs from solid fill");
+    auto noFillRect=solidRect;noFillRect.fillStyle=0;
+    const auto noFillImage=renderAnnotations(polygonBase,{noFillRect},error);
+    check(!noFillImage.isNull()&&noFillImage.pixelColor(50,50)==Qt::white,"no-fill leaves shape interior unchanged");
+    auto gradientPolygon=polygon;gradientPolygon.fillStyle=2;gradientPolygon.color=Qt::red;gradientPolygon.fillColor2=Qt::green;
+    const auto gradientPolygonImage=renderAnnotations(polygonBase,{gradientPolygon},error);
+    const auto polygonGradientStart=gradientPolygonImage.pixelColor(50,20),polygonGradientEnd=gradientPolygonImage.pixelColor(50,70);
+    check(!gradientPolygonImage.isNull()&&polygonGradientStart.red()>polygonGradientStart.green()&&polygonGradientEnd.green()>polygonGradientEnd.red(),"gradient fill applies to polygon geometry");
+    auto invalidFillStyle=solidRect;invalidFillStyle.fillStyle=4;
+    auto unexpectedSecondary=solidRect;unexpectedSecondary.fillColor2=Qt::blue;
+    check(!validAnnotation(invalidFillStyle,QSize(100,100),error)&&!validAnnotation(unexpectedSecondary,QSize(100,100),error),"unsupported fill styles and unexpected secondary colors are rejected");
     ImageDocument fillDoc;check(fillDoc.setImage(polygonBase,error)&&fillDoc.addAnnotation(gradientRect,error)&&fillDoc.addAnnotation(hatchRect,error),"custom fill layers added");
     auto solidGradient=gradientRect;solidGradient.fillStyle=1;solidGradient.fillColor2=QColor();
     check(fillDoc.updateAnnotation(0,solidGradient,error)&&fillDoc.undo()&&fillDoc.annotations()[0].fillStyle==2&&fillDoc.annotations()[0].fillColor2==QColor(Qt::blue)&&fillDoc.redo()&&fillDoc.annotations()[0].fillStyle==1&&fillDoc.undo(),"fill style and secondary color are undoable and redoable");
