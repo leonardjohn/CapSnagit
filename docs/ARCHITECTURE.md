@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.40.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.41.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -220,6 +220,10 @@ The Qt Multimedia QWindowCapture workflow is a still-capture feature, not a reco
 
 On providers with stable display identities, Region capture first shows a translucent topmost overlay on the selected display. The user drags a logical-coordinate rectangle while seeing the live desktop. The overlay is dismissed before capture begins; the app waits briefly, captures the same validated display, then maps the global logical rectangle to the actual physical frame dimensions. Mapping uses independent X/Y scales, negative desktop origins, floor on the leading edges and ceil on trailing edges, followed by strict bounds validation. If display topology or scale changes, the backend refuses the capture. Wayland portal-selected sources retain frozen-frame selection because the compositor owns source selection and does not expose a stable monitor identity or permit a general global overlay.
 
+
+## Polygon topology validation (P2.16)
+
+Polygon annotations use bounded integer cross-products to validate every nonadjacent edge pair before rendering or project acceptance. Self-crossing and self-touching paths are rejected, including nonzero-area bow-ties whose shoelace sum alone would not reveal the ambiguity. Adjacent edges may share their common vertex; a repeated first vertex at the end is treated as an explicit close marker. The maximum 512-point stroke cap bounds the quadratic intersection check. This is a rejection policy rather than a repair algorithm: users must redraw invalid polygons.
 
 ## Shape fill metadata and rendering (P2.15)
 

@@ -54,6 +54,41 @@ bool usesLegacyAnnotationSchema(EditTool tool){
 bool usesLineStyleSchema(EditTool tool){
     return tool==EditTool::ArrowOpen||tool==EditTool::ArrowDouble||tool==EditTool::DashedLine;
 }
+namespace {
+qint64 polygonCross(QPoint a,QPoint b,QPoint c){
+    return qint64(b.x()-a.x())*qint64(c.y()-a.y())-
+           qint64(b.y()-a.y())*qint64(c.x()-a.x());
+}
+bool pointOnSegment(QPoint p,QPoint a,QPoint b){
+    return polygonCross(a,b,p)==0&&p.x()>=std::min(a.x(),b.x())&&p.x()<=std::max(a.x(),b.x())&&
+           p.y()>=std::min(a.y(),b.y())&&p.y()<=std::max(a.y(),b.y());
+}
+bool segmentsIntersect(QPoint a,QPoint b,QPoint c,QPoint d){
+    const qint64 abC=polygonCross(a,b,c),abD=polygonCross(a,b,d);
+    const qint64 cdA=polygonCross(c,d,a),cdB=polygonCross(c,d,b);
+    if(((abC>0&&abD<0)||(abC<0&&abD>0))&&((cdA>0&&cdB<0)||(cdA<0&&cdB>0)))return true;
+    return (abC==0&&pointOnSegment(c,a,b))||(abD==0&&pointOnSegment(d,a,b))||
+           (cdA==0&&pointOnSegment(a,c,d))||(cdB==0&&pointOnSegment(b,c,d));
+}
+bool polygonHasSelfIntersection(const std::vector<QPoint>& points){
+    // A final copy of the first point is an accepted explicit close marker.
+    const std::size_t count=points.size()>3&&points.front()==points.back()?points.size()-1:points.size();
+    if(count<3)return true;
+    for(std::size_t i=0;i<count;++i){
+        const QPoint previous=points[(i+count-1)%count],a=points[i],b=points[(i+1)%count];
+        if(a==b)return true;
+        const qint64 incomingX=qint64(a.x())-previous.x(),incomingY=qint64(a.y())-previous.y();
+        const qint64 outgoingX=qint64(b.x())-a.x(),outgoingY=qint64(b.y())-a.y();
+        if(polygonCross(previous,a,b)==0&&incomingX*outgoingX+incomingY*outgoingY<0)return true;
+        for(std::size_t j=i+1;j<count;++j){
+            if(j==i+1||(i==0&&j==count-1))continue;
+            const QPoint c=points[j],d=points[(j+1)%count];
+            if(segmentsIntersect(a,b,c,d))return true;
+        }
+    }
+    return false;
+}
+}
 bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
     error.clear();
     const QRect bounds(QPoint(0,0),canvas);
@@ -81,8 +116,10 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
             std::vector<QPoint> unique;
             for(const auto point:layer.points)if(std::find(unique.begin(),unique.end(),point)==unique.end())unique.push_back(point);
             if(unique.size()<3)return bad();
+            if(polygonHasSelfIntersection(layer.points)){error=QStringLiteral("Self-intersecting or degenerate polygon geometry is not supported.");return false;}
+            const std::size_t count=layer.points.size()>3&&layer.points.front()==layer.points.back()?layer.points.size()-1:layer.points.size();
             qint64 twiceArea=0;
-            for(std::size_t i=0;i<layer.points.size();++i){const auto a=layer.points[i],b=layer.points[(i+1)%layer.points.size()];twiceArea+=qint64(a.x())*b.y()-qint64(b.x())*a.y();}
+            for(std::size_t i=0;i<count;++i){const auto a=layer.points[i],b=layer.points[(i+1)%count];twiceArea+=qint64(a.x())*b.y()-qint64(b.x())*a.y();}
             if(twiceArea==0)return bad();
         }
         return true;
