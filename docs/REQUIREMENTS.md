@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.30.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.33.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; public source repository (owner changed visibility on 2026-12-27 for standard CI); local-only processing and private application data.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -82,7 +82,7 @@ Deliver a source-ready repository, requirements, capability matrix, architecture
 **Phase 0 acceptance:** no secrets or captures in the repository; core has boundary/state tests; image codec and GUI smoke scenarios implemented for a Qt-equipped environment; actual available tests recorded; checksum and source archive verified; documentation and matrix internally consistent.
 
 ## 6. Release milestones
-**Current implementation update (v0.32.0-preview):** macOS still-display capture uses a dedicated CoreGraphics adapter; Windows still-display capture uses Qt Multimedia FFmpeg/DXGI; Linux X11 retains its Qt display capture path; and Wayland can use Qt Multimedia FFmpeg with the system XDG Desktop Portal ScreenCast/PipeWire selection flow. Wayland portal-selected sources are ephemeral and do not claim all-display composition, fixed-source repeat or periodic capture. This does not complete P1: Windows Graphics Capture (WGC) window/content-picker integration, macOS ScreenCaptureKit window/content-picker integration, complete Wayland compositor coverage, and real-device permission/topology acceptance remain open.
+**Current implementation update (v0.33.0-preview):** macOS still-display capture uses a dedicated CoreGraphics adapter; Windows still-display capture uses Qt Multimedia FFmpeg/DXGI; Linux X11 retains its Qt display capture path; and Wayland can use Qt Multimedia FFmpeg with the system XDG Desktop Portal ScreenCast/PipeWire selection flow. Wayland portal-selected sources are ephemeral and do not claim all-display composition, fixed-source repeat or periodic capture. P1.5 adds live logical-coordinate region selection on stable-display providers with physical-frame mapping; Wayland retains portal-authorized frozen-frame cropping. This does not complete P1: Windows Graphics Capture (WGC) window/content-picker integration, macOS ScreenCaptureKit window/content-picker integration, complete Wayland compositor coverage, and real-device permission/topology acceptance remain open.
 - **P0 / v0.0.1** — foundation, narrow prototype and validation.
 - **P1 / v0.1.0** — OS permissions, native static capture, selection, multi-display, timers/presets and app lifecycle.
 - **P2 / v0.2.0** — editable document model, tools, effects, history, export engine.
@@ -130,3 +130,6 @@ The v0.28 preview extends LIB-01 and LIB-04 with explicit in-memory saved-projec
 
 
 P1.4 selected-window still capture is now compiled independently of the optional recording studio when Qt 6.6+ exposes QWindowCapture. CAPSNAGIT_BUILD_RECORDING=OFF must not remove supported selected-window still capture. The native backend remains Qt/platform dependent; do not claim WGC or ScreenCaptureKit on a platform unless the installed Qt backend actually selects it. No full-display fallback is permitted.
+
+
+P1.5 adds a live drag-region overlay for stable-display providers. The overlay is dismissed before pixel capture, and the global logical selection is converted to physical pixels using the actual captured frame dimensions and validated display geometry. Wayland continues to use portal-authorized frozen-frame selection. Exact monitor/DPI mapping and focus behavior still require native device acceptance.

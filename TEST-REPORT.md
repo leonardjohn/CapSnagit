@@ -271,3 +271,11 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 - Moved the QWindowCapture still-image workflow behind a Qt-version capability (Qt 6.6+) instead of CAPSNAGIT_RECORDING. The optional recording studio can now be disabled without removing supported selected-window still capture.
 - Added a Linux editor-only CI build with CAPSNAGIT_BUILD_RECORDING=OFF, compiling the app and running capture backend, periodic capture, object capture and desktop smoke tests.
 - Exact-commit CI has not yet run for P1.4. Native WGC/ScreenCaptureKit provider behavior, Wayland window support, permission changes and live device acceptance remain unverified.
+
+
+## v0.33.0-preview P1.5 candidate — live drag-region selection
+- Added a topmost translucent live-region overlay for stable-display sources and a bounded logical-to-physical mapping helper that accounts for negative origins and mixed/fractional DPI.
+- The overlay is dismissed before the screen read; Wayland portal-selected sources retain frozen-frame selection because the portal controls source selection and does not expose stable display identity.
+- Added synthetic mapping tests. Exact-commit CI, native overlay focus, physical pixel fidelity, permission changes and display-topology acceptance remain pending.
+
+- Added an offscreen Qt overlay interaction test for drag coordinates, undersized-selection rejection and Escape cancellation. It does not replace native focus/compositor/device acceptance.

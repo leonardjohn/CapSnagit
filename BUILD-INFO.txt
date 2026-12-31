@@ -1,13 +1,14 @@
 Project: CapSnagit
-Version: 0.32.0-preview
+Version: 0.33.0-preview
 Scope: incomplete development candidate, no production parity certification
-Current milestone: P1.4 selected-window still capture is now independent of the optional recording studio on Qt 6.6+; P1.3 Windows DXGI and Wayland portal still providers are implemented but exact macOS CI and native Windows/Wayland acceptance remain pending.
+Current milestone: P1.5 live drag-region overlay on stable-display providers with exact logical-to-physical mapping; Wayland retains portal-authorized frozen-frame selection. P1.5 exact-commit CI and native overlay acceptance pending.
 Repository: leonardjohn/CapSnagit (public; owner changed visibility 2026-12-27)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture requires XDG Desktop Portal ScreenCast, PipeWire and Qt Multimedia FFmpeg support
 Toolchain: C++17; CMake 3.21+; Qt 6.8.3 reference; Qt Multimedia screen capture API (Qt 6.5+); selected-window capture API (Qt 6.6+); Python 3.9+
 P1.1 corrective commit c62d4d2: run 52538455042 Build and Test PASS on Linux x64, Windows x64, macOS Intel and macOS Apple Silicon; PR packaging steps skipped.
-P1.2 exact-commit run 52546341594 attempt 2: Linux x64, Windows x64 and macOS Intel Build/Test PASS; Apple Silicon job was cancelled after 15 minutes without executing runner steps or producing build/test logs. Retry required.
-P1.3 candidate run 52559157761: Linux x64 and Windows x64 Build/Test PASS; macOS Intel and Apple Silicon jobs remain queued. No native Windows frame or Wayland compositor acceptance is claimed.
-P1.4 candidate commit 376df6c: selected-window capture is no longer gated by CAPSNAGIT_BUILD_RECORDING; Qt 6.6+ QWindowCapture is enabled independently. Editor-only build regression added to CI. Exact-commit CI pending.
+P1.2 exact-commit run 52546341594: Linux x64, Windows x64 and macOS Intel Build/Test PASS. Apple Silicon retry job 163148472254 is queued; no result yet.
+P1.3 exact-commit run 52559157761: Linux x64 and Windows x64 Build/Test PASS. macOS Intel retry job 163148498732 is queued; Apple Silicon retry is still blocked by the active run. No native Windows frame or Wayland compositor acceptance is claimed.
+P1.4 exact-commit run 52560801299: Linux x64 Build/Test PASS including the editor-only build with CAPSNAGIT_BUILD_RECORDING=OFF; Windows x64 and macOS Intel Build/Test PASS. Apple Silicon retry job 163148512337 is queued.
+P1.5 current head 79bb761: live region overlay, physical-pixel mapping and stale-display-geometry refusal committed. Exact-head CI run 52715536074 is active/queued across Linux x64, Windows x64, macOS Intel and Apple Silicon; no result yet. Prior run 52564895467 passed Linux x64 and Windows x64; macOS Intel retry job 163147316904 is in progress. Native overlay/device acceptance remains NOT YET VERIFIED.
 Third-party binary inclusion: SDK deployment only in CI; public CI artifacts include deployed SDK runtime; distribution license review pending

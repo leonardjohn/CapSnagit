@@ -110,3 +110,11 @@ Local project preview (v0.28): small schema-4 private project with visible cover
 - Automated: on Qt 6.6+, build the desktop app with CAPSNAGIT_BUILD_RECORDING=OFF; confirm the selected-window action and window presets remain compiled/enabled. The Linux editor-only CI variant builds the app and runs capture backend, periodic capture, object capture and desktop smoke tests.
 - Qt 6.5 compatibility: build without the QWindowCapture API and confirm the selected-window action is unavailable with a clear message while display/region still capture remains available.
 - Native acceptance: select several windows, cancel source selection, close a source before frame arrival, deny/revoke permission, trigger timeout, and capture the app itself after it hides. Verify no full-display fallback, no hidden-window pixels, no stale source, and no document mutation on failure. Record the actual native provider used by each OS.
+
+
+### Live drag-region overlay (P1.5)
+- Automated mapping: negative display origins, 1x/1.5x/2x and anisotropic frame scale, fractional outward rounding, invalid/undersized/out-of-bounds selection and invalid frame size. All invalid mappings must refuse without modifying the workspace.
+- Native overlay: on macOS, Windows and Linux X11, verify the overlay covers only the selected display, remains above other windows, accepts drag and Escape, disappears before capture, and maps Retina/mixed-DPI/negative-origin selections to exact physical pixels. Unplug/change scale between selection and capture; the backend must fail closed.
+- Wayland: verify no global overlay is attempted; portal source selection remains authoritative and frozen-frame region selection is used after the first authorized frame.
+
+- Automated overlay UI: offscreen Qt test sends drag press/move/release events, verifies the returned global logical rectangle, rejects a one-pixel drag, and verifies Escape cancellation.

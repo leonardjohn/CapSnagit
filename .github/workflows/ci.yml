@@ -102,7 +102,7 @@ jobs:
         run: |
           cmake -S . -B build-editor-only -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCAPSNAGIT_BUILD_RECORDING=OFF ${{ matrix.cmake_flags }}
           cmake --build build-editor-only --config Release --parallel 2
-          ctest --test-dir build-editor-only -C Release --output-on-failure -R "^(capture_backend_tests|periodic_capture_tests|object_capture_tests|desktop_smoke)$"
+          ctest --test-dir build-editor-only -C Release --output-on-failure -R "^(capture_backend_tests|capture_support_tests|capture_overlay_tests|periodic_capture_tests|object_capture_tests|desktop_smoke)$"
       - name: Record synthetic resource measurements
         run: python -c "from pathlib import Path; lines=[l for l in Path('build/Testing/Temporary/LastTest.log').read_text(encoding='utf-8',errors='replace').splitlines() if l.startswith('METRIC synthetic_')]; assert len(lines)==4, 'Missing resource benchmark observations'; print(chr(10).join(lines))"
       - name: Upload verified preview source package

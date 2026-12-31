@@ -4,10 +4,44 @@
 #include <QPainter>
 #include <algorithm>
 #include <limits>
+#include <cmath>
 #ifdef Q_OS_MACOS
 #include <CoreGraphics/CoreGraphics.h>
 #endif
 namespace capsnag {
+QRect mapLogicalRegionToPixels(const QRect& selection,const QRect& display,const QSize& pixels,QString& error) {
+    error.clear();
+    if(!display.isValid()||!pixels.isValid()||pixels.width()<2||pixels.height()<2||
+       !display.contains(selection)||selection.width()<2||selection.height()<2) {
+        error=QStringLiteral("Live region is outside the selected display or has invalid dimensions.");
+        return {};
+    }
+    const double sx=double(pixels.width())/double(display.width());
+    const double sy=double(pixels.height())/double(display.height());
+    if(!std::isfinite(sx)||!std::isfinite(sy)||sx<=0.0||sy<=0.0) {
+        error=QStringLiteral("Display-to-pixel scale is invalid.");
+        return {};
+    }
+    const qint64 relLeft=qint64(selection.x())-qint64(display.x());
+    const qint64 relTop=qint64(selection.y())-qint64(display.y());
+    const qint64 relRight=relLeft+qint64(selection.width());
+    const qint64 relBottom=relTop+qint64(selection.height());
+    const auto x0=qint64(std::floor(double(relLeft)*sx));
+    const auto y0=qint64(std::floor(double(relTop)*sy));
+    const auto x1=qint64(std::ceil(double(relRight)*sx));
+    const auto y1=qint64(std::ceil(double(relBottom)*sy));
+    if(x0<0||y0<0||x1>pixels.width()||y1>pixels.height()||x1<=x0||y1<=y0||
+       x1-x0>std::numeric_limits<int>::max()||y1-y0>std::numeric_limits<int>::max()) {
+        error=QStringLiteral("Mapped live region exceeds the captured frame.");
+        return {};
+    }
+    const QRect mapped(int(x0),int(y0),int(x1-x0),int(y1-y0));
+    if(!acceptableDimensions(mapped.width(),mapped.height())) {
+        error=QStringLiteral("Mapped live region is below supported image dimensions.");
+        return {};
+    }
+    return mapped;
+}
 QImage cropExactRegion(const QImage& image,const QRect& region,QString& error) {
     error.clear();
     if(!validRasterStorage(image) || !region.isValid() || !image.rect().contains(region) ||

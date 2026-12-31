@@ -31,3 +31,7 @@ Native security fixture results are recorded only after CI completes; portable s
 
 ## Selected-window capture boundary (P1.4)
 Selected-window still capture is explicitly separate from optional recording. The app requests one frame for a user-selected QCapturableWindow, validates its dimensions and never falls back to a full-screen capture. Qt chooses the native provider available in the installed build; Windows WGC and macOS ScreenCaptureKit must not be claimed without runtime evidence. Validate source closure, permission denial/revocation, timeout, self-capture exclusion and hidden-window isolation on native hosts.
+
+
+## Live region overlay boundary (P1.5)
+The overlay is a transient selection surface only. It must be closed before the backend reads pixels, so the overlay cannot be included in the captured image. The selected global logical rectangle is mapped against the same source's returned frame geometry and actual pixel dimensions; topology/scale changes or out-of-bounds mappings refuse the capture. Wayland does not use a global overlay or bypass portal consent; it retains the portal-authorized frozen-frame path.

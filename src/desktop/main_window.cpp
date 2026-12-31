@@ -258,7 +258,7 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.32.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.33.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -538,8 +538,13 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
     updateWorkspace(tr("Preparing capture…"));hide();
     const int seconds=append?qMax(3,delay_->value()):(presetDelay>=0?presetDelay:delay_->value());
     if(!waitCaptureDelay(this,seconds)){document_.workspace().endCapture();show();updateWorkspace(tr("Capture canceled"));return;}
+    QRect liveRegionGlobal;
+    const bool useLiveRegion=mode==CaptureMode::Region&&capabilities.stableDisplayIdentity;
+    if(useLiveRegion&&!chooseLiveRegion(this,sources.front().logicalGeometry,liveRegionGlobal)){
+        document_.workspace().endCapture();show();updateWorkspace(tr("Live region selection canceled"));return;
+    }
     const bool withMarker=pointerOverlay_->isChecked()&&!append;
-    QTimer::singleShot(350,this,[this,sources,mode,fixed,output,append,reuse,withMarker,backend]{
+    QTimer::singleShot(350,this,[this,sources,mode,fixed,output,append,reuse,withMarker,backend,liveRegionGlobal,useLiveRegion]{
         QString reason;QImage result;std::vector<DisplayFrame> frames;
         const bool validBefore=screenPermissionStillGranted(reason);
         const QPoint pointerBefore=withMarker&&validBefore?QCursor::pos():QPoint{};
@@ -549,14 +554,25 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
             if(!batch.ok())reason=batch.message;
             else frames=batch.frames;
         }
-        const bool valid=validBefore&&!frames.empty();
+        bool valid=validBefore&&!frames.empty();
+        // The live overlay was drawn against the originally selected display geometry.
+        // Refuse if the backend reports changed topology/geometry before the pixel read;
+        // otherwise the same global rectangle could be silently applied to a different frame.
+        if(valid&&useLiveRegion&&frames.front().logicalGeometry!=sources.front().logicalGeometry){
+            valid=false;
+            reason=tr("Display geometry changed during region selection. Select the region again.");
+        }
         const QPoint pointerAfter=withMarker&&valid?QCursor::pos():QPoint{};
         if(valid)result=mode==CaptureMode::AllDisplays?composeLogicalDisplays(frames,reason):frames.front().pixels;
         std::vector<QRect> selectedRegions;
         show();raise();activateWindow();
         if(!result.isNull()&&(mode==CaptureMode::Region||mode==CaptureMode::FixedRegion)){
             QRect chosen=fixed;
-            if(mode==CaptureMode::Region&&!chooseRegion(this,result,chosen)){document_.workspace().endCapture();updateWorkspace(tr("Region capture canceled"));return;}
+            if(mode==CaptureMode::Region){
+                if(useLiveRegion)chosen=mapLogicalRegionToPixels(liveRegionGlobal,frames.front().logicalGeometry,result.size(),reason);
+                else if(!chooseRegion(this,result,chosen)){document_.workspace().endCapture();updateWorkspace(tr("Region capture canceled"));return;}
+                if(!chosen.isValid()){document_.workspace().endCapture();updateWorkspace(tr("Region capture failed"));error(reason);return;}
+            }
             const auto size=result.size();selectedRegions.push_back(chosen);
             auto cropped=cropExactRegion(result,chosen,reason);
             if(!cropped.isNull()){lastRegionDisplayId_=sources.front().id;lastRegion_=chosen;lastScreenGeometry_=sources.front().logicalGeometry;lastFrameSize_=size;lastDpr_=sources.front().devicePixelRatio;}
