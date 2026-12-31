@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.42.0-preview — direct canvas multi-selection
+
+- Add Shift-drag marquee selection and Shift-click membership toggling for visible annotation layers.
+- Drag any selected layer to move the selected group with one common snapped/clamped offset and one undo entry.
+- Exclude hidden layers, privacy effects and information overlays from group selection; expose the gesture in canvas accessibility descriptions only while Select mode is active.
+- Add modifier-aware canvas interaction and accessibility lifecycle regressions; precise geometry hit testing and native acceptance remain open.
+
 ## 0.41.0-preview — reject self-intersecting polygons
 
 - Validate polygon edges with bounded integer segment-intersection checks and reject self-crossing or self-touching geometry before rendering or project acceptance.
