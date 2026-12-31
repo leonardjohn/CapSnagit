@@ -60,7 +60,7 @@ bool editLayer(QWidget* parent,Annotation& layer,QSize size){
     if(layer.tool==EditTool::Text||layer.tool==EditTool::Callout||layer.tool==EditTool::Step||layer.tool==EditTool::TextPatch){
         layout->addRow(layer.tool==EditTool::Step?QObject::tr("Step number (1–999)"):QObject::tr("Text"),text);
     }else{text->setParent(&dialog);text->hide();}
-    QFontComboBox* font=nullptr;QComboBox* alignment=nullptr;QCheckBox* bold=nullptr;
+    QFontComboBox* font=nullptr;QComboBox* alignment=nullptr;QCheckBox* bold=nullptr;QCheckBox* italic=nullptr;QCheckBox* underline=nullptr;
     if(usesTextStyleSchema(layer.tool)){
         font=new QFontComboBox(&dialog);font->setAccessibleName(QObject::tr("Annotation font family"));
         if(!layer.fontFamily.isEmpty())font->setCurrentFont(QFont(layer.fontFamily));
@@ -69,6 +69,8 @@ bool editLayer(QWidget* parent,Annotation& layer,QSize size){
         alignment->addItem(QObject::tr("Left"),0);alignment->addItem(QObject::tr("Center"),1);alignment->addItem(QObject::tr("Right"),2);
         alignment->setCurrentIndex(layer.textAlignment);layout->addRow(QObject::tr("Alignment"),alignment);
         bold=new QCheckBox(QObject::tr("Bold"));bold->setChecked(layer.tool==EditTool::TextPatch?(layer.bold&&!layer.fontFamily.isEmpty()):layer.bold);layout->addRow(bold);
+        italic=new QCheckBox(QObject::tr("Italic"));italic->setChecked(layer.italic);layout->addRow(italic);
+        underline=new QCheckBox(QObject::tr("Underline"));underline->setChecked(layer.underline);layout->addRow(underline);
     }
     if(layer.tool==EditTool::Text||layer.tool==EditTool::Step||isStrokeTool(layer.tool)||isPolygonTool(layer.tool)){
         x2->setEnabled(false);y2->setEnabled(false);
@@ -87,6 +89,8 @@ bool editLayer(QWidget* parent,Annotation& layer,QSize size){
         if(font)candidate.fontFamily=font->currentFont().family();
         if(alignment)candidate.textAlignment=alignment->currentData().toInt();
         if(bold)candidate.bold=bold->isChecked();
+        if(italic)candidate.italic=italic->isChecked();
+        if(underline)candidate.underline=underline->isChecked();
         QString error;if(!validAnnotation(candidate,size,error)){QMessageBox::warning(&dialog,QObject::tr("Annotation"),error);return;}
         layer=std::move(candidate);dialog.accept();
     });
