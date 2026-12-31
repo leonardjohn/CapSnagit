@@ -809,7 +809,7 @@ void MainWindow::selectLayers(std::vector<int> indices){
     if(indices.size()<=1){selectLayer(indices.empty()?-1:indices.front());return;}
     selectedLayer_=-1;selectedLayers_=std::move(indices);
     QRect bounds;for(int index:selectedLayers_){const auto hit=annotationHitBounds(document_.annotations()[std::size_t(index)],document_.image().size());bounds=bounds.isNull()?hit:bounds.united(hit);}
-    preview_->setSelectionRectangle(bounds);preview_->setEndpointHandles(false,{},{});fillStyle_->setEnabled(false);fillColor2Button_->setEnabled(false);
+    preview_->setSelectionRectangle(bounds);preview_->setSelectionHandles({}, {}, false);fillStyle_->setEnabled(false);fillColor2Button_->setEnabled(false);
     statusBar()->showMessage(tr("%1 layers selected. Shift-drag to add more; drag a selected layer to move the group.").arg(selectedLayers_.size()),8000);
 }
 void MainWindow::moveSelection(QPoint from,QPoint to,int modifiers){
