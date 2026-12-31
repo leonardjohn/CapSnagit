@@ -6,6 +6,8 @@
 - Preserve fixed-display selection, immediate first frame, explicit Start/Stop, 2–60 second interval, 60-frame / 64 Mi-pixel / 256 MiB in-memory bounds, review and explicit frame acceptance; no automatic file writes.
 - Four-platform CI passed on the P3 component heads before this combined integration. A fresh exact-commit four-platform run is required for this integrated branch. Native permission, timing, topology and device acceptance remain pending.
 
+- P4 hardening: extract camera still capture into a standalone Qt Multimedia module so it remains available when the optional recording studio is disabled; validate converted raster storage before retention and validate selected recording source identity before screen-permission preflight. Physical camera and permission-revocation acceptance remain pending.
+
 ## 0.46.0-preview — expanded local sensitive-data heuristics
 
 - Extend opt-in OCR review candidates to formatted US SSNs with group sanity checks, MOD-97-valid IBANs, common GitHub/AWS/Google/Stripe credential prefixes, JWT-like tokens and PEM private-key headers, alongside existing email/phone/Luhn-card/labeled-secret patterns.
