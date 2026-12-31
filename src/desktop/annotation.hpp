@@ -15,7 +15,7 @@ struct Annotation {
     QByteArray asset; // Custom stamp only, bounded PNG; never a file path.
     QString fontFamily; // Optional local font family for text, callout and text-patch layers.
     int textAlignment=0; // 0 left, 1 center, 2 right.
-    bool bold=true;
+    bool bold=false;
 };
 constexpr int maxAnnotations=100;
 constexpr int maxAnnotationText=2048;
