@@ -70,7 +70,7 @@ bool editLayer(QWidget* parent,Annotation& layer,QSize size){
         alignment->setCurrentIndex(layer.textAlignment);layout->addRow(QObject::tr("Alignment"),alignment);
         bold=new QCheckBox(QObject::tr("Bold"));bold->setChecked(layer.tool==EditTool::TextPatch?(layer.bold&&!layer.fontFamily.isEmpty()):layer.bold);layout->addRow(bold);
     }
-    if(layer.tool==EditTool::Text||layer.tool==EditTool::Step||isStrokeTool(layer.tool)){
+    if(layer.tool==EditTool::Text||layer.tool==EditTool::Step||isStrokeTool(layer.tool)||isPolygonTool(layer.tool)){
         x2->setEnabled(false);y2->setEnabled(false);
     }
     auto* visible=new QCheckBox(QObject::tr("Visible"));visible->setChecked(layer.visible);layout->addRow(visible);
@@ -79,7 +79,7 @@ bool editLayer(QWidget* parent,Annotation& layer,QSize size){
     QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,[&]{
         auto candidate=layer;candidate.from=QPoint(x1->value(),y1->value());
         if(lineStyle)candidate.tool=static_cast<EditTool>(lineStyle->currentData().toInt());
-        if(isStrokeTool(layer.tool)){
+        if(isStrokeTool(layer.tool)||isPolygonTool(layer.tool)){
             const QPoint delta=candidate.from-layer.from;
             candidate.to=layer.to+delta;for(auto& point:candidate.points)point+=delta;
         }else candidate.to=(layer.tool==EditTool::Text||layer.tool==EditTool::Step)?candidate.from:QPoint(x2->value(),y2->value());
