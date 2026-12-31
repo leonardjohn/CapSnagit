@@ -11,6 +11,7 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QFontComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -59,6 +60,16 @@ bool editLayer(QWidget* parent,Annotation& layer,QSize size){
     if(layer.tool==EditTool::Text||layer.tool==EditTool::Callout||layer.tool==EditTool::Step||layer.tool==EditTool::TextPatch){
         layout->addRow(layer.tool==EditTool::Step?QObject::tr("Step number (1–999)"):QObject::tr("Text"),text);
     }else{text->setParent(&dialog);text->hide();}
+    QFontComboBox* font=nullptr;QComboBox* alignment=nullptr;QCheckBox* bold=nullptr;
+    if(usesTextStyleSchema(layer.tool)){
+        font=new QFontComboBox(&dialog);font->setAccessibleName(QObject::tr("Annotation font family"));
+        if(!layer.fontFamily.isEmpty())font->setCurrentFont(QFont(layer.fontFamily));
+        layout->addRow(QObject::tr("Font family"),font);
+        alignment=new QComboBox(&dialog);alignment->setAccessibleName(QObject::tr("Text alignment"));
+        alignment->addItem(QObject::tr("Left"),0);alignment->addItem(QObject::tr("Center"),1);alignment->addItem(QObject::tr("Right"),2);
+        alignment->setCurrentIndex(layer.textAlignment);layout->addRow(QObject::tr("Alignment"),alignment);
+        bold=new QCheckBox(QObject::tr("Bold"));bold->setChecked(layer.bold);layout->addRow(bold);
+    }
     if(layer.tool==EditTool::Text||layer.tool==EditTool::Step||isStrokeTool(layer.tool)){
         x2->setEnabled(false);y2->setEnabled(false);
     }
@@ -73,6 +84,9 @@ bool editLayer(QWidget* parent,Annotation& layer,QSize size){
             candidate.to=layer.to+delta;for(auto& point:candidate.points)point+=delta;
         }else candidate.to=(layer.tool==EditTool::Text||layer.tool==EditTool::Step)?candidate.from:QPoint(x2->value(),y2->value());
         candidate.thickness=width->value();candidate.color=color;candidate.text=text->text();candidate.visible=visible->isChecked();
+        if(font)candidate.fontFamily=font->currentFont().family();
+        if(alignment)candidate.textAlignment=alignment->currentData().toInt();
+        if(bold)candidate.bold=bold->isChecked();
         QString error;if(!validAnnotation(candidate,size,error)){QMessageBox::warning(&dialog,QObject::tr("Annotation"),error);return;}
         layer=std::move(candidate);dialog.accept();
     });
