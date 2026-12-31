@@ -142,3 +142,6 @@ P1.5 adds a live drag-region overlay for stable-display providers. The overlay i
 
 
 **P2.15 configurable shape fills (v0.35.0-preview):** Rectangles, ellipses and outline/filled polygons support tool-default, no-fill, solid, linear-gradient and hatch fills. The user can choose a secondary gradient color and edit fill style through the existing undoable layer update path. Strict schema 7 metadata persists fill style and secondary color; schemas 1–6 remain readable with legacy defaults. Texture libraries, advanced gradient controls and native visual/accessibility acceptance remain open.
+
+
+**P2.17 direct canvas multi-selection (v0.36.0-preview):** In Select mode, Shift-drag marquee adds visible nonprivacy annotations whose hit bounds intersect the marquee; Shift-click toggles membership. Dragging a selected layer translates the group with a common snapped/clamped offset in one undo entry. Hidden layers, privacy effects and information overlays are excluded. Geometry-aware hit selection remains approximate around antialiased edges; native pointer, keyboard and screen-reader acceptance remains pending.
