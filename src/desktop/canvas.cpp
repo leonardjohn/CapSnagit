@@ -144,7 +144,8 @@ void Canvas::paintEvent(QPaintEvent*) {
     }
     if(selectionHandles_&&!dragging_&&!keyboardSelecting_){
         p.setPen(QPen(QColor("#075985"),2));p.setBrush(QColor("#ffffff"));
-        const auto start=widgetPoint(handleFrom_),end=widgetPoint(handleTo_);
+        const auto start=anchorDragging_&&anchorStart_?QPointF(to_):widgetPoint(handleFrom_);
+        const auto end=anchorDragging_&&!anchorStart_?QPointF(to_):widgetPoint(handleTo_);
         p.drawEllipse(start,5.0,5.0);p.drawEllipse(end,5.0,5.0);
     }
     if(dragging_&&strokeMode_){
