@@ -152,6 +152,14 @@ bool GlobalClickCapture::start(QString& error){
     auto iterator=xcb_setup_roots_iterator(setup);
     if(!iterator.rem){xcb_disconnect(p.connection);p.connection=nullptr;error=QStringLiteral("X11 did not expose a root window.");return false;}
     p.root=iterator.data->root;
+    const auto initialCookie=xcb_query_pointer(p.connection,p.root);
+    auto* initialReply=xcb_query_pointer_reply(p.connection,initialCookie,nullptr);
+    if(!initialReply){
+        xcb_disconnect(p.connection);p.connection=nullptr;p.root=XCB_WINDOW_NONE;
+        error=QStringLiteral("Could not read the initial X11 pointer state.");return false;
+    }
+    p.buttonWasDown=(initialReply->mask&XCB_BUTTON_MASK_1)!=0;
+    std::free(initialReply);
     p.poll=std::make_unique<QTimer>(this);
     p.poll->setInterval(12);
     QObject::connect(p.poll.get(),&QTimer::timeout,this,[&p]{
