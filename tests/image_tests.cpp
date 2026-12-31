@@ -58,10 +58,16 @@ int main(int argc, char** argv) {
     check(doc.restoreOriginal(error)&&doc.image().size()==source.size(),"restore original");
     QImage longImage(16,64,QImage::Format_ARGB32);
     for(int y=0;y<longImage.height();++y)for(int x=0;x<longImage.width();++x)longImage.setPixel(x,y,qRgb(y,x,(y+x)%256));
-    auto merged=appendScrollFrame(longImage.copy(0,0,16,40),longImage.copy(0,20,16,44),error);
-    check(merged.size()==longImage.size()&&merged==longImage,"exact scrolling merge");
+    bool tolerantUsed=true;
+    auto merged=appendScrollFrame(longImage.copy(0,0,16,40),longImage.copy(0,20,16,44),error,StitchAxis::Vertical,true,&tolerantUsed);
+    check(merged.size()==longImage.size()&&merged==longImage&&!tolerantUsed,"exact scrolling merge reports exact match");
     QImage blank(16,40,QImage::Format_ARGB32);blank.fill(Qt::white);
     check(appendScrollFrame(blank,blank,error).isNull(),"ambiguous scrolling merge refused");
+    const auto repeatedFrame=longImage.copy(0,0,16,40);
+    check(appendScrollFrame(repeatedFrame,repeatedFrame,error).isNull(),"near-identical full-frame repeat is not mistaken for a tolerant scroll");
+    QImage periodicA(16,64,QImage::Format_ARGB32),periodicB(16,64,QImage::Format_ARGB32);
+    for(int y=0;y<64;++y){const int x=(y%4)*50,z=((y+2)%4)*50;for(int px=0;px<16;++px){periodicA.setPixel(px,y,qRgb(x,x,x));periodicB.setPixel(px,y,qRgb(z,z,z));}}
+    check(appendScrollFrame(periodicA,periodicB,error).isNull(),"phase-shifted repeating content remains ambiguous and is refused");
 
     QImage red(8,8,QImage::Format_ARGB32); red.fill(Qt::red); red.setDevicePixelRatio(2);
     QImage blue(4,4,QImage::Format_ARGB32); blue.fill(Qt::blue);
@@ -188,7 +194,11 @@ int main(int argc, char** argv) {
     QImage uniform(60,40,QImage::Format_ARGB32);uniform.fill(Qt::white);
     check(appendScrollFrame(uniform,uniform,error,StitchAxis::Horizontal).isNull(),"horizontal duplicate or ambiguous content refused");
     QImage changedFrame=wide.copy(36,0,60,40);changedFrame.setPixel(1,1,qRgb(251,251,251));
-    check(appendScrollFrame(wide.copy(0,0,60,40),changedFrame,error,StitchAxis::Horizontal).isNull(),"horizontal mismatched overlap rejected");
+    const auto tolerantHorizontal=appendScrollFrame(wide.copy(0,0,60,40),changedFrame,error,StitchAxis::Horizontal,true,&tolerantUsed);
+    check(tolerantHorizontal==wide&&tolerantUsed,"confidence-based horizontal overlap tolerates sparse changes and reports tolerant use");
+    QImage badOverlap=wide.copy(36,0,60,40);
+    for(int y=0;y<badOverlap.height();++y)for(int x=0;x<24;++x)badOverlap.setPixel(x,y,qRgb(0,0,0));
+    check(appendScrollFrame(wide.copy(0,0,60,40),badOverlap,error,StitchAxis::Horizontal).isNull(),"low-confidence horizontal overlap rejected");
 
     const auto presetPath=dir.filePath(QStringLiteral("settings/capture-presets.json"));
     std::vector<CapturePreset> presets;
