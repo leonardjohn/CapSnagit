@@ -329,7 +329,7 @@ static std::size_t confidentApproximateOverlap(const QImage& a,const QImage& b,S
         return std::size_t(bestOverlap);
     }catch(...){return 0;}
 }
-QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,StitchAxis axis) {
+QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,StitchAxis axis,bool allowTolerantMatch) {
     error.clear();
     const bool vertical=axis==StitchAxis::Vertical;
     if(!validRasterStorage(base)||!validRasterStorage(frame)||(vertical?base.width()!=frame.width():base.height()!=frame.height())){
@@ -339,7 +339,7 @@ QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,S
     if(a.isNull()||b.isNull()){error=QStringLiteral("Not enough image memory.");return {};}
     auto overlap=uniqueVerticalOverlap(lineHashes(a,axis),lineHashes(b,axis),16);
     bool tolerantMatch=false;
-    if(!overlap){overlap=confidentApproximateOverlap(a,b,axis);tolerantMatch=overlap>0;}
+    if(!overlap&&allowTolerantMatch){overlap=confidentApproximateOverlap(a,b,axis);tolerantMatch=overlap>0;}
     if(!overlap){error=QStringLiteral("No unique high-confidence overlap of at least 16 pixels along the scrolling axis. Avoid repeated patterns, sticky content and large changes in the overlap.");return {};}
     if(vertical){
         if(!tolerantMatch)for(std::size_t y=0;y<overlap;++y)if(std::memcmp(a.constScanLine(a.height()-int(overlap)+int(y)),b.constScanLine(int(y)),std::size_t(a.width())*4)){
@@ -439,14 +439,14 @@ QImage assembleScrollGrid(const std::vector<QImage>& tiles,int rows,int columns,
     for(int r=0;r<rows;++r){
         QImage strip=tiles[std::size_t(r*columns)];
         for(int c=1;c<columns;++c){
-            auto next=appendScrollFrame(strip,tiles[std::size_t(r*columns+c)],error,StitchAxis::Horizontal);
+            auto next=appendScrollFrame(strip,tiles[std::size_t(r*columns+c)],error,StitchAxis::Horizontal,false);
             if(next.isNull()){
                 error=QStringLiteral("Row %1, column %2: %3").arg(r+1).arg(c+1).arg(error);return {};
             }
             strip=std::move(next);
         }
         if(r==0){result=std::move(strip);continue;}
-        auto next=appendScrollFrame(result,strip,error,StitchAxis::Vertical);
+        auto next=appendScrollFrame(result,strip,error,StitchAxis::Vertical,false);
         if(next.isNull()){
             error=QStringLiteral("Between rows %1 and %2: %3").arg(r).arg(r+1).arg(error);return {};
         }
