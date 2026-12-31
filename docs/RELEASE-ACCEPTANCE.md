@@ -1,4 +1,4 @@
-# CapSnagit v0.39.0-preview — local acceptance guide
+# CapSnagit v0.40.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -203,6 +203,13 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 - Save/reopen schema 7 with styled Text and Callout layers; verify both boolean fields and strict rejection on non-text layers.
 - Reopen schemas 1–6 and confirm italic/underline default to disabled.
 - Cross-host font rasterization and advanced typography remain pending.
+## P2.15 configurable shape fills
+- On rectangle, ellipse, filled rectangle, filled ellipse and polygon tools, exercise Tool default, No fill, Solid, Linear gradient and Hatch.
+- Set distinct primary/secondary gradient colors and verify direction, clipping to shape bounds and persistence after save/reopen.
+- Edit fill style and gradient color on a selected layer; verify undo/redo restores both values.
+- Verify schema 8 stores fillStyle and fillColor2, rejects invalid combinations and preserves schema 1–7 compatibility.
+- Confirm hatch rendering is distinct from solid fill; texture libraries, advanced gradient controls and native accessibility remain open.
+
 ## P2.14 filled polygon
 - Draw a polygon using the freehand point path and confirm the enclosed area is filled with the selected color and the outline follows the vertices.
 - Verify three distinct non-collinear vertices are required, all points remain inside the image, and movement translates every vertex.
