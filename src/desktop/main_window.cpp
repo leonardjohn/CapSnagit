@@ -291,13 +291,19 @@ MainWindow::MainWindow() {
         if(!supportsFillStyle(layer.tool)||layer.fillStyle!=2)return;
         layer.fillColor2=selected;commitSelected(std::move(layer),tr("Gradient end color updated"));
     });
-    preview_->onSelection=[this](QPoint from,QPoint to){applySelection(from,to);};
-    preview_->onSelectionWithModifiers=[this](QPoint from,QPoint to,int modifiers){moveSelection(from,to,modifiers);};
+    preview_->onSelection=[this](QPoint from,QPoint to){applySelection(from,to,false);};
+    preview_->onSelectionWithModifiers=[this](QPoint from,QPoint to,int modifiers){
+        const auto active=static_cast<EditTool>(tool_->currentData().toInt());
+        if(active!=EditTool::Select){applySelection(from,to,false);return;}
+        if(Qt::KeyboardModifiers(modifiers).testFlag(Qt::ShiftModifier)){applySelection(from,to,true);return;}
+        moveSelection(from,to,modifiers);
+    };
     preview_->onAnchorDrag=[this](bool moveStart,QPoint point){moveAnchor(moveStart,point);};
     preview_->onStroke=[this](std::vector<QPoint> points){applyStroke(std::move(points));};
     connect(tool_,&QComboBox::currentIndexChanged,this,[this](int){
         const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
         preview_->setStrokeMode(isStrokeTool(tool)||isPolygonTool(tool));
+        preview_->setMultiSelectEnabled(tool==EditTool::Select);
         fillStyle_->setEnabled(supportsFillStyle(tool));fillColor2Button_->setEnabled(supportsFillStyle(tool)&&fillStyle_->currentData().toInt()==2);
         if(tool!=EditTool::Select)selectLayer(-1);
         if(tool==EditTool::Callout)statusBar()->showMessage(tr("Drag from text box position to target; enter callout text."),8000);
@@ -309,6 +315,7 @@ MainWindow::MainWindow() {
         else if(isPolygonTool(tool))statusBar()->showMessage(tr("Draw a closed freehand polygon inside the canvas; it is validated before adding as an editable layer."),9000);
         else if(isStrokeTool(tool))statusBar()->showMessage(tr("Draw a freehand stroke inside the canvas."),8000);
     });
+    const auto initialTool=static_cast<EditTool>(tool_->currentData().toInt());preview_->setStrokeMode(isStrokeTool(initialTool)||isPolygonTool(initialTool));preview_->setMultiSelectEnabled(initialTool==EditTool::Select);
     updateWorkspace(!styleError.isEmpty()?tr("Quick styles unavailable; existing settings preserved: %1").arg(styleError):presetError.isEmpty()?tr("Ready"):tr("Could not load capture presets; defaults shown: %1").arg(presetError));
     if(availability_!=CaptureAvailability::Experimental) capture_->setToolTip(tr("Capture unavailable here. Wayland portal support is planned; use local image import."));
 }
@@ -676,10 +683,31 @@ void MainWindow::captureWindow(int presetDelay,PresetOutput output){
     Q_UNUSED(presetDelay);Q_UNUSED(output);error(tr("Selected-window capture requires Qt 6.6 or newer with Qt Multimedia window-capture support."));
 #endif
 }
-void MainWindow::applySelection(QPoint from,QPoint to) {
+void MainWindow::applySelection(QPoint from,QPoint to,bool additive) {
     if(document_.workspace().busy()||document_.image().isNull())return;
     const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
-    if(tool==EditTool::Select){moveSelection(from,to);return;}
+    if(tool==EditTool::Select){
+        if(!additive){moveSelection(from,to,0);return;}
+        auto selection=selectedLayers_;bool refused=false;
+        if(from==to){
+            const int hit=hitAnnotation(document_.annotations(),document_.image().size(),from);
+            if(hit>=0){
+                const auto& layer=document_.annotations()[std::size_t(hit)];
+                if(!layer.visible||isPrivacyTool(layer.tool)||layer.tool==EditTool::TextPatch)refused=true;
+                else{const auto found=std::find(selection.begin(),selection.end(),hit);if(found==selection.end())selection.push_back(hit);else selection.erase(found);}
+            }
+        }else{
+            const QRect marquee=QRect(from,to).normalized();
+            for(int i=0;i<int(document_.annotations().size());++i){
+                const auto& layer=document_.annotations()[std::size_t(i)];if(!layer.visible)continue;
+                if(isPrivacyTool(layer.tool)||layer.tool==EditTool::TextPatch){if(annotationHitBounds(layer,document_.image().size()).intersects(marquee))refused=true;continue;}
+                if(annotationHitBounds(layer,document_.image().size()).intersects(marquee)&&std::find(selection.begin(),selection.end(),i)==selection.end())selection.push_back(i);
+            }
+        }
+        std::sort(selection.begin(),selection.end());selection.erase(std::unique(selection.begin(),selection.end()),selection.end());
+        if(refused)statusBar()->showMessage(tr("Hidden layers, privacy effects and information overlays are not included in direct group selection."),7000);
+        selectLayers(std::move(selection));return;
+    }
     QString text;QByteArray asset;
     if(tool==EditTool::Stamp){
         if(from==to)return;
@@ -769,6 +797,20 @@ bool MainWindow::commitSelected(Annotation layer,const QString& message){
        QMessageBox::question(this,tr("Move privacy effect?"),tr("Moving this layer may uncover sensitive pixels. Review the result before sharing."),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return false;
     QString reason;if(!document_.updateAnnotation(index,std::move(layer),reason)){error(reason);return false;}
     unsaved_=true;scrollAnchorValid_=false;updateWorkspace(message);selectLayer(index);return true;
+}
+void MainWindow::selectLayers(std::vector<int> indices){
+    indices.erase(std::remove_if(indices.begin(),indices.end(),[&](int i){
+        return i<0||i>=int(document_.annotations().size())||
+            !document_.annotations()[std::size_t(i)].visible||
+            isPrivacyTool(document_.annotations()[std::size_t(i)].tool)||
+            document_.annotations()[std::size_t(i)].tool==EditTool::TextPatch;
+    }),indices.end());
+    std::sort(indices.begin(),indices.end());indices.erase(std::unique(indices.begin(),indices.end()),indices.end());
+    if(indices.size()<=1){selectLayer(indices.empty()?-1:indices.front());return;}
+    selectedLayer_=-1;selectedLayers_=std::move(indices);
+    QRect bounds;for(int index:selectedLayers_){const auto hit=annotationHitBounds(document_.annotations()[std::size_t(index)],document_.image().size());bounds=bounds.isNull()?hit:bounds.united(hit);}
+    preview_->setSelectionRectangle(bounds);preview_->setEndpointHandles(false,{},{});fillStyle_->setEnabled(false);fillColor2Button_->setEnabled(false);
+    statusBar()->showMessage(tr("%1 layers selected. Shift-drag to add more; drag a selected layer to move the group.").arg(selectedLayers_.size()),8000);
 }
 void MainWindow::moveSelection(QPoint from,QPoint to,int modifiers){
     if(document_.workspace().busy())return;
