@@ -188,7 +188,11 @@ int main(int argc, char** argv) {
     QImage uniform(60,40,QImage::Format_ARGB32);uniform.fill(Qt::white);
     check(appendScrollFrame(uniform,uniform,error,StitchAxis::Horizontal).isNull(),"horizontal duplicate or ambiguous content refused");
     QImage changedFrame=wide.copy(36,0,60,40);changedFrame.setPixel(1,1,qRgb(251,251,251));
-    check(appendScrollFrame(wide.copy(0,0,60,40),changedFrame,error,StitchAxis::Horizontal).isNull(),"horizontal mismatched overlap rejected");
+    const auto tolerantHorizontal=appendScrollFrame(wide.copy(0,0,60,40),changedFrame,error,StitchAxis::Horizontal);
+    check(tolerantHorizontal==wide,"confidence-based horizontal overlap tolerates an isolated pixel change");
+    QImage badOverlap=wide.copy(36,0,60,40);
+    for(int y=0;y<badOverlap.height();++y)for(int x=0;x<24;++x)badOverlap.setPixel(x,y,qRgb(0,0,0));
+    check(appendScrollFrame(wide.copy(0,0,60,40),badOverlap,error,StitchAxis::Horizontal).isNull(),"low-confidence horizontal overlap rejected");
 
     const auto presetPath=dir.filePath(QStringLiteral("settings/capture-presets.json"));
     std::vector<CapturePreset> presets;
