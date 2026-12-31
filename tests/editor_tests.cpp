@@ -87,6 +87,13 @@ int main(int argc,char** argv){
     const auto styledBytes=styledFile.readAll();styledFile.close();
     check(styledBytes.contains(R"("schema":5)")&&styledBytes.contains(R"("fontFamily":"DejaVu Sans")"),
           "schema 5 style manifest fields");
+    Annotation pointText{EditTool::Text,{50,50},{50,50},Qt::black,4,"Align",true};
+    pointText.fontFamily=QStringLiteral("DejaVu Sans");pointText.bold=false;
+    const auto leftText=renderAnnotations(base,{pointText},error);
+    pointText.textAlignment=1;const auto centerText=renderAnnotations(base,{pointText},error);
+    pointText.textAlignment=2;const auto rightText=renderAnnotations(base,{pointText},error);
+    check(!leftText.isNull()&&!centerText.isNull()&&!rightText.isNull()&&
+          leftText!=centerText&&centerText!=rightText,"point text left/center/right alignment changes rendered pixels");
     a.asset=bytes;check(!validAnnotation(a,base.size(),error),"non-stamp cannot carry asset");
     auto stylesPath=dir.filePath("styles.json");std::vector<EditorStyle> styles={{"Review",QColor("#aa445566"),12},{"Note",Qt::blue,2}},loaded;
     check(saveStyles(stylesPath,styles,error)&&loadStyles(stylesPath,loaded,error)&&loaded.size()==2&&loaded[0].color==styles[0].color&&loaded[0].width==12,"quick style persistence and alpha");
