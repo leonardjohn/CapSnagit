@@ -129,6 +129,13 @@ bool preciseAnnotationHit(const Annotation& layer,QSize canvas,QPoint point){
     const QRect region=QRect(layer.from,layer.to).normalized();
     const QPointF a(layer.from),b(layer.to);
     if(isStrokeTool(layer.tool))return nearPolyline(point,layer.points,tolerance);
+    if(isPolygonTool(layer.tool)){
+        if(layer.tool==EditTool::FilledPolygon){
+            QPolygon polygon;polygon.reserve(int(layer.points.size()));for(const auto p:layer.points)polygon.append(p);
+            if(polygon.containsPoint(point,Qt::OddEvenFill))return true;
+        }
+        return nearPolyline(point,layer.points,tolerance);
+    }
     switch(layer.tool){
     case EditTool::Line:case EditTool::DashedLine:
         return nearSegment(point,a,b,tolerance);
@@ -184,6 +191,7 @@ bool preciseAnnotationHit(const Annotation& layer,QSize canvas,QPoint point){
             nearSegment(point,box.center(),layer.to,tolerance);
     }
     case EditTool::Crop:case EditTool::CutRows:case EditTool::CutColumns:case EditTool::Select:
+    case EditTool::Polygon:case EditTool::FilledPolygon:
         return false;
     case EditTool::Pen:case EditTool::Marker:
         return false;
