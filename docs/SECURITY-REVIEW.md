@@ -35,3 +35,7 @@ Selected-window still capture is explicitly separate from optional recording. Th
 
 ## Live region overlay boundary (P1.5)
 The overlay is a transient selection surface only. It must be closed before the backend reads pixels, so the overlay cannot be included in the captured image. The selected global logical rectangle is mapped against the same source's returned frame geometry and actual pixel dimensions; topology/scale changes or out-of-bounds mappings refuse the capture. Wayland does not use a global overlay or bypass portal consent; it retains the portal-authorized frozen-frame path.
+
+
+## Guided scroll overlap matching boundary (P3.1)
+Guided/file-based vertical and horizontal append operates only on the two in-memory rasters explicitly supplied by the user; it performs no network access, background scrolling, input injection or automatic file publication. The exact unique row/column matcher remains first. Its tolerant fallback bounds candidate scoring to at most 24 along-axis and 48 cross-axis samples per candidate, requires a unique low-error alignment and at least 16 newly revealed pixels, then verifies the full overlap under the existing 16-megapixel raster bound. It refuses repeated/ambiguous frames and large differences. Manual tile-grid assembly remains exact-only. The matcher is not a dynamic-content sanitizer: users must inspect the seam, especially sticky headers, animations and changing overlays. Native large-image performance and adversarial repeated-pattern tests remain part of acceptance.
