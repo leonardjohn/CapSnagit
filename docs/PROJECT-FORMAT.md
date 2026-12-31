@@ -20,7 +20,7 @@ File length must exactly equal the sum; trailing chunks and unsupported schemas 
 
 ## Manifest
 
-Exactly two top-level keys: integer `schema` (1, 2, 3 or 4), and array `layers` (at most 100 objects). Layers are drawn bottom to top, in working-bitmap physical pixel coordinates. Example:
+Exactly two top-level keys: integer `schema` (1, 2, 3, 4 or 5), and array `layers` (at most 100 objects). Layers are drawn bottom to top, in working-bitmap physical pixel coordinates. Example:
 ```json
 {"schema":1,"layers":[{"tool":"arrow","x1":12,"y1":15,"x2":100,"y2":80,"width":4,"color":"#fff05443","text":"","visible":true}]}
 ```
