@@ -16,6 +16,8 @@ struct Annotation {
     QString fontFamily; // Optional local font family for text, callout and text-patch layers.
     int textAlignment=0; // 0 left, 1 center, 2 right.
     bool bold=true;
+    bool italic=false;
+    bool underline=false;
 };
 constexpr int maxAnnotations=100;
 constexpr int maxAnnotationText=2048;
