@@ -2,6 +2,7 @@
 #include "desktop/recording_support.hpp"
 #include "desktop/recording_audio.hpp"
 #include "desktop/capture_support.hpp"
+#include "desktop/image_storage.hpp"
 #include "desktop/capture_dialogs.hpp"
 #include "desktop/canvas.hpp"
 #include <QAudioBuffer>
@@ -104,7 +105,7 @@ QImage captureCameraStill(QWidget* parent,QString& error){
     QObject::connect(&sink,&QVideoSink::videoFrameChanged,&dialog,[&](const QVideoFrame& frame){
         if(closing||!frame.isValid()||!acceptableDimensions(frame.width(),frame.height()))return;
         if(last.isValid()&&last.elapsed()<150)return;
-        auto image=frame.toImage();if(image.isNull())return;
+        auto image=frame.toImage();if(image.isNull()||!validRasterStorage(image))return;
         image.setDevicePixelRatio(1);latest=std::move(image);preview->setImage(latest);last.start();watchdog.start(10000);buttons->button(QDialogButtonBox::Ok)->setEnabled(true);
     });
     QObject::connect(&watchdog,&QTimer::timeout,&dialog,[&]{error=QObject::tr("No recent camera frame; camera stopped.");dialog.reject();});
