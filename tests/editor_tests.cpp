@@ -51,6 +51,9 @@ int main(int argc,char** argv){
     auto shortPolygon=polygon;shortPolygon.points.resize(2);shortPolygon.to=shortPolygon.points.back();
     auto flatPolygon=polygon;flatPolygon.points={{10,10},{40,40},{80,80}};flatPolygon.to=flatPolygon.points.back();
     check(!validAnnotation(shortPolygon,QSize(100,100),error)&&!validAnnotation(flatPolygon,QSize(100,100),error),"polygon rejects fewer than three distinct vertices and zero area");
+    auto crossingPolygon=polygon;crossingPolygon.points={{10,10},{90,90},{10,80},{80,10}};crossingPolygon.from=crossingPolygon.points.front();crossingPolygon.to=crossingPolygon.points.back();
+    auto explicitlyClosedPolygon=polygon;explicitlyClosedPolygon.points.push_back(explicitlyClosedPolygon.points.front());explicitlyClosedPolygon.to=explicitlyClosedPolygon.points.back();
+    check(!validAnnotation(crossingPolygon,QSize(100,100),error)&&validAnnotation(explicitlyClosedPolygon,QSize(100,100),error),"polygon rejects nonzero-area self-intersections and accepts an explicit closing vertex");
     ImageDocument polygonDoc;check(polygonDoc.setImage(polygonBase,error)&&polygonDoc.addAnnotation(polygon,error),"polygon added to document");
     const auto polygonProject=dir.filePath("polygon.capsnap");check(polygonDoc.saveProject(polygonProject,false,error),"polygon schema 2 project saved");
     QFile polygonFile(polygonProject);check(polygonFile.open(QIODevice::ReadOnly),"read polygon project");const auto polygonBytes=polygonFile.readAll();polygonFile.close();
