@@ -304,7 +304,7 @@ void MainWindow::updateWorkspace(const QString& message) {
     ocr_->setEnabled(has&&!ocrBusy_);tileGrid_->setEnabled(idle&&!ocrBusy_);manualSeam_->setEnabled(has&&!ocrBusy_);
     details_->setText(state.hasImage()?tr("%1 × %2 pixels · %3 layers · %4").arg(state.width()).arg(state.height()).arg(document_.annotations().size()).arg(unsaved_?tr("Unsaved changes"):tr("Saved / opened")):tr("No image loaded"));
     if(availability_==CaptureAvailability::PortalRequired)details_->setText(details_->text()+tr(" · Wayland display capture unavailable"));
-    preview_->setEnabled(has);preview_->setImage(document_.image());selectedLayer_=-1;zoom_->setEnabled(has);snap_->setEnabled(has);statusBar()->showMessage(message,8000);
+    preview_->setEnabled(has);preview_->setImage(document_.image());selectedLayer_=-1;selectedLayers_.clear();zoom_->setEnabled(has);snap_->setEnabled(has);statusBar()->showMessage(message,8000);
 }
 void MainWindow::closeEvent(QCloseEvent* event){
     if(document_.workspace().busy()||ocrBusy_||!approveReplaceDocument()){event->ignore();return;}hotkeys_.stop();event->accept();
@@ -739,8 +739,12 @@ void MainWindow::moveSelection(QPoint from,QPoint to,int modifiers){
     QString reason;
     if(selectedLayers_.size()>1){
         if(!document_.translateAnnotations(selectedLayers_,to-from,snap_->currentData().toInt(),reason)){error(reason);return;}
-        unsaved_=true;scrollAnchorValid_=false;refreshSelectionOverlay();
+        unsaved_=true;scrollAnchorValid_=false;
+        const auto retainedSelection=selectedLayers_;
         updateWorkspace(tr("Selected layers moved together — undo restores the group"));
+        selectedLayers_=retainedSelection;
+        selectedLayer_=selectedLayers_.empty()?-1:selectedLayers_.back();
+        refreshSelectionOverlay();
         return;
     }
     auto layer=document_.annotations()[std::size_t(selectedLayer_)];
