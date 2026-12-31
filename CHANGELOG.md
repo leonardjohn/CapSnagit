@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.0-preview — freehand polygon shapes
+
+- Add editable outline and filled freehand polygon tools using bounded closed point paths.
+- Reject degenerate, duplicate-edge and self-intersecting polygons; preserve paths through layer movement, alignment, rendering, hit testing and .capsnap schema-2 roundtrip.
+- Add polygon geometry, fill and project roundtrip tests; update README, architecture, requirements, project format, test plan and feature parity. Custom pattern/gradient fills remain pending.
+
 ## 0.33.0-preview — editable text typography and alignment
 
 - Add installed-font family, bold and left/center/right alignment controls to text, callout and text-patch layer properties.

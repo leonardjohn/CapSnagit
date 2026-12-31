@@ -11,7 +11,7 @@ struct Annotation {
     int thickness=4;
     QString text;
     bool visible=true;
-    std::vector<QPoint> points; // Stroke tools only; physical coordinates.
+    std::vector<QPoint> points; // Stroke or closed polygon paths; physical coordinates.
     QByteArray asset; // Custom stamp only, bounded PNG; never a file path.
     QString fontFamily; // Optional local font family for text, callout and text-patch layers.
     int textAlignment=0; // 0 left, 1 center, 2 right.

@@ -99,6 +99,7 @@ MainWindow::MainWindow() {
           {EditTool::ArrowOpen,"Open arrow"},{EditTool::ArrowDouble,"Double-ended arrow"},{EditTool::DashedLine,"Dashed line"},
           {EditTool::Rectangle,"Rectangle"},{EditTool::Ellipse,"Ellipse"},{EditTool::Line,"Line"},
           {EditTool::FilledRectangle,"Filled rectangle"},{EditTool::FilledEllipse,"Filled ellipse"},
+          {EditTool::Polygon,"Polygon"},{EditTool::FilledPolygon,"Filled polygon"},
           {EditTool::Pen,"Pen"},{EditTool::Marker,"Marker"},{EditTool::Highlight,"Highlight"},{EditTool::Text,"Text"},
           {EditTool::Callout,"Text callout"},{EditTool::Step,"Numbered step"},{EditTool::Spotlight,"Spotlight"},
           {EditTool::Magnify,"Magnify 2×"},{EditTool::Blur,"Soft blur"},{EditTool::Pixelate,"Pixelate"},
@@ -270,7 +271,7 @@ MainWindow::MainWindow() {
     preview_->onStroke=[this](std::vector<QPoint> points){applyStroke(std::move(points));};
     connect(tool_,&QComboBox::currentIndexChanged,this,[this](int){
         const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
-        preview_->setStrokeMode(isStrokeTool(tool));
+        preview_->setStrokeMode(isStrokeTool(tool)||isPolygonTool(tool));
         if(tool!=EditTool::Select)selectLayer(-1);
         if(tool==EditTool::Callout)statusBar()->showMessage(tr("Drag from text box position to target; enter callout text."),8000);
         else if(tool==EditTool::Select)statusBar()->showMessage(tr("Click a visible layer to select; Shift/Ctrl/Command-click adds or removes layers. Drag any selected layer to move the group; use Align selected layer anchors for group alignment. Scroll to pan when zoomed."),10000);
@@ -278,6 +279,7 @@ MainWindow::MainWindow() {
         else if(tool==EditTool::TextPatch)statusBar()->showMessage(tr("Drag a rectangle for a reviewed information overlay."),8000);
         else if(tool==EditTool::Step)statusBar()->showMessage(tr("Click to place a numbered step."),8000);
         else if(tool==EditTool::CutRows||tool==EditTool::CutColumns)statusBar()->showMessage(tr("Drag across the rows or columns to remove; the rest will be joined."),8000);
+        else if(isPolygonTool(tool))statusBar()->showMessage(tr("Draw a closed freehand polygon inside the canvas; it is validated before adding as an editable layer."),9000);
         else if(isStrokeTool(tool))statusBar()->showMessage(tr("Draw a freehand stroke inside the canvas."),8000);
     });
     updateWorkspace(!styleError.isEmpty()?tr("Quick styles unavailable; existing settings preserved: %1").arg(styleError):presetError.isEmpty()?tr("Ready"):tr("Could not load capture presets; defaults shown: %1").arg(presetError));
@@ -838,11 +840,24 @@ QString MainWindow::informationOverlay(){
 void MainWindow::applyStroke(std::vector<QPoint> points){
     if(document_.workspace().busy()||document_.image().isNull())return;
     const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
-    if(!isStrokeTool(tool)||points.size()<2)return;
-    if(points.size()>maxStrokePoints){error(tr("Stroke exceeded 512 points; use shorter strokes."));return;}
-    Annotation layer{tool,points.front(),points.back(),color_,stroke_->value(),{},true,std::move(points)};
+    if((!isStrokeTool(tool)&&!isPolygonTool(tool))||points.size()<2)return;
+    if(points.size()>maxStrokePoints){error(tr("Drawing exceeded 512 points; use a shorter path."));return;}
+    Annotation layer;
+    if(isPolygonTool(tool)){
+        std::vector<QPoint> polygon;polygon.reserve(points.size()+1);
+        for(const auto point:points)if(polygon.empty()||polygon.back()!=point)polygon.push_back(point);
+        if(polygon.size()<3){error(tr("A polygon needs at least three distinct corners."));return;}
+        if(polygon.front()!=polygon.back()){
+            if(polygon.size()>=maxStrokePoints){error(tr("Polygon exceeded the 512-point limit."));return;}
+            polygon.push_back(polygon.front());
+        }
+        layer=Annotation{tool,polygon.front(),polygon.front(),color_,stroke_->value(),{},true,std::move(polygon)};
+    }else{
+        layer=Annotation{tool,points.front(),points.back(),color_,stroke_->value(),{},true,std::move(points)};
+    }
     QString reason;if(!document_.addAnnotation(std::move(layer),reason)){error(reason);return;}
-    scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable freehand stroke added"));
+    scrollAnchorValid_=false;unsaved_=true;
+    updateWorkspace(isPolygonTool(tool)?tr("Editable polygon layer added"):tr("Editable freehand stroke added"));
 }
 void MainWindow::addFrame(){
     if(document_.workspace().busy()||document_.image().isNull())return;
