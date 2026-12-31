@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.41.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.42.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -220,6 +220,10 @@ The Qt Multimedia QWindowCapture workflow is a still-capture feature, not a reco
 
 On providers with stable display identities, Region capture first shows a translucent topmost overlay on the selected display. The user drags a logical-coordinate rectangle while seeing the live desktop. The overlay is dismissed before capture begins; the app waits briefly, captures the same validated display, then maps the global logical rectangle to the actual physical frame dimensions. Mapping uses independent X/Y scales, negative desktop origins, floor on the leading edges and ceil on trailing edges, followed by strict bounds validation. If display topology or scale changes, the backend refuses the capture. Wayland portal-selected sources retain frozen-frame selection because the compositor owns source selection and does not expose a stable monitor identity or permit a general global overlay.
 
+
+## Direct canvas multi-selection (P2.17)
+
+The Select tool accepts Shift-drag marquee and Shift-click toggle gestures in image coordinates. Selection is based on visible annotation hit bounds, not pixel-perfect vector geometry. A selected group is translated through the existing `ImageDocument::translateAnnotations` operation, preserving relative offsets and using the same shared snap/clamp policy and single undo-history entry as layer-manager group movement. Hidden layers, privacy effects and information overlays are deliberately excluded to avoid group actions that could expose concealed content. Canvas accessibility descriptions announce the modifier gesture only while Select mode is active.
 
 ## Polygon topology validation (P2.16)
 

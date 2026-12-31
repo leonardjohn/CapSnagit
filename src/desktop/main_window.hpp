@@ -6,6 +6,7 @@
 #include <QColor>
 #include <QMainWindow>
 #include <QRect>
+#include <vector>
 class QLabel;
 class QPushButton;
 class QComboBox;
@@ -51,8 +52,9 @@ private:
     void addFrame();
     void renumberSteps();
     void copyImage();
-    void applySelection(QPoint from,QPoint to);
+    void applySelection(QPoint from,QPoint to,bool additive=false);
     void selectLayer(int index);
+    void selectLayers(std::vector<int> indices);
     void moveSelection(QPoint from,QPoint to);
     void alignSelected(LayerAlign align);
     void duplicateSelected();
@@ -96,6 +98,7 @@ private:
     std::vector<EditorStyle> styles_;
     bool stylesWritable_=true;
     int selectedLayer_=-1;
+    std::vector<int> selectedLayers_;
     QSpinBox* delay_ = nullptr;
     QAction* undo_ = nullptr;
     QAction* redo_ = nullptr;
