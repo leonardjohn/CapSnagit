@@ -143,6 +143,9 @@ Verify the font picker preserves italic and underline state when editing an exis
 ### Filled polygon annotations (P2.14 / v0.39.0)
 Verify the Polygon tool captures a bounded freehand point list and fills the enclosed shape with the selected color. Confirm at least three distinct non-collinear vertices are required, out-of-canvas points are rejected, layer movement translates every point, and hit bounds remain selectable. Save/reopen a polygon in schema 2 and verify tool identity and all vertices; older schema 1 readers must not be used for polygon layers. Self-intersection policy remains open.
 
+### Confidence-based guided scroll overlap (P3.1 / v0.44.0)
+Verify exact unique overlaps retain the existing fast path. Change a sparse number of pixels in the overlap and confirm the tolerant matcher finds the correct vertical/horizontal alignment and appends without duplicating rows/columns. Change a large fraction of the overlap and confirm rejection. Use uniform/repeated patterns and confirm ambiguity is refused. Confirm the complete overlap is verified after sampled candidate scoring and the existing pixel/resource limits remain enforced. User still scrolls manually; sticky headers, large dynamic changes and automatic scroll input remain unsupported.
+
 ### Precise canvas hit testing (P2.18 / v0.43.0)
 Verify unfilled rectangles and ellipses select only their outlines while filled variants select their interiors; ellipse bounding-box corners must not hit. Verify polygon hit tests follow concave interiors and edges, line/arrow hits follow their actual segments/head geometry, and freehand hits follow the sampled path rather than its bounding rectangle. Test thick marker and arrowhead extents, hidden-layer skipping and topmost ordering. Text/callout and rectangular effects retain approximate control-box selection. Native pointer precision, Retina scaling, keyboard and screen-reader acceptance remain pending.
 
