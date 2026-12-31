@@ -77,6 +77,9 @@
 #include <QVBoxLayout>
 
 namespace capsnag {
+namespace {
+bool supportsFillStyle(EditTool tool){return tool==EditTool::Rectangle||tool==EditTool::Ellipse||tool==EditTool::FilledRectangle||tool==EditTool::FilledEllipse||tool==EditTool::Polygon;}
+}
 MainWindow::MainWindow() {
     setWindowTitle(QStringLiteral("CapSnagit"));
     resize(1100,720); setMinimumSize(700,470);
@@ -111,10 +114,14 @@ MainWindow::MainWindow() {
     textAlign_->addItem(tr("Default alignment"),-1);textAlign_->addItem(tr("Left"),0);textAlign_->addItem(tr("Center"),1);textAlign_->addItem(tr("Right"),2);
     textAlign_->setEnabled(false);
     font_=new QPushButton(tr("Font…"));font_->setAccessibleName(tr("Text font"));font_->setEnabled(false);
+    fillStyle_=new QComboBox;fillStyle_->setAccessibleName(tr("Shape fill style"));
+    fillStyle_->addItem(tr("Tool default"),-1);fillStyle_->addItem(tr("No fill"),0);fillStyle_->addItem(tr("Solid"),1);fillStyle_->addItem(tr("Linear gradient"),2);fillStyle_->addItem(tr("Hatch"),3);fillStyle_->setEnabled(false);
+    fillColor2Button_=new QPushButton(tr("Gradient color…"));fillColor2Button_->setAccessibleName(tr("Gradient end color"));fillColor2Button_->setEnabled(false);
     delay_=new QSpinBox; delay_->setRange(0,30); delay_->setSuffix(tr(" s")); delay_->setAccessibleName(tr("Capture delay"));
     tools->addWidget(new QLabel(tr("Tool"))); tools->addWidget(tool_); tools->addWidget(new QLabel(tr("Width"))); tools->addWidget(stroke_); tools->addWidget(color);
     tools->addWidget(new QLabel(tr("Text align")));tools->addWidget(textAlign_);
     tools->addWidget(font_);
+    tools->addWidget(new QLabel(tr("Fill")));tools->addWidget(fillStyle_);tools->addWidget(fillColor2Button_);
     tools->addStretch(); tools->addWidget(new QLabel(tr("Capture delay"))); tools->addWidget(delay_);
     column->addLayout(tools);
     auto* controls=new QHBoxLayout;
@@ -265,7 +272,7 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.39.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.40.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -284,6 +291,20 @@ MainWindow::MainWindow() {
             if(layer.tool==EditTool::Text||layer.tool==EditTool::Callout){layer.fontFamily=fontFamily_;layer.fontWeight=fontWeight_;layer.fontItalic=fontItalic_;layer.fontUnderline=fontUnderline_;commitSelected(std::move(layer),tr("Text font updated"));}
         }
         font_->setText(tr("Font: %1").arg(fontFamily_));
+    });
+    connect(fillStyle_,&QComboBox::currentIndexChanged,this,[this](int){
+        const int style=fillStyle_->currentData().toInt();
+        fillColor2Button_->setEnabled(supportsFillStyle(static_cast<EditTool>(tool_->currentData().toInt()))&&style==2);
+        if(selectedLayer_<0||selectedLayer_>=int(document_.annotations().size()))return;
+        auto layer=document_.annotations()[std::size_t(selectedLayer_)];if(!supportsFillStyle(layer.tool)||layer.fillStyle==style)return;
+        layer.fillStyle=style;layer.fillColor2=style==2?fillColor2_:QColor();commitSelected(std::move(layer),tr("Shape fill style updated"));
+    });
+    connect(fillColor2Button_,&QPushButton::clicked,this,[this]{
+        const auto selected=QColorDialog::getColor(fillColor2_,this,tr("Gradient end color"));if(!selected.isValid())return;
+        fillColor2_=selected;fillColor2Button_->setText(tr("Gradient: %1").arg(selected.name(QColor::HexRgb)));
+        if(selectedLayer_<0||selectedLayer_>=int(document_.annotations().size()))return;
+        auto layer=document_.annotations()[std::size_t(selectedLayer_)];if(!supportsFillStyle(layer.tool)||layer.fillStyle!=2)return;
+        layer.fillColor2=selected;commitSelected(std::move(layer),tr("Gradient end color updated"));
     });
     preview_->onSelection=[this](QPoint from,QPoint to){applySelection(from,to);};
     preview_->onStroke=[this](std::vector<QPoint> points){applyStroke(std::move(points));};
@@ -306,6 +327,7 @@ MainWindow::MainWindow() {
         preview_->setStrokeMode(isStrokeTool(tool));
         textAlign_->setEnabled(tool==EditTool::Text||tool==EditTool::Callout);
         font_->setEnabled(tool==EditTool::Text||tool==EditTool::Callout);
+        fillStyle_->setEnabled(supportsFillStyle(tool));fillColor2Button_->setEnabled(supportsFillStyle(tool)&&fillStyle_->currentData().toInt()==2);
         if(tool!=EditTool::Select)selectLayer(-1);
         if(tool==EditTool::Callout)statusBar()->showMessage(tr("Drag from text box position to target; enter callout text."),8000);
         else if(tool==EditTool::Select)statusBar()->showMessage(tr("Click a visible layer or drag its anchors. Scroll to pan when zoomed."),8000);
@@ -724,6 +746,7 @@ void MainWindow::applySelection(QPoint from,QPoint to) {
     }
     Annotation annotation{tool,from,to,color_,stroke_->value(),text,true};
     if(tool==EditTool::Text||tool==EditTool::Callout){annotation.textAlignment=textAlign_->currentData().toInt();annotation.fontFamily=fontFamily_;annotation.fontWeight=fontWeight_;annotation.fontItalic=fontItalic_;annotation.fontUnderline=fontUnderline_;}
+    if(supportsFillStyle(tool)){annotation.fillStyle=fillStyle_->currentData().toInt();if(annotation.fillStyle==2)annotation.fillColor2=fillColor2_;}
     annotation.asset=std::move(asset);if(tool==EditTool::TextPatch)annotation.color.setAlpha(255);
     QString reason;
     if(!document_.addAnnotation(std::move(annotation),reason)){error(reason);return;}
@@ -739,10 +762,17 @@ void MainWindow::selectLayer(int index){
         textAlign_->setEnabled(textTool);font_->setEnabled(textTool);
         if(textTool){fontFamily_=layer.fontFamily;fontWeight_=layer.fontWeight;fontItalic_=layer.fontItalic;fontUnderline_=layer.fontUnderline;font_->setText(fontFamily_.isEmpty()?tr("Font…"):tr("Font: %1").arg(fontFamily_));}
         else{fontFamily_.clear();fontWeight_=-1;fontItalic_=false;fontUnderline_=false;font_->setText(tr("Font…"));}
+        const bool fillTool=supportsFillStyle(layer.tool);fillStyle_->setEnabled(fillTool);fillColor2Button_->setEnabled(fillTool&&layer.fillStyle==2);
+        if(fillTool){if(layer.fillColor2.isValid())fillColor2_=layer.fillColor2;fillColor2Button_->setText(fillColor2_.isValid()?tr("Gradient: %1").arg(fillColor2_.name(QColor::HexRgb)):tr("Gradient color…"));}
         {
             const QSignalBlocker blocker(textAlign_);
             if(textTool){const int alignmentIndex=textAlign_->findData(layer.textAlignment);textAlign_->setCurrentIndex(alignmentIndex>=0?alignmentIndex:0);}
             else textAlign_->setCurrentIndex(0);
+        }
+        {
+            const QSignalBlocker blocker(fillStyle_);
+            if(fillTool){const int fillIndex=fillStyle_->findData(layer.fillStyle);fillStyle_->setCurrentIndex(fillIndex>=0?fillIndex:0);}
+            else fillStyle_->setCurrentIndex(0);
         }
     }else{
         preview_->setSelectionRectangle({});
@@ -751,7 +781,9 @@ void MainWindow::selectLayer(int index){
         const bool textTool=activeTool==EditTool::Text||activeTool==EditTool::Callout;
         textAlign_->setEnabled(textTool);font_->setEnabled(textTool);
         font_->setText(fontFamily_.isEmpty()?tr("Font…"):tr("Font: %1").arg(fontFamily_));
+        const bool fillTool=supportsFillStyle(activeTool);fillStyle_->setEnabled(fillTool);fillColor2Button_->setEnabled(fillTool&&fillStyle_->currentData().toInt()==2);
         const QSignalBlocker blocker(textAlign_);textAlign_->setCurrentIndex(0);
+        const QSignalBlocker fillBlocker(fillStyle_);if(!fillTool)fillStyle_->setCurrentIndex(0);
     }
 }
 bool MainWindow::commitSelected(Annotation layer,const QString& message){
@@ -831,6 +863,7 @@ void MainWindow::applyStroke(std::vector<QPoint> points){
     if(!isStrokeTool(tool)||points.size()<2)return;
     if(points.size()>maxStrokePoints){error(tr("Stroke exceeded 512 points; use shorter strokes."));return;}
     Annotation layer{tool,points.front(),points.back(),color_,stroke_->value(),{},true,std::move(points)};
+    if(tool==EditTool::Polygon){layer.fillStyle=fillStyle_->currentData().toInt();if(layer.fillStyle==2)layer.fillColor2=fillColor2_;}
     QString reason;if(!document_.addAnnotation(std::move(layer),reason)){error(reason);return;}
     scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tool==EditTool::Polygon?tr("Filled polygon added"):tr("Editable freehand stroke added"));
 }
