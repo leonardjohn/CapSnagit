@@ -15,11 +15,13 @@ public:
     explicit Canvas(QWidget* parent=nullptr);
     void setImage(const QImage& image);
     void setSelectionRectangle(const QRect& region);
+    void setSelectionHandles(QPoint from,QPoint to,bool enabled);
     void setZoomPercent(int percent);
     void setStrokeMode(bool active);
     std::function<void(QPoint,QPoint)> onSelection;
     // Mouse selection callback carries modifiers for additive/toggle layer selection.
     std::function<void(QPoint,QPoint,int)> onSelectionWithModifiers;
+    std::function<void(bool,QPoint)> onAnchorDrag;
     std::function<void(std::vector<QPoint>)> onStroke;
     std::function<void(QPoint, QPoint, bool)> onKeyboardPosition;
 protected:
@@ -50,5 +52,7 @@ private:
     QPoint keyboardAnchor_;
     bool keyboardSelecting_=false;
     QRect selection_;
+    bool anchorDragging_=false,anchorStart_=false,selectionHandles_=false;
+    QPoint handleFrom_,handleTo_;
 };
 }
