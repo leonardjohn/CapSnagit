@@ -30,6 +30,7 @@ void Canvas::setImage(const QImage& image) {
     updateMinimum();updateKeyboardDescription();update();
 }
 void Canvas::setStrokeMode(bool active){strokeMode_=active;cancelGesture();updateKeyboardDescription();update();}
+void Canvas::setMultiSelectEnabled(bool active){multiSelectEnabled_=active;updateKeyboardDescription();}
 void Canvas::appendStrokePoint(QPoint point){
     if(strokePoints_.size()>maxStrokePoints)return;
     const auto p=imagePoint(point);
@@ -63,7 +64,7 @@ void Canvas::updateKeyboardDescription(){
         if(keyboardSelecting_)description+=tr(" Selection started.");
         else if(!canEdit())description+=tr(" Read-only preview.");
         if(endpointHandles_)description+=tr(" Selected line, arrow or callout has draggable anchor handles.");
-        if(onSelectionWithModifiers)description+=tr(" Hold Shift and drag to add visible annotation layers to a multi-selection; drag a selected layer to move the group.");
+        if(multiSelectEnabled_&&onSelectionWithModifiers)description+=tr(" Hold Shift and drag to add visible annotation layers to a multi-selection; drag a selected layer to move the group.");
     }
     if(accessibleDescription()!=description){
         setAccessibleDescription(description);
