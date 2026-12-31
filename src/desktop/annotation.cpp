@@ -5,6 +5,7 @@
 #include <QRect>
 #include <QPainter>
 #include <algorithm>
+#include <cstdint>
 namespace capsnag {
 QString annotationName(EditTool tool){
     switch(tool){
@@ -28,6 +29,8 @@ QString annotationName(EditTool tool){
     case EditTool::Blur:return QStringLiteral("blur");
     case EditTool::FilledRectangle:return QStringLiteral("filled-rectangle");
     case EditTool::FilledEllipse:return QStringLiteral("filled-ellipse");
+    case EditTool::Polygon:return QStringLiteral("polygon");
+    case EditTool::FilledPolygon:return QStringLiteral("filled-polygon");
     case EditTool::TextPatch:return QStringLiteral("text-patch");
     case EditTool::Stamp:return QStringLiteral("stamp");
     case EditTool::Select:return {};
@@ -38,7 +41,7 @@ QString annotationName(EditTool tool){
 bool parseAnnotationName(const QString& name,EditTool& tool){
     for(auto candidate:{EditTool::Arrow,EditTool::Rectangle,EditTool::Ellipse,EditTool::Line,EditTool::Highlight,EditTool::Text,EditTool::Pixelate,EditTool::Redact,
         EditTool::Pen,EditTool::Marker,EditTool::Callout,EditTool::Step,EditTool::Spotlight,
-        EditTool::Magnify,EditTool::Blur,EditTool::FilledRectangle,EditTool::FilledEllipse,EditTool::TextPatch,EditTool::Stamp,
+        EditTool::Magnify,EditTool::Blur,EditTool::FilledRectangle,EditTool::FilledEllipse,EditTool::Polygon,EditTool::FilledPolygon,EditTool::TextPatch,EditTool::Stamp,
         EditTool::ArrowOpen,EditTool::ArrowDouble,EditTool::DashedLine}){
         if(name==annotationName(candidate)){tool=candidate;return true;}
     }
@@ -71,6 +74,39 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
            layer.points.front()!=layer.from||layer.points.back()!=layer.to||
            !std::all_of(layer.points.begin(),layer.points.end(),[&](QPoint p){return bounds.contains(p);})||
            std::all_of(layer.points.begin(),layer.points.end(),[&](QPoint p){return p==layer.from;}))return bad();
+        return true;
+    }
+    if(isPolygonTool(layer.tool)){
+        if(!layer.text.isEmpty()||layer.from!=layer.to||layer.points.size()<4||layer.points.size()>maxStrokePoints||
+           layer.points.front()!=layer.from||layer.points.back()!=layer.from||
+           !std::all_of(layer.points.begin(),layer.points.end(),[&](QPoint p){return bounds.contains(p);}))return bad();
+        std::int64_t area2=0;
+        for(std::size_t i=1;i<layer.points.size();++i){
+            const auto a=layer.points[i-1],b=layer.points[i];
+            if(a==b)return bad();
+            area2+=std::int64_t(a.x())*b.y()-std::int64_t(b.x())*a.y();
+        }
+        if(area2==0)return bad();
+        const auto orient=[](QPoint a,QPoint b,QPoint d){
+            return std::int64_t(b.x()-a.x())*(d.y()-a.y())-std::int64_t(b.y()-a.y())*(d.x()-a.x());
+        };
+        const auto onSegment=[](QPoint a,QPoint b,QPoint p){
+            return p.x()>=std::min(a.x(),b.x())&&p.x()<=std::max(a.x(),b.x())&&
+                   p.y()>=std::min(a.y(),b.y())&&p.y()<=std::max(a.y(),b.y());
+        };
+        const auto intersects=[&](QPoint a,QPoint b,QPoint d,QPoint e){
+            const auto o1=orient(a,b,d),o2=orient(a,b,e),o3=orient(d,e,a),o4=orient(d,e,b);
+            if(((o1>0&&o2<0)||(o1<0&&o2>0))&&((o3>0&&o4<0)||(o3<0&&o4>0)))return true;
+            return (o1==0&&onSegment(a,b,d))||(o2==0&&onSegment(a,b,e))||
+                   (o3==0&&onSegment(d,e,a))||(o4==0&&onSegment(d,e,b));
+        };
+        const std::size_t edges=layer.points.size()-1;
+        for(std::size_t i=0;i<edges;++i){
+            for(std::size_t j=i+1;j<edges;++j){
+                if(j==i+1||(i==0&&j==edges-1))continue;
+                if(intersects(layer.points[i],layer.points[i+1],layer.points[j],layer.points[j+1]))return bad();
+            }
+        }
         return true;
     }
     if(!layer.points.empty())return bad();

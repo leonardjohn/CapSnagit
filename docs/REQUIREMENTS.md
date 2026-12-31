@@ -55,6 +55,8 @@ Exact acceptance requirements and phase/status for each item are in [FEATURE-PAR
 ### Settings
 Keyboard shortcuts, capture presets, language, UI scaling, accessibility, audio preferences, save location, export default, privacy and cache cleanup. Defaults cannot cause capture or media sharing without user action.
 
+The annotation toolset includes freehand outline and filled polygons with bounded closed paths; degenerate and self-intersecting polygons are refused. Custom pattern/gradient fills remain future work.
+
 Text, callout and text-patch properties support installed font family, bold and left/center/right alignment; these choices persist in .capsnap schema 5 without embedding fonts or changing the local-only data model. Legacy schema 1–4 projects retain their default font behavior. Cross-platform glyph metrics and font fallback remain acceptance checks.
 
 The editor's Select / move tool supports direct visible-layer selection, Shift/Ctrl/Command-click additive or toggle selection, group dragging, group anchor alignment, and direct start/end endpoint handles for supported single-layer geometry as bounded undo transactions. Hidden layers, privacy effects and text patches are excluded from group operations. Canvas hit testing uses stroke-aware distance and containment checks for line/arrow segments, freehand paths, rectangle/ellipse outlines and filled regions; text/callout use conservative glyph/leader bounds. Antialias-exact masks and live multi-selection acceptance remain pending.

@@ -16,6 +16,7 @@
 #include <utility>
 namespace capsnag {
 bool isStrokeTool(EditTool tool){return tool==EditTool::Pen||tool==EditTool::Marker;}
+bool isPolygonTool(EditTool tool){return tool==EditTool::Polygon||tool==EditTool::FilledPolygon;}
 bool isGeometryTool(EditTool tool){return tool==EditTool::Crop||tool==EditTool::CutRows||tool==EditTool::CutColumns;}
 bool isPrivacyTool(EditTool tool){return tool==EditTool::Redact||tool==EditTool::Pixelate||tool==EditTool::Blur;}
 static QImage cutBand(const QImage& source,QRect region,bool rows){
@@ -56,9 +57,11 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
                      const QColor& color,int thickness,const QString& text,const std::vector<QPoint>& points,const QByteArray& asset,
                      const QString& fontFamily,int textAlignment,bool bold){
     if(result.isNull()||isGeometryTool(tool)||tool==EditTool::Select||!result.rect().contains(from)||!result.rect().contains(to)||
-       (from==to&&tool!=EditTool::Text&&tool!=EditTool::Step&&!isStrokeTool(tool))||
+       (from==to&&tool!=EditTool::Text&&tool!=EditTool::Step&&!isStrokeTool(tool)&&!isPolygonTool(tool))||
        ((tool==EditTool::Text||tool==EditTool::Callout||tool==EditTool::Step)&&text.trimmed().isEmpty()))return false;
     if(isStrokeTool(tool)&&(points.size()<2||points.size()>maxStrokePoints||
+       !std::all_of(points.begin(),points.end(),[&](QPoint p){return result.rect().contains(p); })))return false;
+    if(isPolygonTool(tool)&&(points.size()<4||points.size()>maxStrokePoints||points.front()!=from||points.back()!=from||
        !std::all_of(points.begin(),points.end(),[&](QPoint p){return result.rect().contains(p); })))return false;
     const QRect region=QRect(from,to).normalized().intersected(result.rect());
     QImage part;
@@ -81,6 +84,11 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
     case EditTool::Ellipse: painter.drawEllipse(region); break;
     case EditTool::FilledRectangle:painter.fillRect(region,ink);break;
     case EditTool::FilledEllipse:painter.setBrush(ink);painter.drawEllipse(region);break;
+    case EditTool::Polygon:case EditTool::FilledPolygon:{
+        QPolygon shape;shape.reserve(int(points.size()));for(const auto point:points)shape.append(point);
+        painter.setBrush(tool==EditTool::FilledPolygon?QBrush(ink):QBrush(Qt::NoBrush));
+        painter.drawPolygon(shape);break;
+    }
     case EditTool::Pen:case EditTool::Marker:{
         if(tool==EditTool::Marker){ink.setAlpha(std::min(ink.alpha(),105));painter.setPen(QPen(ink,std::min(128,thickness*3),Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));}
         QPolygon polygon;polygon.reserve(int(points.size()));for(auto p:points)polygon.append(p);
