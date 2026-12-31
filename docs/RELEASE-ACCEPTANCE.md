@@ -203,6 +203,13 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 - Save/reopen schema 7 with styled Text and Callout layers; verify both boolean fields and strict rejection on non-text layers.
 - Reopen schemas 1–6 and confirm italic/underline default to disabled.
 - Cross-host font rasterization and advanced typography remain pending.
+## P3.1 confidence-based guided scroll overlap
+- Capture two vertically overlapping frames with exact pixels; confirm the exact matcher remains in use.
+- Change one or a few pixels in the overlap; confirm a unique high-confidence tolerant match appends the new region without duplicate rows.
+- Change a large part of the overlap; confirm the operation refuses to append and preserves the current workspace.
+- Use uniform/repeating content and confirm ambiguous matches are rejected rather than guessed.
+- Repeat horizontally; verify dimensions, alpha and pixels at the seam. Confirm manual scroll, stationary region and review are still required.
+
 ## P2.18 precise canvas hit testing
 - Select outline rectangles and ellipses at their borders; verify their empty interiors do not select. Filled variants must select their interior.
 - Click the corners of ellipse and polygon bounding boxes outside the actual shape; verify no false selection.
