@@ -196,6 +196,13 @@ int main(int argc, char** argv) {
     for(int y=0;y<wide.height();++y)for(int x=0;x<wide.width();++x)wide.setPixel(x,y,qRgba(x,y,(x*y)%251,(x+y)%256));
     const auto horizontal=appendScrollFrame(wide.copy(0,0,60,40),wide.copy(36,0,60,40),error,StitchAxis::Horizontal);
     check(horizontal==wide,"horizontal overlap reconstructs exact alpha pixels");
+    auto sparseWideBase=wide.copy(0,0,60,40);
+    auto sparseWideNext=wide.copy(36,0,60,40);
+    sparseWideNext.setPixel(5,10,qRgba(1,2,3,4));
+    bool horizontalTolerantUsed=false;
+    const auto tolerantHorizontal=appendScrollFrame(sparseWideBase,sparseWideNext,error,StitchAxis::Horizontal,true,&horizontalTolerantUsed);
+    check(tolerantHorizontal==wide&&horizontalTolerantUsed,"horizontal sparse overlap uses flagged tolerant join");
+    check(appendScrollFrame(sparseWideBase,sparseWideNext,error,StitchAxis::Horizontal).isNull(),"horizontal local file append remains exact-only by default");
     auto wrongHeight=wide.copy(36,0,60,39);
     check(appendScrollFrame(wide.copy(0,0,60,40),wrongHeight,error,StitchAxis::Horizontal).isNull(),"horizontal unequal heights refused");
     QImage uniform(60,40,QImage::Format_ARGB32);uniform.fill(Qt::white);
