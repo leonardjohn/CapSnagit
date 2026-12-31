@@ -1,7 +1,7 @@
 Project: CapSnagit
-Version: 0.37.0-preview
+Version: 0.38.0-preview
 Scope: incomplete development candidate, no production parity certification
-Current milestone: P2.18 precise canvas hit testing, stacked on P2.17 direct canvas multi-selection, P2.15 configurable shape fills, P2.13 italic/underline text styles and P2.4 outline/filled polygons. Selection follows rectangle/ellipse fill and outline geometry, concave polygon interiors/edges, line/arrow segments and heads, and freehand paths; marker and arrowhead extents are included. Text/callout and rectangular effects remain approximate. Native pointer/Retina/keyboard/screen-reader acceptance remains pending. P1.6 exact-head CI passed on Linux x64, Windows x64, macOS Intel and Apple Silicon; native macOS permission/Retina/multi-display acceptance remains pending.
+Current milestone: P3.1 confidence-gated guided scrolling, stacked on P2.18 precise canvas hit testing, P2.17 direct canvas multi-selection, P2.16 polygon self-intersection rejection, P2.15 configurable shape fills, P2.13 italic/underline text styles and P2.4 outline/filled polygons. Exact row/column matching remains preferred; tolerant matching is opt-in, requires a unique low-error candidate and full-resolution RGBA verification, and fails closed for repeated/ambiguous patterns and large dynamic changes. Tolerant joins are surfaced for manual seam review. P3.1 four-platform CI is pending; native live-scroll, sticky-header and seam acceptance remain pending.
 Repository: leonardjohn/CapSnagit (public; owner changed visibility 2026-12-27)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture requires XDG Desktop Portal ScreenCast, PipeWire and Qt Multimedia FFmpeg support
