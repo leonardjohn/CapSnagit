@@ -36,3 +36,9 @@ description: Implement and verify an incremental CapSnagit milestone across macO
 - Use a transient topmost overlay only for stable-display providers. Hide the overlay before reading pixels; never include its own pixels in the result.
 - Convert global logical coordinates to physical frame pixels using the returned frame geometry and actual frame size; account for negative origins, independent X/Y scales and outward rounding. Reject stale topology, invalid scale and out-of-bounds results.
 - On Wayland, do not attempt a global overlay or bypass the portal. Use the system-selected source and frozen-frame region selection.
+
+
+## Standalone camera still guardrails
+- Keep the still-camera preview available independently of the optional recording-studio build flag when Qt Multimedia is present.
+- Request OS camera permission before starting the selected camera; validate every converted frame against the shared raster-storage limits, accept only a fresh frame after explicit user action, and stop/detach the camera on every exit path.
+- Never save a camera frame automatically. Denial, timeout, stale frames, disconnect or cancel must preserve the existing workspace. Test the editor-only build with recording disabled and retain physical permission/indicator/device acceptance as pending until performed.
