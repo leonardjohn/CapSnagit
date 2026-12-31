@@ -28,9 +28,18 @@ int main(int argc,char** argv){
     QString error;
     Annotation a{EditTool::Rectangle,{10,10},{20,20},Qt::red,2,{},true};
     Annotation b{EditTool::Rectangle,{15,15},{25,25},Qt::blue,2,{},true};
-    check(hitAnnotation({a,b},QSize(100,100),{18,18})==1,"topmost visible hit");
-    b.visible=false;check(hitAnnotation({a,b},QSize(100,100),{18,18})==0,"hidden layer skipped");
+    check(hitAnnotation({a,b},QSize(100,100),{15,18})==1,"topmost visible outline hit");
+    b.visible=false;check(hitAnnotation({a,b},QSize(100,100),{10,18})==0,"hidden layer skipped");
     check(hitAnnotation({a,b},QSize(100,100),{99,99})==-1,"miss");
+    check(hitAnnotation({a},QSize(100,100),{15,15})==-1,"transparent rectangle interior is not a hit");
+    Annotation diagonal{EditTool::Line,{10,10},{90,90},Qt::red,2,{},true};
+    check(hitAnnotation({diagonal},QSize(100,100),{50,50})==0,"diagonal line geometry hit");
+    check(hitAnnotation({diagonal},QSize(100,100),{10,90})==-1,"diagonal line bounding-box false positive rejected");
+    Annotation ellipse{EditTool::Ellipse,{10,10},{50,50},Qt::red,2,{},true};
+    check(hitAnnotation({ellipse},QSize(100,100),{30,30})==-1&&hitAnnotation({ellipse},QSize(100,100),{30,10})==0,
+          "ellipse outline hit excludes transparent center");
+    Annotation filledEllipse{EditTool::FilledEllipse,{10,10},{50,50},Qt::red,2,{},true};
+    check(hitAnnotation({filledEllipse},QSize(100,100),{30,30})==0,"filled ellipse interior hit");
     Annotation stroke{EditTool::Pen,{10,10},{20,20},Qt::red,4,{},true,{{10,10},{30,5},{20,20}}};
     check(translateAnnotation(stroke,QSize(100,100),{100,-100},0,error),"bounded move");
     check(stroke.points[1]==QPoint(99,0)&&stroke.from==QPoint(79,5)&&stroke.to==QPoint(89,15),"all stroke points translated equally");

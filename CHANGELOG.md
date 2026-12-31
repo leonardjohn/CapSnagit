@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.0-preview — geometry-aware annotation hit testing
+
+- Replace bounding-box-only hit selection for line/arrow segments, freehand paths, rectangle/ellipse outlines and filled regions with stroke-aware geometry tests.
+- Keep text/callout hit regions conservative and explicit; add regression cases for diagonal-line false positives and transparent shape interiors.
+- Preserve topmost visible-layer selection and existing group-operation safety restrictions. Antialias-exact hit masks and live visual acceptance remain pending.
+
 ## 0.33.0-preview — direct canvas multi-layer editing
 
 - Add modifier-driven additive/toggle selection of visible annotation layers directly on the editing canvas (Shift, Ctrl or Command-click).
