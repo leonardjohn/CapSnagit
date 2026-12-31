@@ -139,8 +139,11 @@ bool captureGuideSequence(QWidget* editor, QWidget* main,GuideDocument& guide){
             }
         });
     };
+    clickCapture.acceptsPoint=[&](QPoint point){
+        return geometry.contains(point)&&!controller.frameGeometry().contains(point);
+    };
     clickCapture.onClick=[&](QPoint point){
-        if(!clickMode||!gate.canCapture()||clickPending||!geometry.contains(point)||controller.frameGeometry().contains(point)||
+        if(!clickMode||!gate.canCapture()||clickPending||
            (clickCooldown.isValid()&&clickCooldown.elapsed()<800))return;
         clickPending=true;pendingClick=point;clickCooldown.restart();
         status->setText(QObject::tr("ACTIVE — left click detected. Capturing the step after a short delay…"));
