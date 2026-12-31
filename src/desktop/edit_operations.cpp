@@ -288,7 +288,7 @@ static std::size_t confidentApproximateOverlap(const QImage& a,const QImage& b,S
                     const auto* rowA=reinterpret_cast<const QRgb*>(a.constScanLine(ay));
                     const auto* rowB=reinterpret_cast<const QRgb*>(b.constScanLine(by));
                     const QRgb pa=rowA[ax],pb=rowB[bx];
-                    total+=double(std::abs(qRed(pa)-qRed(pb))+std::abs(qGreen(pa)-qGreen(pb))+std::abs(qBlue(pa)-qBlue(pb)))/(3.0*255.0);
+                    total+=double(std::abs(qRed(pa)-qRed(pb))+std::abs(qGreen(pa)-qGreen(pb))+std::abs(qBlue(pa)-qBlue(pb))+std::abs(qAlpha(pa)-qAlpha(pb)))/(4.0*255.0);
                     ++count;
                 }
             }
@@ -317,8 +317,8 @@ static std::size_t confidentApproximateOverlap(const QImage& a,const QImage& b,S
                 const auto* rowA=reinterpret_cast<const QRgb*>(a.constScanLine(ay));
                 const auto* rowB=reinterpret_cast<const QRgb*>(b.constScanLine(by));
                 const QRgb pa=rowA[ax],pb=rowB[bx];
-                const int delta=std::abs(qRed(pa)-qRed(pb))+std::abs(qGreen(pa)-qGreen(pb))+std::abs(qBlue(pa)-qBlue(pb));
-                fullError+=double(delta)/(3.0*255.0);if(delta>90)++different;++pixels;
+                const int delta=std::abs(qRed(pa)-qRed(pb))+std::abs(qGreen(pa)-qGreen(pb))+std::abs(qBlue(pa)-qBlue(pb))+std::abs(qAlpha(pa)-qAlpha(pb));
+                fullError+=double(delta)/(4.0*255.0);if(delta>120)++different;++pixels;
             }
         }
         if(!pixels||fullError/double(pixels)>0.025||different*100>pixels*2)return 0;
