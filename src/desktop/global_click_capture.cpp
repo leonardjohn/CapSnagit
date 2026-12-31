@@ -51,8 +51,17 @@ struct GlobalClickCapture::Impl {
     CFRunLoopSourceRef source=nullptr;
     static CGEventRef eventTap(CGEventTapProxy,CGEventType type,CGEventRef event,void* context){
         auto* self=static_cast<Impl*>(context);
-        if(type==kCGEventTapDisabledByTimeout||type==kCGEventTapDisabledByUserInput){
+        if(type==kCGEventTapDisabledByTimeout){
             if(self&&self->tap)CGEventTapEnable(self->tap,true);
+            return event;
+        }
+        if(type==kCGEventTapDisabledByUserInput){
+            if(self){
+                self->running=false;const auto epoch=self->generation;
+                QMetaObject::invokeMethod(self->owner,[self,epoch]{
+                    if(self->generation==epoch&&self->owner->onUnavailable)self->owner->onUnavailable();
+                },Qt::QueuedConnection);
+            }
             return event;
         }
         if(self&&type==kCGEventLeftMouseDown&&event){
