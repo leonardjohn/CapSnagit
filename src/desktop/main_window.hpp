@@ -51,8 +51,9 @@ private:
     void addFrame();
     void renumberSteps();
     void copyImage();
-    void applySelection(QPoint from,QPoint to);
+    void applySelection(QPoint from,QPoint to,bool additive=false);
     void selectLayer(int index);
+    void selectLayers(std::vector<int> indices);
     void moveSelection(QPoint from,QPoint to,int modifiers=0);
     void refreshSelectionOverlay();
     void moveAnchor(bool moveStart,QPoint point);
