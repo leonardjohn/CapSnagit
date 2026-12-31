@@ -124,79 +124,78 @@ bool insideEllipse(QPoint point,QRect region,bool filled,double tolerance){
     if(filled)return value<=1.0+tolerance/std::max(1.0,std::min(rx,ry));
     return std::abs(value-1.0)<=tolerance*2.0/std::max(1.0,std::min(rx,ry));
 }
+bool pointInPolygon(QPoint point,const std::vector<QPoint>& points){
+    if(points.size()<3)return false;
+    QPolygon polygon;polygon.reserve(int(points.size()));for(const auto p:points)polygon.append(p);
+    return polygon.containsPoint(point,Qt::OddEvenFill);
+}
+bool nearPath(QPoint point,const std::vector<QPoint>& points,double tolerance,bool closed=false){
+    if(points.size()<2)return false;
+    if(nearPolyline(point,points,tolerance))return true;
+    return closed&&points.front()!=points.back()&&nearSegment(point,QPointF(points.back()),QPointF(points.front()),tolerance);
+}
+bool filledShape(const Annotation& layer){
+    if(layer.fillStyle==0)return false;
+    if(layer.fillStyle>=1)return true;
+    return layer.tool==EditTool::FilledRectangle||layer.tool==EditTool::FilledEllipse||layer.tool==EditTool::FilledPolygon;
+}
+bool hitRectangle(const QRect& bounds,QPoint point,int tolerance,bool filled){
+    if(filled)return bounds.contains(point);
+    const QRect outer=bounds.adjusted(-tolerance,-tolerance,tolerance,tolerance);
+    const QRect inner=bounds.adjusted(tolerance,tolerance,-tolerance,-tolerance);
+    return outer.contains(point)&&(inner.width()<=0||inner.height()<=0||!inner.contains(point));
+}
+bool hitEllipse(const QRect& bounds,QPoint point,int tolerance,bool filled){
+    const double rx=std::max(0.5,double(bounds.width()-1)/2.0),ry=std::max(0.5,double(bounds.height()-1)/2.0);
+    const double cx=double(bounds.left())+(double(bounds.width())-1.0)/2.0,cy=double(bounds.top())+(double(bounds.height())-1.0)/2.0;
+    const auto value=[&](double xRadius,double yRadius){const double x=(double(point.x())-cx)/xRadius,y=(double(point.y())-cy)/yRadius;return x*x+y*y;};
+    if(filled)return value(rx,ry)<=1.0;
+    const double outer=value(rx+tolerance,ry+tolerance);
+    if(rx<=tolerance||ry<=tolerance)return outer<=1.0;
+    const double inner=value(rx-tolerance,ry-tolerance);
+    return outer<=1.0&&inner>=1.0;
+}
+bool pointInTriangle(QPoint point,QPoint a,QPoint b,QPoint c){
+    const auto cross=[](QPoint x,QPoint y,QPoint z){return double(y.x()-x.x())*double(z.y()-x.y())-double(y.y()-x.y())*double(z.x()-x.x());};
+    const double x=cross(a,b,point),y=cross(b,c,point),z=cross(c,a,point);
+    const bool negative=x<0.0||y<0.0||z<0.0,positive=x>0.0||y>0.0||z>0.0;
+    return !(negative&&positive);
+}
+bool hitArrowHead(QPoint point,QPoint tip,QPoint other,int tolerance,int thickness,bool filled){
+    const double dx=double(tip.x())-other.x(),dy=double(tip.y())-other.y(),length=std::hypot(dx,dy);
+    if(length<=0.0)return false;
+    double size=double(std::max(10,thickness*4));if(!filled)size=std::min(size,length*0.45);
+    const double angle=std::atan2(dy,dx);
+    const QPoint left(int(std::lround(tip.x()-size*std::cos(angle-0.5))),int(std::lround(tip.y()-size*std::sin(angle-0.5))));
+    const QPoint right(int(std::lround(tip.x()-size*std::cos(angle+0.5))),int(std::lround(tip.y()-size*std::sin(angle+0.5))));
+    return filled?pointInTriangle(point,tip,left,right):
+        nearSegment(point,QPointF(tip),QPointF(left),tolerance)||nearSegment(point,QPointF(left),QPointF(right),tolerance)||nearSegment(point,QPointF(right),QPointF(tip),tolerance);
+}
 bool preciseAnnotationHit(const Annotation& layer,QSize canvas,QPoint point){
-    const double tolerance=std::max(4.0,layer.thickness/2.0+3.0);
-    const QRect region=QRect(layer.from,layer.to).normalized();
-    const QPointF a(layer.from),b(layer.to);
-    if(isStrokeTool(layer.tool))return nearPolyline(point,layer.points,tolerance);
-    if(isPolygonTool(layer.tool)){
-        if(layer.tool==EditTool::FilledPolygon){
-            QPolygon polygon;polygon.reserve(int(layer.points.size()));for(const auto p:layer.points)polygon.append(p);
-            if(polygon.containsPoint(point,Qt::OddEvenFill))return true;
-        }
-        return nearPolyline(point,layer.points,tolerance);
-    }
+    const int tolerance=std::max(4,layer.thickness/2+2);
+    const QRect bounds=QRect(layer.from,layer.to).normalized();
     switch(layer.tool){
-    case EditTool::Line:case EditTool::DashedLine:
-        return nearSegment(point,a,b,tolerance);
-    case EditTool::Arrow:case EditTool::ArrowOpen:case EditTool::ArrowDouble:{
-        const double dx=double(layer.to.x()-layer.from.x()),dy=double(layer.to.y()-layer.from.y());
-        const double length=std::hypot(dx,dy);
-        if(nearSegment(point,a,b,tolerance))return true;
-        if(length<1.0)return false;
-        const double size=layer.tool==EditTool::Arrow?std::max(10.0,layer.thickness*4.0):
-            std::min(double(std::max(10,layer.thickness*4)),length*0.45);
-        const double angle=std::atan2(dy,dx);
-        const auto head=[&](QPoint tip,double direction){
-            const QPointF left(tip.x()-size*std::cos(direction-0.5),tip.y()-size*std::sin(direction-0.5));
-            const QPointF right(tip.x()-size*std::cos(direction+0.5),tip.y()-size*std::sin(direction+0.5));
-            if(layer.tool==EditTool::Arrow){
-                QPolygonF triangle;triangle<<QPointF(tip)<<left<<right;
-                return triangle.containsPoint(QPointF(point),Qt::OddEvenFill)||
-                    nearSegment(point,QPointF(tip),left,tolerance)||nearSegment(point,left,right,tolerance)||
-                    nearSegment(point,right,QPointF(tip),tolerance);
-            }
-            return nearSegment(point,QPointF(tip),left,tolerance)||nearSegment(point,QPointF(tip),right,tolerance);
-        };
-        return head(layer.to,angle)||(layer.tool==EditTool::ArrowDouble&&head(layer.from,angle+3.141592653589793));
-    }
-    case EditTool::Rectangle:{
-        if(!region.adjusted(-int(tolerance),-int(tolerance),int(tolerance),int(tolerance)).contains(point))return false;
-        const QPointF tl(region.topLeft()),tr(region.topRight()),br(region.bottomRight()),bl(region.bottomLeft());
-        return nearSegment(point,tl,tr,tolerance)||nearSegment(point,tr,br,tolerance)||
-               nearSegment(point,br,bl,tolerance)||nearSegment(point,bl,tl,tolerance);
-    }
-    case EditTool::Ellipse:return insideEllipse(point,region,false,tolerance);
-    case EditTool::FilledEllipse:return insideEllipse(point,region,true,tolerance);
-    case EditTool::FilledRectangle:case EditTool::Highlight:case EditTool::Pixelate:
-    case EditTool::Redact:case EditTool::Blur:case EditTool::Magnify:
-    case EditTool::Spotlight:case EditTool::TextPatch:case EditTool::Stamp:
-        return region.contains(point);
-    case EditTool::Step:{
-        const double radius=std::max(8,layer.thickness*3)+tolerance;
-        const double dx=point.x()-layer.from.x(),dy=point.y()-layer.from.y();
-        return dx*dx+dy*dy<=radius*radius;
-    }
-    case EditTool::Text:
-        return annotationHitBounds(layer,canvas).contains(point);
-    case EditTool::Callout:{
-        QFont font;font.setPixelSize(std::clamp(layer.thickness*3,12,72));font.setBold(true);
-        const int maxW=std::max(1,std::min(canvas.width(),320)),maxH=canvas.height();
-        const int padding=std::min(8,std::max(0,(maxW-1)/4));
-        const QRect measure(0,0,std::max(1,maxW-2*padding),maxH);
-        const QRect measured=QFontMetrics(font).boundingRect(measure,Qt::TextWordWrap|Qt::AlignLeft,layer.text);
-        const int boxW=std::clamp(measured.width()+2*padding,1,maxW),boxH=std::clamp(measured.height()+2*padding,1,maxH);
-        const QRect box(std::clamp(layer.from.x(),0,canvas.width()-boxW),std::clamp(layer.from.y(),0,canvas.height()-boxH),boxW,boxH);
-        return box.adjusted(-int(tolerance),-int(tolerance),int(tolerance),int(tolerance)).contains(point)||
-            nearSegment(point,box.center(),layer.to,tolerance);
-    }
-    case EditTool::Crop:case EditTool::CutRows:case EditTool::CutColumns:case EditTool::Select:
+    case EditTool::Rectangle:case EditTool::FilledRectangle:
+        return hitRectangle(bounds,point,tolerance,filledShape(layer));
+    case EditTool::Ellipse:case EditTool::FilledEllipse:
+        return hitEllipse(bounds,point,tolerance,filledShape(layer));
     case EditTool::Polygon:case EditTool::FilledPolygon:
-        return false;
-    case EditTool::Pen:case EditTool::Marker:
-        return false;
+        return (filledShape(layer)&&pointInPolygon(point,layer.points))||nearPath(point,layer.points,tolerance,true);
+    case EditTool::Pen:
+        return nearPath(point,layer.points,std::max(4.0,double(layer.thickness)/2.0));
+    case EditTool::Marker:
+        return nearPath(point,layer.points,std::max(4.0,double(layer.thickness)*1.5));
+    case EditTool::Line:case EditTool::DashedLine:
+        return nearSegment(point,QPointF(layer.from),QPointF(layer.to),tolerance);
+    case EditTool::Arrow:
+        return nearSegment(point,QPointF(layer.from),QPointF(layer.to),tolerance)||hitArrowHead(point,layer.to,layer.from,tolerance,layer.thickness,true);
+    case EditTool::ArrowOpen:case EditTool::ArrowDouble:
+        return nearSegment(point,QPointF(layer.from),QPointF(layer.to),tolerance)||
+            hitArrowHead(point,layer.to,layer.from,tolerance,layer.thickness,false)||
+            (layer.tool==EditTool::ArrowDouble&&hitArrowHead(point,layer.from,layer.to,tolerance,layer.thickness,false));
+    default:
+        return annotationHitBounds(layer,canvas).contains(point);
     }
-    return false;
 }
 }
 int hitAnnotation(const std::vector<Annotation>& layers,QSize canvas,QPoint point){
