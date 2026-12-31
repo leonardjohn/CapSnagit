@@ -203,6 +203,13 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 - Save/reopen schema 7 with styled Text and Callout layers; verify both boolean fields and strict rejection on non-text layers.
 - Reopen schemas 1–6 and confirm italic/underline default to disabled.
 - Cross-host font rasterization and advanced typography remain pending.
+## P2.18 precise canvas hit testing
+- Select outline rectangles and ellipses at their borders; verify their empty interiors do not select. Filled variants must select their interior.
+- Click the corners of ellipse and polygon bounding boxes outside the actual shape; verify no false selection.
+- Select concave polygon interior, edge and outside points; select line/arrow segments and heads; verify freehand path hits follow the stroke rather than its full bounds.
+- Verify thick marker/arrowhead extents, topmost visible ordering and hidden-layer skipping. Text/callout control boxes remain approximate.
+- Test on native pointer devices at standard and Retina scaling; record visual target and accessibility results separately.
+
 ## P2.17 direct canvas multi-selection
 - In Select mode, Shift-drag a marquee across visible annotations and confirm every intersecting hit bound is added to the selection.
 - Shift-click an existing selected layer to remove it, and Shift-click an unselected layer to add it.
