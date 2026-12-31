@@ -118,3 +118,7 @@ Local project preview (v0.28): small schema-4 private project with visible cover
 - Wayland: verify no global overlay is attempted; portal source selection remains authoritative and frozen-frame region selection is used after the first authorized frame.
 
 - Automated overlay UI: offscreen Qt test sends drag press/move/release events, verifies the returned global logical rectangle, rejects a one-pixel drag, and verifies Escape cancellation.
+
+
+### Direct line and arrow endpoint editing (P2.9 / v0.34.0)
+Offscreen Qt canvas regression verifies visible endpoint handles, exact image-coordinate movement of the first and second anchor at fit and 200% zoom, one callback per completed drag, Escape and focus-loss cancellation without a commit, and preservation of the normal selection gesture when handles are disabled. Exercise line, arrow, dashed, open and double-ended styles in document-level tests; verify project roundtrip and undo/redo retain style and endpoint geometry. The canvas accessibility description announces the two draggable anchors; native screen-reader announcement, keyboard endpoint editing, visual hit targets, Retina/mixed-DPI accuracy and drag behavior under platform compositors remain acceptance checks.

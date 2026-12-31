@@ -2,6 +2,7 @@
 #include "desktop/edit_operations.hpp"
 #include "desktop/editor_tools.hpp"
 #include <QPolygonF>
+#include <QLineF>
 #include <utility>
 #include <QMouseEvent>
 #include <QKeyEvent>
@@ -21,10 +22,10 @@ Canvas::Canvas(QWidget* parent):QWidget(parent) {
     updateKeyboardDescription();
 }
 bool Canvas::canEdit() const {return !image_.isNull()&&(strokeMode_?bool(onStroke):bool(onSelection));}
-void Canvas::cancelGesture(){dragging_=false;keyboardSelecting_=false;strokePoints_.clear();}
+void Canvas::cancelGesture(){dragging_=false;draggingEndpoint_=false;endpointDragIndex_=-1;keyboardSelecting_=false;strokePoints_.clear();}
 void Canvas::setImage(const QImage& image) {
     const bool sameSize=!image_.isNull()&&image_.size()==image.size();
-    image_=image;cancelGesture();selection_=QRect{};
+    image_=image;cancelGesture();selection_=QRect{};endpointHandles_=false;
     if(!sameSize)keyboardPoint_=image_.isNull()?QPoint():QPoint(image_.width()/2,image_.height()/2);
     updateMinimum();updateKeyboardDescription();update();
 }
@@ -35,6 +36,7 @@ void Canvas::appendStrokePoint(QPoint point){
     if(strokePoints_.empty()||strokePoints_.back()!=p)strokePoints_.push_back(p);
 }
 void Canvas::setSelectionRectangle(const QRect& region){selection_=region;update();}
+void Canvas::setEndpointHandles(bool active,QPoint from,QPoint to){endpointHandles_=active;endpointFrom_=from;endpointTo_=to;endpointCurrent_={};updateKeyboardDescription();update();}
 void Canvas::updateMinimum(){
     auto minimum=QSize(220,180);
     if(zoomPercent_&& !image_.isNull()){
@@ -60,6 +62,7 @@ void Canvas::updateKeyboardDescription(){
         description+=tr(" Position: %1, %2.").arg(keyboardPoint_.x()).arg(keyboardPoint_.y());
         if(keyboardSelecting_)description+=tr(" Selection started.");
         else if(!canEdit())description+=tr(" Read-only preview.");
+        if(endpointHandles_)description+=tr(" Selected line or arrow has draggable start and end endpoint handles.");
     }
     if(accessibleDescription()!=description){
         setAccessibleDescription(description);
@@ -77,7 +80,8 @@ void Canvas::focusOutEvent(QFocusEvent* event){
 }
 void Canvas::keyPressEvent(QKeyEvent* event){
     auto modifiers=event->modifiers();modifiers.setFlag(Qt::KeypadModifier,false);
-    if(!canEdit()||dragging_||(modifiers!=Qt::NoModifier&&modifiers!=Qt::ShiftModifier)){
+    if(event->key()==Qt::Key_Escape&&draggingEndpoint_){cancelGesture();event->accept();update();return;}
+    if(!canEdit()||dragging_||draggingEndpoint_||(modifiers!=Qt::NoModifier&&modifiers!=Qt::ShiftModifier)){
         QWidget::keyPressEvent(event);return;
     }
     const bool shift=modifiers==Qt::ShiftModifier;
@@ -141,6 +145,13 @@ void Canvas::paintEvent(QPaintEvent*) {
             double(selection_.height())*d.height()/image_.height());
         p.setPen(QPen(QColor("#1597c5"),2,Qt::DashLine));p.setBrush(Qt::NoBrush);p.drawRect(selected);
     }
+    if(endpointHandles_&&onEndpointMoved){
+        const QPointF first=widgetPoint(endpointFrom_),second=widgetPoint(endpointTo_);
+        p.setPen(QPen(QColor("#102a43"),2));p.setBrush(QColor("#ffffff"));
+        if(draggingEndpoint_){const QPointF live(endpointCurrent_);p.drawLine(endpointDragIndex_==0?live:first,endpointDragIndex_==1?live:second);}
+        p.drawEllipse(first,6,6);p.drawEllipse(second,6,6);
+        p.setBrush(QColor("#1597c5"));p.drawEllipse(first,3,3);p.drawEllipse(second,3,3);
+    }
     if(dragging_&&strokeMode_){
         p.setPen(QPen(QColor("#1597c5"),2,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
         QPolygonF path;path.reserve(int(strokePoints_.size()));
@@ -152,7 +163,7 @@ void Canvas::paintEvent(QPaintEvent*) {
         p.drawRect(QRect(from_,to_).normalized().intersected(d));
         p.drawLine(from_,to_);
     }
-    if(hasFocus()&&!dragging_){
+    if(hasFocus()&&!dragging_&&!draggingEndpoint_){
         p.setBrush(Qt::NoBrush);
         const auto pos=widgetPoint(keyboardPoint_);
         if(keyboardSelecting_){
@@ -174,20 +185,29 @@ void Canvas::paintEvent(QPaintEvent*) {
     }
 }
 void Canvas::mousePressEvent(QMouseEvent* e) {
-    if (e->button()!=Qt::LeftButton || (strokeMode_?!onStroke:!onSelection) || !displayRect().contains(e->position().toPoint())) return;
+    const QPoint point=e->position().toPoint();
+    if(e->button()!=Qt::LeftButton||!displayRect().contains(point))return;
     setFocus(Qt::MouseFocusReason);cancelGesture();
-    dragging_=true; from_=to_=e->position().toPoint();
-    keyboardPoint_=imagePoint(from_);updateKeyboardDescription();
+    if(!strokeMode_&&endpointHandles_&&onEndpointMoved){
+        const QPointF a=widgetPoint(endpointFrom_),b=widgetPoint(endpointTo_);
+        const double da=QLineF(QPointF(point),a).length(),db=QLineF(QPointF(point),b).length();
+        if(std::min(da,db)<=11.0){draggingEndpoint_=true;endpointDragIndex_=da<=db?0:1;endpointCurrent_=point;update();return;}
+    }
+    if(strokeMode_?!onStroke:!onSelection)return;
+    dragging_=true;from_=to_=point;keyboardPoint_=imagePoint(from_);updateKeyboardDescription();
     strokePoints_.clear();if(strokeMode_)appendStrokePoint(from_);update();
 }
 void Canvas::mouseMoveEvent(QMouseEvent* e) {
-    if (!dragging_) return;
+    if(draggingEndpoint_){endpointCurrent_=e->position().toPoint();update();return;}
+    if(!dragging_)return;
     to_=e->position().toPoint();if(strokeMode_)appendStrokePoint(to_);update();
 }
 void Canvas::mouseReleaseEvent(QMouseEvent* e) {
-    if (!dragging_ || e->button()!=Qt::LeftButton) return;
-    dragging_=false; to_=e->position().toPoint();keyboardPoint_=imagePoint(to_);updateKeyboardDescription();update();
+    if(e->button()!=Qt::LeftButton)return;
+    if(draggingEndpoint_){const int index=endpointDragIndex_;const QPoint point=imagePoint(e->position().toPoint());cancelGesture();update();if(onEndpointMoved)onEndpointMoved(index,point);return;}
+    if(!dragging_)return;
+    dragging_=false;to_=e->position().toPoint();keyboardPoint_=imagePoint(to_);updateKeyboardDescription();update();
     if(strokeMode_&&onStroke){appendStrokePoint(to_);auto points=std::move(strokePoints_);strokePoints_.clear();onStroke(std::move(points));}
-    else if (onSelection) onSelection(imagePoint(from_),imagePoint(to_));
+    else if(onSelection)onSelection(imagePoint(from_),imagePoint(to_));
 }
 }
