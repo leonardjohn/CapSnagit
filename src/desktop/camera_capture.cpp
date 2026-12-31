@@ -13,6 +13,7 @@
 #include <QMediaDevices>
 #include <QPermissions>
 #include <QPushButton>
+#include <QStringList>
 #include <QTimer>
 #include <QVideoFrame>
 #include <QVideoSink>
