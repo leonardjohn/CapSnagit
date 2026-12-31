@@ -1,7 +1,7 @@
 Project: CapSnagit
-Version: 0.46.0-preview
+Version: 0.47.0-preview
 Scope: incomplete development candidate, no production parity certification
-Current milestone: P3.3 expanded local sensitive-data heuristics. Added formatted US SSN group checks, MOD-97 IBAN validation, GitHub/AWS/Google/Stripe token prefixes, JWT-like tokens and PEM private-key headers to local OCR review; all suggestions remain unchecked, user-reviewed, no auto-cover/network/logging. P3.2 prerequisite Linux/Windows CI passed; macOS latest-head verification pending. P3.3 exact-head CI pending; real OCR language accuracy and native acceptance remain open.
+Current milestone: P1.2 timed capture reconciled with P2 editor and P3 capture/review stack; four-platform CI pending on the integrated mainline PR; native device acceptance remains pending
 Repository: leonardjohn/CapSnagit (public; owner changed visibility 2026-12-27)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture requires XDG Desktop Portal ScreenCast, PipeWire and Qt Multimedia FFmpeg support
