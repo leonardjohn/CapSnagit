@@ -16,6 +16,7 @@ public:
     bool start(QString& error);
     void stop();
     bool active() const;
+    std::function<bool(QPoint)> acceptsPoint; // Filter before coordinates enter the Qt event queue.
     std::function<void(QPoint)> onClick;
     std::function<void()> onUnavailable;
 private:
