@@ -87,6 +87,7 @@ QRect annotationHitBounds(const Annotation& layer,QSize canvas){
     auto r=annotationAnchors(layer);int pad=std::max(4,layer.thickness/2);
     if(layer.tool==EditTool::Step)pad=std::max(8,layer.thickness*3);
     else if(layer.tool==EditTool::Arrow||layer.tool==EditTool::ArrowOpen||layer.tool==EditTool::ArrowDouble)pad=std::max(pad,std::max(10,layer.thickness*4));
+    else if(layer.tool==EditTool::Marker)pad=std::max(pad,layer.thickness*3/2+2);
     else if(layer.tool==EditTool::Text){
         QFont font;if(!layer.fontFamily.isEmpty())font.setFamily(layer.fontFamily);font.setPixelSize(std::clamp(layer.thickness*5,12,128));font.setBold(layer.bold);font.setItalic(layer.italic);font.setUnderline(layer.underline);
         r=QFontMetrics(font).boundingRect(layer.text).translated(layer.from);
