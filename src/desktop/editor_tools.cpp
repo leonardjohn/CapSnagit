@@ -88,11 +88,11 @@ QRect annotationHitBounds(const Annotation& layer,QSize canvas){
     if(layer.tool==EditTool::Step)pad=std::max(8,layer.thickness*3);
     else if(layer.tool==EditTool::Arrow||layer.tool==EditTool::ArrowOpen||layer.tool==EditTool::ArrowDouble)pad=std::max(pad,std::max(10,layer.thickness*4));
     else if(layer.tool==EditTool::Text){
-        QFont font;font.setPixelSize(std::clamp(layer.thickness*5,12,128));font.setBold(true);
+        QFont font;if(!layer.fontFamily.isEmpty())font.setFamily(layer.fontFamily);font.setPixelSize(std::clamp(layer.thickness*5,12,128));font.setBold(layer.bold);
         r=QFontMetrics(font).boundingRect(layer.text).translated(layer.from);pad=4;
     }else if(layer.tool==EditTool::Callout){
         // Conservative control-point estimate, not a hit mask of every rendered glyph.
-        QFont font;font.setPixelSize(std::clamp(layer.thickness*3,12,72));font.setBold(true);
+        QFont font;if(!layer.fontFamily.isEmpty())font.setFamily(layer.fontFamily);font.setPixelSize(std::clamp(layer.thickness*3,12,72));font.setBold(layer.bold);
         auto box=QFontMetrics(font).boundingRect(QRect(0,0,std::min(canvas.width(),320),canvas.height()),Qt::TextWordWrap,layer.text);
         box.moveTopLeft(layer.from);r=r.united(box);pad=8;
     }
