@@ -297,6 +297,10 @@ static std::size_t confidentApproximateOverlap(const QImage& a,const QImage& b,S
         const auto bestIt=std::min_element(scores.begin(),scores.end());
         if(bestIt==scores.end())return 0;
         const int bestOverlap=16+int(bestIt-scores.begin());
+        const int frameExtent=vertical?b.height():b.width();
+        // Tolerant matching needs a meaningful amount of newly revealed content;
+        // otherwise a nearly identical full-frame repeat could look like a tiny scroll.
+        if(frameExtent-bestOverlap<16)return 0;
         const double best=*bestIt;
         double second=1.0;
         for(std::size_t i=0;i<scores.size();++i){
