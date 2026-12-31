@@ -4,7 +4,6 @@
 #include <QImage>
 #include <memory>
 namespace capsnag {
-QImage captureCameraStill(QWidget* parent,QString& error);
 class RecordingDialog final:public QDialog {
 public:
     explicit RecordingDialog(QWidget* parent,CaptureAvailability availability);
