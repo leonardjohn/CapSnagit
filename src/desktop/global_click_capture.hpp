@@ -1,5 +1,6 @@
 #pragma once
 #include <QObject>
+#include <QRect>
 #include <QPoint>
 #include <QString>
 #include <functional>
@@ -9,6 +10,7 @@ namespace capsnag {
 // Listen-only, left-button-down notifications. No keyboard, text, button-up,
 // raw event stream or persistent click history is collected.
 bool clickCaptureSessionAllowed(const QString& platform,const QString& session);
+bool clickCapturePointAllowed(QPoint point,const QRect& selectedDisplay,const QRect& controllerBounds);
 class GlobalClickCapture final : public QObject {
 public:
     explicit GlobalClickCapture(QObject* parent=nullptr);
