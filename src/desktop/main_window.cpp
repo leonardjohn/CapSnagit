@@ -605,11 +605,15 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
 }
 void MainWindow::captureObject(){
     if(document_.workspace().busy()||ocrBusy_||availability_!=CaptureAvailability::Experimental)return;
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
     if(!approveReplaceDocument())return;
     if(QMessageBox::question(this,tr("Capture an accessible visible object?"),
-        tr("After the countdown, hold the pointer over the intended visible object without clicking. CapSnagit looks up its bounds and captures only the visible screen pixels in that rectangle. It does not read the object's text or value or reveal hidden content. Offscreen, password, cross-display and unavailable objects are refused. Review the resulting pixels before accepting."),
+        tr("After the countdown, hold the pointer over the intended visible object without clicking. CapSnagit looks up its role and bounds, then captures only the visible screen pixels in that rectangle. It does not read the object's text or value or reveal hidden content. Offscreen, password, cross-display and unavailable objects are refused. Review the resulting pixels before accepting."),
         QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
+#ifdef Q_OS_MACOS
+    QString permissionError;
+    if(!objectCapturePermission(permissionError)){error(permissionError);return;}
+#endif
     if(!document_.workspace().beginCapture())return;
     updateWorkspace(tr("Preparing accessible-object capture…"));hide();
     if(!waitCaptureDelay(this,qMax(3,delay_->value()))){document_.workspace().endCapture();show();updateWorkspace(tr("Object capture canceled"));return;}
@@ -623,7 +627,7 @@ void MainWindow::captureObject(){
         scrollAnchorValid_=false;unsaved_=true;projectWorkspace_=false;updateWorkspace(tr("Reviewed visible object pixels — native cursor visibility varies"));
     });
 #else
-    if(QMessageBox::question(this,tr("Select visible object manually"),tr("Native accessibility-element lookup is currently provided on Windows. On this platform, select the visible object from a frozen display using manual region capture."),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)==QMessageBox::Yes)
+    if(QMessageBox::question(this,tr("Select visible object manually"),tr("Native accessibility-element lookup is provided on Windows and macOS. On this platform, select the visible object from a frozen display using manual region capture."),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)==QMessageBox::Yes)
         captureScreen(CaptureMode::Region);
 #endif
 }
