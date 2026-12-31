@@ -559,7 +559,7 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
             error(tr("Start with a region capture on the intended scrolling source."));return;
         }
         if(!approveFlatten())return;
-        if(QMessageBox::question(this,tr("Guided scroll capture"),tr("Scroll the original content %1 during the countdown, leaving at least 16 pixels of visible overlap. Keep the region stationary and avoid sticky or repeated content; CapSnagit appends only when it finds a unique high-confidence alignment and refuses large or ambiguous changes.").arg(mode==CaptureMode::AppendDown?tr("down"):tr("right")),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
+        if(QMessageBox::question(this,tr("Guided scroll capture"),tr("Scroll the original content %1 during the countdown, leaving at least 16 pixels of overlap and at least 16 pixels of new content. Keep the region stationary and avoid sticky or repeated content; CapSnagit appends only on a unique high-confidence alignment and refuses large or ambiguous changes.").arg(mode==CaptureMode::AppendDown?tr("down"):tr("right")),QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes)return;
     }else if(!approveReplaceDocument())return;
 
     auto backend=std::shared_ptr<CaptureBackend>(createCaptureBackend().release());
