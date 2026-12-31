@@ -183,3 +183,6 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 25. Live region overlay: on each stable-display OS, select a region while the desktop remains live; verify overlay boundaries, focus, Escape cancellation, topmost behavior, no overlay pixels in the final image, exact physical crop and mixed-DPI/negative-origin mapping. Change display geometry/scale before capture and verify refusal. On Wayland, verify the system portal remains in control and the frozen-frame region selector is used instead.
 
 26. Live overlay UI regression: verify synthetic drag geometry is returned exactly, an undersized selection is not accepted, and Escape cancels with no region. Repeat manually on native window systems to verify real desktop composition and focus.
+
+
+27. Italic and underline text styles: edit Text, Callout and Text-patch layers and toggle italic/underline independently. Verify glyph rendering and selection bounds update, existing family/bold/alignment/text/geometry remain unchanged, and invalid metadata on non-text layers is rejected. Save/reopen schema 6 and verify both booleans; reopen schemas 1–5 and confirm both default false. Repeat with available host fonts on macOS Intel, Apple Silicon, Windows and Linux; record fallback/rasterization differences and keyboard/screen-reader behavior.
