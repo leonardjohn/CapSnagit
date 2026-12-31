@@ -5,7 +5,8 @@
 - Preserve the exact unique-overlap path, then use bounded sampled color-difference scoring when minor pixel changes prevent an exact match.
 - Require a unique low-error alignment, verify the complete overlap, and refuse repeated/ambiguous patterns or large content changes.
 - Support vertical and horizontal guided scroll append; retain manual seam correction and user-controlled scrolling.
-- Add sparse-change acceptance and large/ambiguous-change rejection regressions. This does not automate scrolling or guarantee dynamic-content reconstruction.
+- Return exact-versus-tolerant match status to the UI and explicitly warn users to inspect tolerant seams.
+- Add sparse-change acceptance, match-status, large-change, full-repeat, ambiguous-content and strict tile-grid rejection regressions. This does not automate scrolling or guarantee dynamic-content reconstruction.
 
 ## 0.43.0-preview — precise canvas hit testing
 
