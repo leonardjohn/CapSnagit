@@ -68,7 +68,7 @@ bool editLayer(QWidget* parent,Annotation& layer,QSize size){
         alignment=new QComboBox(&dialog);alignment->setAccessibleName(QObject::tr("Text alignment"));
         alignment->addItem(QObject::tr("Left"),0);alignment->addItem(QObject::tr("Center"),1);alignment->addItem(QObject::tr("Right"),2);
         alignment->setCurrentIndex(layer.textAlignment);layout->addRow(QObject::tr("Alignment"),alignment);
-        bold=new QCheckBox(QObject::tr("Bold"));bold->setChecked(layer.bold);layout->addRow(bold);
+        bold=new QCheckBox(QObject::tr("Bold"));bold->setChecked(layer.bold||(layer.fontFamily.isEmpty()&&(layer.tool==EditTool::Text||layer.tool==EditTool::Callout)));layout->addRow(bold);
     }
     if(layer.tool==EditTool::Text||layer.tool==EditTool::Step||isStrokeTool(layer.tool)){
         x2->setEnabled(false);y2->setEnabled(false);
