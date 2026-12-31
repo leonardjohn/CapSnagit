@@ -34,6 +34,31 @@ bool luhn(const QString& digits){
         if(doubled){n*=2;if(n>9)n-=9;}sum+=n;doubled=!doubled;}
     return sum%10==0&&!std::all_of(digits.begin(),digits.end(),[&](QChar c){return c==digits.front();});
 }
+bool validIban(const QString& value){
+    QString normalized;normalized.reserve(value.size());
+    for(const QChar ch:value){
+        if(ch==QChar(u' ')||ch==QChar(u'-'))continue;
+        const auto c=ch.toUpper();
+        if((c>=QChar(u'0')&&c<=QChar(u'9'))||(c>=QChar(u'A')&&c<=QChar(u'Z')))normalized+=c;
+        else return false;
+    }
+    if(normalized.size()<15||normalized.size()>34||
+       normalized[0]<QChar(u'A')||normalized[0]>QChar(u'Z')||
+       normalized[1]<QChar(u'A')||normalized[1]>QChar(u'Z')||
+       normalized[2]<QChar(u'0')||normalized[2]>QChar(u'9')||
+       normalized[3]<QChar(u'0')||normalized[3]>QChar(u'9'))return false;
+    const auto rearranged=normalized.mid(4)+normalized.left(4);
+    int remainder=0;
+    for(const QChar c:rearranged){
+        if(c>=QChar(u'0')&&c<=QChar(u'9'))remainder=(remainder*10+c.digitValue())%97;
+        else{
+            const int numericValue=int(c.unicode()-QChar(u'A').unicode())+10;
+            remainder=(remainder*10+numericValue/10)%97;
+            remainder=(remainder*10+numericValue%10)%97;
+        }
+    }
+    return remainder==1;
+}
 }
 bool validOcrLanguage(const QString& language){
     static const QRegularExpression pattern(QStringLiteral("\\A[A-Za-z0-9_]{1,24}(\\+[A-Za-z0-9_]{1,24}){0,3}\\z"));
@@ -140,6 +165,14 @@ bool findSensitiveMatches(const std::vector<OcrWord>& words,QSize imageSize,std:
     static const QRegularExpression card(QStringLiteral(R"((?<!\d)(?:\d[ -]?){12,18}\d(?!\d))"));
     static const QRegularExpression phone(QStringLiteral(R"((?<![A-Za-z0-9])(?:\+?\d[\d(). -]{5,20}\d)(?![A-Za-z0-9]))"));
     static const QRegularExpression secret(QStringLiteral(R"((?:api[_ -]?key|access[_ -]?token|token|password|secret|bearer)\s*(?:[:=]\s*|\s+)([^\s,;]{8,128}))"),QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression ssn(QStringLiteral(R"((?<!\d)(?!000|666|9\d\d)\d{3}[- ](?!00)\d{2}[- ](?!0000)\d{4}(?!\d))"));
+    static const QRegularExpression iban(QStringLiteral(R"((?<![A-Z0-9])([A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]){11,30})(?![A-Z0-9]))"),QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression githubToken(QStringLiteral(R"((?<![A-Za-z0-9_])(?:gh[pousr]_[A-Za-z0-9]{20,255}|github_pat_[A-Za-z0-9_]{20,255})(?![A-Za-z0-9_]))"));
+    static const QRegularExpression awsKey(QStringLiteral(R"((?<![A-Z0-9])(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Z0-9]))"));
+    static const QRegularExpression googleKey(QStringLiteral(R"((?<![A-Za-z0-9])AIza[0-9A-Za-z_-]{35}(?![A-Za-z0-9_-]))"));
+    static const QRegularExpression stripeKey(QStringLiteral(R"((?<![A-Za-z0-9])sk_live_[A-Za-z0-9]{20,}(?![A-Za-z0-9]))"));
+    static const QRegularExpression jwt(QStringLiteral(R"((?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}(?![A-Za-z0-9_-]))"));
+    static const QRegularExpression privateKey(QStringLiteral(R"(BEGIN\s+(?:(?:RSA|EC|OPENSSH|DSA)\s+)?PRIVATE\s+KEY)"),QRegularExpression::CaseInsensitiveOption);
     std::vector<SensitiveMatch> result;
     for(std::size_t first=0;first<words.size();){
         std::size_t last=first+1;
@@ -174,8 +207,25 @@ bool findSensitiveMatches(const std::vector<OcrWord>& words,QSize imageSize,std:
                 if(!append(kind,m.capturedStart(capture),m.capturedEnd(capture)))return false;
             }return true;
         };
+        auto runIban=[&]{
+            auto it=iban.globalMatch(line);
+            while(it.hasNext()){
+                const auto m=it.next();const auto value=m.captured(1);
+                if(!validIban(value))continue;
+                if(!append(QStringLiteral("Possible IBAN"),m.capturedStart(1),m.capturedEnd(1)))return false;
+            }
+            return true;
+        };
         if(!run(email,QStringLiteral("Email"),0,0)||!run(card,QStringLiteral("Possible card number"),0,1)||
-           !run(secret,QStringLiteral("Labeled secret"),1,0)||!run(phone,QStringLiteral("Possible phone number"),0,2)){
+           !run(ssn,QStringLiteral("Possible SSN"),0,0)||!runIban()||
+           !run(secret,QStringLiteral("Labeled secret"),1,0)||
+           !run(githubToken,QStringLiteral("GitHub token"),0,0)||
+           !run(awsKey,QStringLiteral("AWS access key ID"),0,0)||
+           !run(googleKey,QStringLiteral("Google API key"),0,0)||
+           !run(stripeKey,QStringLiteral("Stripe live secret key"),0,0)||
+           !run(jwt,QStringLiteral("JWT-like token"),0,0)||
+           !run(privateKey,QStringLiteral("Private-key header"),0,0)||
+           !run(phone,QStringLiteral("Possible phone number"),0,2)){
             error=QStringLiteral("Too many possible matches. Review the words manually.");return false;
         }
         first=last;

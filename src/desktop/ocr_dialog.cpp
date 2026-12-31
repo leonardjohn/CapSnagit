@@ -43,7 +43,7 @@ OcrReviewResult reviewOcr(QWidget* parent,const QImage& image,const std::vector<
     wordLayout->addWidget(coverWord);wordLayout->addWidget(patchWord);tabs->addTab(wordTab,QObject::tr("Words"));
     auto* matchTab=new QWidget;auto* matchLayout=new QVBoxLayout(matchTab);
     auto* warning=new QLabel(suggestionError.isEmpty()?
-        QObject::tr("Possible matches only: emails, phone numbers, card-like numbers and labeled secrets. Check only the regions you want covered. Review missed and incorrect matches too."):
+        QObject::tr("Possible matches only: emails, phone-like numbers, Luhn-valid card numbers, formatted SSNs, checksum-valid IBANs, common GitHub/AWS/Google/Stripe credentials, JWT-like tokens, private-key headers and labeled secrets. All start unchecked. Check only the regions you want covered; review missed and incorrect matches too."):
         suggestionError);
     warning->setWordWrap(true);matchLayout->addWidget(warning);
     auto* suggestions=new QListWidget;suggestions->setAccessibleName(QObject::tr("Sensitive-data suggestions"));

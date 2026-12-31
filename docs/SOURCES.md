@@ -57,3 +57,14 @@ Scope note: product/edition details change. Local substitutes and target feature
 - T28: Windows low-level mouse hook (WH_MOUSE_LL) observes the left-button-down notification only: https://learn.microsoft.com/en-us/windows/win32/winmsg/lowlevelmouseproc
 - T29: macOS listen-only Core Graphics event taps and Input Monitoring consent: https://developer.apple.com/documentation/coregraphics/cgeventtapcreate ; https://developer.apple.com/documentation/coregraphics/cgpreflightlisteneventaccess ; https://developer.apple.com/documentation/coregraphics/cgrequestlisteneventaccess
 - T30: XCB QueryPointer reports the current pointer button mask; the X11 listener polls only Button1Mask and retains no event history: https://xcb.freedesktop.org/manual/group__XCB__Core__API.html
+
+
+## Local sensitive-data pattern references (P3.3)
+- T31: GitHub personal access token types and prefixes: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens
+- T32: AWS access-key identifiers and credential handling: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html
+- T33: Google Cloud API keys: https://cloud.google.com/docs/authentication/api-keys
+- T34: Stripe API keys, including live/test distinctions: https://docs.stripe.com/keys
+- T35: SWIFT IBAN format and check-digit standard: https://www.swift.com/standards/data-standards/iban-international-bank-account-number
+- T36: Social Security number validation guidance: https://www.ssa.gov/employer/ssnv.htm
+- T37: JSON Web Token structure (RFC 7519): https://www.rfc-editor.org/rfc/rfc7519
+- T38: Textual encoding of cryptographic keys and certificates (RFC 7468): https://www.rfc-editor.org/rfc/rfc7468

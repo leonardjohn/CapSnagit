@@ -1,4 +1,4 @@
-# CapSnagit v0.45.0-preview — local acceptance guide
+# CapSnagit v0.46.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -204,3 +204,9 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 
 
 .
+
+## Expanded sensitive-data heuristics (P3.3)
+
+86. Use synthetic OCR TSV and screenshots only. Verify candidate suggestions for email, phone-like numbers, Luhn-valid card numbers, formatted US SSNs, checksum-valid IBANs, GitHub PAT/AWS access-key/Google API/Stripe live-key prefixes, JWT-like tokens, PEM private-key headers and labeled secrets. Every candidate must start unchecked; inspect its word boxes and confidence, select only intended matches and apply one undoable cover batch. No candidate is automatically covered or saved.
+
+87. Verify invalid SSN groups and invalid IBAN MOD-97 check digits are rejected as those types; include malformed, short, overlong, OCR-split, false-positive phone-like and non-Latin cases. Confirm the 128-candidate cap refuses rather than truncates, previous model remains intact on errors, no network access or content/token logging occurs, and only separate explicit reviewed-text save can persist OCR text. Real Tesseract language accuracy and locale-specific coverage remain pending.
