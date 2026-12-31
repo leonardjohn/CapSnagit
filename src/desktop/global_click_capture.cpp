@@ -1,5 +1,6 @@
 #include "desktop/global_click_capture.hpp"
 #include <QGuiApplication>
+#include <QCursor>
 #include <QMetaObject>
 #include <QTimer>
 #include <cmath>
@@ -44,8 +45,8 @@ struct GlobalClickCapture::Impl {
     static Impl* activeImpl;
     static LRESULT CALLBACK mouseProc(int code,WPARAM message,LPARAM data){
         if(code>=0&&message==WM_LBUTTONDOWN&&activeImpl){
-            const auto* info=reinterpret_cast<const MSLLHOOKSTRUCT*>(data);
-            if(info)activeImpl->deliver(QPoint(info->pt.x,info->pt.y));
+            Q_UNUSED(data);
+            activeImpl->deliver(QCursor::pos());
         }
         return CallNextHookEx(activeImpl?activeImpl->hook:nullptr,code,message,data);
     }
@@ -68,11 +69,7 @@ struct GlobalClickCapture::Impl {
             return event;
         }
         if(self&&type==kCGEventLeftMouseDown&&event){
-            const CGPoint point=CGEventGetLocation(event);
-            if(std::isfinite(point.x)&&std::isfinite(point.y)&&
-               point.x>=std::numeric_limits<int>::min()&&point.x<=std::numeric_limits<int>::max()&&
-               point.y>=std::numeric_limits<int>::min()&&point.y<=std::numeric_limits<int>::max())
-                self->deliver(QPoint(int(std::lround(point.x)),int(std::lround(point.y))));
+            self->deliver(QCursor::pos());
         }
         return event;
     }
@@ -177,7 +174,7 @@ bool GlobalClickCapture::start(QString& error){
         auto* reply=xcb_query_pointer_reply(p.connection,cookie,nullptr);
         if(!reply){if(xcb_connection_has_error(p.connection))notifyUnavailable();return;}
         const bool down=(reply->mask&XCB_BUTTON_MASK_1)!=0;
-        if(down&&!p.buttonWasDown)p.deliver(QPoint(reply->root_x,reply->root_y));
+        if(down&&!p.buttonWasDown)p.deliver(QCursor::pos());
         p.buttonWasDown=down;
         std::free(reply);
         if(xcb_connection_has_error(p.connection))notifyUnavailable();
