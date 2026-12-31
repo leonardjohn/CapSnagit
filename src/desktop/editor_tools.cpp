@@ -77,10 +77,10 @@ bool hitEllipse(const QRect& bounds,QPoint p,int tolerance,bool filled){
     const double inner=ellipseValue(std::max(0.5,rx-tolerance),std::max(0.5,ry-tolerance));
     return outer<=1.0&&inner>=1.0;
 }
-bool hitArrowHead(QPoint p,QPoint tip,QPoint other,int tolerance,bool filled){
+bool hitArrowHead(QPoint p,QPoint tip,QPoint other,int tolerance,int thickness,bool filled){
     const double dx=double(tip.x())-other.x(),dy=double(tip.y())-other.y(),length=std::hypot(dx,dy);
     if(length<=0.0)return false;
-    const double size=std::min(double(std::max(10,tolerance*2)),length*0.45);
+    double size=double(std::max(10,thickness*4));if(!filled)size=std::min(size,length*0.45);
     const double angle=std::atan2(dy,dx);
     const QPoint a(int(std::lround(tip.x()-size*std::cos(angle-0.5))),int(std::lround(tip.y()-size*std::sin(angle-0.5))));
     const QPoint b(int(std::lround(tip.x()-size*std::cos(angle+0.5))),int(std::lround(tip.y()-size*std::sin(angle+0.5))));
@@ -102,11 +102,11 @@ bool preciseAnnotationHit(const Annotation& layer,QSize canvas,QPoint point){
         return nearSegment(point,layer.from,layer.to,tolerance);
     case EditTool::Arrow:{
         if(nearSegment(point,layer.from,layer.to,tolerance))return true;
-        return hitArrowHead(point,layer.to,layer.from,tolerance,true);
+        return hitArrowHead(point,layer.to,layer.from,tolerance,layer.thickness,true);
     }
     case EditTool::ArrowOpen:case EditTool::ArrowDouble:{
-        if(nearSegment(point,layer.from,layer.to,tolerance)||hitArrowHead(point,layer.to,layer.from,tolerance,false))return true;
-        return layer.tool==EditTool::ArrowDouble&&hitArrowHead(point,layer.from,layer.to,tolerance,false);
+        if(nearSegment(point,layer.from,layer.to,tolerance)||hitArrowHead(point,layer.to,layer.from,tolerance,layer.thickness,false))return true;
+        return layer.tool==EditTool::ArrowDouble&&hitArrowHead(point,layer.from,layer.to,tolerance,layer.thickness,false);
     }
     default:
         Q_UNUSED(canvas);return annotationHitBounds(layer,canvas).contains(point);
