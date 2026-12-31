@@ -130,3 +130,7 @@ For rectangle, ellipse, filled variants and both polygon tools, verify Tool defa
 
 ### Direct canvas multi-selection (P2.17 / v0.36.0)
 In Select mode, Shift-drag a marquee across several visible annotation layers and confirm every intersecting hit bound is added. Shift-click an existing selected layer to remove it and an unselected layer to add it. Drag any selected layer; verify all selected layers move together with relative offsets intact, shared snapping/clamping and one undo/redo entry. Confirm hidden layers, privacy effects and information overlays cannot join the group; a normal click outside clears the selection. Verify the canvas accessibility description exposes the modifier gesture only while Select mode is active. Repeat on native hosts with pointer scaling and keyboard/screen-reader access.
+
+
+### Precise canvas hit testing (P2.18 / v0.37.0)
+Verify outline rectangles/ellipses select only their borders, filled/custom-filled shapes select interiors, and no-fill shapes revert to outline-only selection. Reject ellipse and polygon bounding-box corner false positives; test concave polygon interiors/edges. Confirm line/arrow hits follow segments and arrowheads, freehand hits follow sampled paths, and thick marker extents remain selectable. Verify topmost visible ordering and hidden-layer skipping. Text/callout and rectangular effects retain conservative bounds; native pointer precision, Retina, keyboard and screen-reader acceptance remain pending.
