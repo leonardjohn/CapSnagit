@@ -81,7 +81,9 @@ int main(int argc,char** argv){
     check(modifierSelections==1&&mouseFrom==mouseTo&&lastModifiers==int(Qt::ShiftModifier),
           "mouse selection forwards Shift for additive layer selection");
     canvas->setMultiSelectEnabled(true);
-    const QPoint marqueeStart=widgetPoint({10,12}),marqueeEnd=widgetPoint({35,42});
+    const QRect marqueeRect=imageDisplayRect(canvas->size(),image.size(),0);
+    const auto widgetFor=[&](QPoint p){return QPoint(qRound(marqueeRect.x()+(p.x()+0.5)*marqueeRect.width()/image.width()),qRound(marqueeRect.y()+(p.y()+0.5)*marqueeRect.height()/image.height()));};
+    const QPoint marqueeStart=widgetFor({10,12}),marqueeEnd=widgetFor({35,42});
     QMouseEvent marqueePress(QEvent::MouseButtonPress,QPointF(marqueeStart),Qt::LeftButton,Qt::LeftButton,Qt::ShiftModifier);
     QMouseEvent marqueeMove(QEvent::MouseMove,QPointF(marqueeEnd),Qt::NoButton,Qt::LeftButton,Qt::NoModifier);
     QMouseEvent marqueeRelease(QEvent::MouseButtonRelease,QPointF(marqueeEnd),Qt::LeftButton,Qt::NoButton,Qt::NoModifier);
