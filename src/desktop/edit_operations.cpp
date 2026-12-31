@@ -329,8 +329,8 @@ static std::size_t confidentApproximateOverlap(const QImage& a,const QImage& b,S
         return std::size_t(bestOverlap);
     }catch(...){return 0;}
 }
-QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,StitchAxis axis,bool allowTolerantMatch) {
-    error.clear();
+QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,StitchAxis axis,bool allowTolerantMatch,bool* tolerantMatchUsed) {
+    error.clear();if(tolerantMatchUsed)*tolerantMatchUsed=false;
     const bool vertical=axis==StitchAxis::Vertical;
     if(!validRasterStorage(base)||!validRasterStorage(frame)||(vertical?base.width()!=frame.width():base.height()!=frame.height())){
         error=vertical?QStringLiteral("Vertical frames require equal widths."):QStringLiteral("Horizontal frames require equal heights.");return {};
@@ -341,6 +341,7 @@ QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,S
     auto overlap=uniqueVerticalOverlap(lineHashes(a,axis),lineHashes(b,axis),16);
     bool tolerantMatch=false;
     if(!overlap&&allowTolerantMatch){overlap=confidentApproximateOverlap(a,b,axis);tolerantMatch=overlap>0;}
+    if(tolerantMatchUsed)*tolerantMatchUsed=tolerantMatch;
     if(!overlap){error=allowTolerantMatch?QStringLiteral("No unique high-confidence overlap of at least 16 pixels along the scrolling axis. Avoid repeated patterns, sticky content and large changes in the overlap."):QStringLiteral("No unique exact overlap of at least 16 pixels along the scrolling axis.");return {};}
     if(vertical){
         if(!tolerantMatch)for(std::size_t y=0;y<overlap;++y)if(std::memcmp(a.constScanLine(a.height()-int(overlap)+int(y)),b.constScanLine(int(y)),std::size_t(a.width())*4)){
