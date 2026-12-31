@@ -104,3 +104,9 @@ Local project preview (v0.28): small schema-4 private project with visible cover
 - Wayland live: on GNOME and KDE sessions with XDG Desktop Portal and PipeWire, accept and cancel the system picker, choose a monitor and (where offered) a window, test permission denial/revocation, missing portal/PipeWire and frame timeout, verify no source identity is persisted, and confirm the current document remains unchanged on failure. Repeat on each supported distro/Qt package combination.
 
 - Wayland portal source tokens are intentionally ephemeral. Verify repeat-region/guided-scroll requests fail before showing countdown or asking the user to scroll; do not reuse geometry against a later portal-selected source.
+
+
+### Selected-window capture without recording (P1.4)
+- Automated: on Qt 6.6+, build the desktop app with CAPSNAGIT_BUILD_RECORDING=OFF; confirm the selected-window action and window presets remain compiled/enabled. The Linux editor-only CI variant builds the app and runs capture backend, periodic capture, object capture and desktop smoke tests.
+- Qt 6.5 compatibility: build without the QWindowCapture API and confirm the selected-window action is unavailable with a clear message while display/region still capture remains available.
+- Native acceptance: select several windows, cancel source selection, close a source before frame arrival, deny/revoke permission, trigger timeout, and capture the app itself after it hides. Verify no full-display fallback, no hidden-window pixels, no stale source, and no document mutation on failure. Record the actual native provider used by each OS.

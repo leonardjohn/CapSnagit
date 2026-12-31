@@ -265,3 +265,9 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 - Added Wayland still capture through Qt Multimedia's XDG Desktop Portal ScreenCast/PipeWire integration. The portal chooses the source; the app uses an ephemeral token and explicitly disables all-display composition, repeat-region identity and periodic fixed-display sessions on this provider.
 - Added capability checks for periodic and all-display operations and regression assertions for portal token/capability boundaries.
 - Exact-commit Linux, Windows and macOS CI has not yet run for this P1.3 commit. Apple Silicon P1.2 hosted runner acquisition is separately pending. No native Windows frame, Wayland compositor, permission, protected-content or live device acceptance is claimed.
+
+
+## v0.32.0-preview P1.4 candidate — selected-window capture decoupled from recording
+- Moved the QWindowCapture still-image workflow behind a Qt-version capability (Qt 6.6+) instead of CAPSNAGIT_RECORDING. The optional recording studio can now be disabled without removing supported selected-window still capture.
+- Added a Linux editor-only CI build with CAPSNAGIT_BUILD_RECORDING=OFF, compiling the app and running capture backend, periodic capture, object capture and desktop smoke tests.
+- Exact-commit CI has not yet run for P1.4. Native WGC/ScreenCaptureKit provider behavior, Wayland window support, permission changes and live device acceptance remain unverified.

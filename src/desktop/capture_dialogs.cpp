@@ -26,7 +26,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QApplication>
-#ifdef CAPSNAGIT_RECORDING
+#ifdef CAPSNAGIT_QT_WINDOW_CAPTURE
 #include <QCapturableWindow>
 #include <QInputDialog>
 #include <QMediaCaptureSession>
@@ -226,7 +226,7 @@ bool waitCaptureDelay(QWidget* parent,int seconds) {
     timer.start(1000);
     return dialog.exec()==QDialog::Accepted;
 }
-#ifdef CAPSNAGIT_RECORDING
+#ifdef CAPSNAGIT_QT_WINDOW_CAPTURE
 QImage chooseWindowSnapshot(QWidget* parent,int delay,QString& error) {
     error.clear();
     const auto windows=QWindowCapture::capturableWindows();
