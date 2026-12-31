@@ -3,6 +3,7 @@
 #include "desktop/capture_dialogs.hpp"
 #include "desktop/capture_support.hpp"
 #include "desktop/capture_backend.hpp"
+#include "desktop/camera_capture.hpp"
 #include "desktop/cursor_overlay.hpp"
 #include "desktop/object_capture.hpp"
 #include <QCursor>
@@ -179,7 +180,13 @@ MainWindow::MainWindow() {
         if(document_.workspace().busy()||ocrBusy_)return;
         RecordingDialog dialog(this,availability_); dialog.exec();
     });
-    record->addAction(tr("Camera still…"),this,[this]{
+#endif
+    auto* media=menuBar()->addMenu(tr("Media"));
+    media->addAction(tr("Local video editor…"),this,[this]{if(!document_.workspace().busy()&&!ocrBusy_)showMediaEditor(this);});
+    auto* captureMenu=menuBar()->addMenu(tr("Capture"));
+    displayAction_=captureMenu->addAction(tr("Selected display…"),this,&MainWindow::captureDisplay);
+    captureMenu->addAction(tr("Periodic / time-lapse capture…"),this,&MainWindow::capturePeriodic);
+    captureMenu->addAction(tr("Camera still…"),this,[this]{
         if(document_.workspace().busy()||ocrBusy_||!approveReplaceDocument())return;
         if(!document_.workspace().beginCapture())return;
         updateWorkspace(tr("Select camera…"));
@@ -189,12 +196,6 @@ MainWindow::MainWindow() {
         if(ok){scrollAnchorValid_=false;projectWorkspace_=false;unsaved_=true;updateWorkspace(tr("Camera still — review before sharing"));}
         else{updateWorkspace(reason.isEmpty()?tr("Camera cancelled"):tr("Camera capture failed"));if(!reason.isEmpty())error(reason);}
     });
-#endif
-    auto* media=menuBar()->addMenu(tr("Media"));
-    media->addAction(tr("Local video editor…"),this,[this]{if(!document_.workspace().busy()&&!ocrBusy_)showMediaEditor(this);});
-    auto* captureMenu=menuBar()->addMenu(tr("Capture"));
-    displayAction_=captureMenu->addAction(tr("Selected display…"),this,&MainWindow::captureDisplay);
-    captureMenu->addAction(tr("Periodic / time-lapse capture…"),this,&MainWindow::capturePeriodic);
     regionAction_=captureMenu->addAction(tr("Region on selected display…"),this,[this]{captureScreen(CaptureMode::Region);});
     multiRegionAction_=captureMenu->addAction(tr("Multiple regions on selected display…"),this,[this]{captureScreen(CaptureMode::MultipleRegions);});
     menuCaptureAction_=captureMenu->addAction(tr("Capture transient menu (delayed display)…"),this,[this]{
