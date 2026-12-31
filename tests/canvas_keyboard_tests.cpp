@@ -1,5 +1,6 @@
 #include "desktop/canvas.hpp"
 #include "desktop/edit_operations.hpp"
+#include "desktop/editor_tools.hpp"
 #include <QApplication>
 #include <QDialog>
 #include <QKeyEvent>
@@ -32,6 +33,8 @@ int main(int argc,char** argv){
     canvas->onStroke=[&](std::vector<QPoint> points){path=std::move(points);++commits;};
     canvas->onKeyboardPosition=[&](QPoint pixel,QPoint,bool started){last=pixel;active=started;};
     int modifierSelections=0,lastModifiers=0;QPoint mouseFrom,mouseTo;
+    int anchorDrags=0;bool movedStart=false;QPoint movedAnchor;
+    canvas->onAnchorDrag=[&](bool start,QPoint point){++anchorDrags;movedStart=start;movedAnchor=point;};
     canvas->onSelectionWithModifiers=[&](QPoint a,QPoint b,int modifiers){
         mouseFrom=a;mouseTo=b;lastModifiers=modifiers;++modifierSelections;
     };
@@ -59,6 +62,18 @@ int main(int argc,char** argv){
     key(*canvas,Qt::Key_Return);
     check(commits==2,"focus loss cancels gesture");
     canvas->setZoomPercent(0);
+    canvas->setSelectionHandles({10,10},{30,30},true);
+    const QRect imageRect=imageDisplayRect(canvas->size(),image.size(),0);
+    const auto widgetPoint=[&](QPoint p){return QPoint(qRound(imageRect.x()+(p.x()+0.5)*imageRect.width()/image.width()),
+        qRound(imageRect.y()+(p.y()+0.5)*imageRect.height()/image.height()));};
+    const QPoint handle=widgetPoint({10,10}),dragTo=handle+QPoint(30,20);
+    QMouseEvent anchorPress(QEvent::MouseButtonPress,QPointF(handle),Qt::LeftButton,Qt::LeftButton,Qt::NoModifier);
+    QMouseEvent anchorMove(QEvent::MouseMove,QPointF(dragTo),Qt::NoButton,Qt::LeftButton,Qt::NoModifier);
+    QMouseEvent anchorRelease(QEvent::MouseButtonRelease,QPointF(dragTo),Qt::LeftButton,Qt::NoButton,Qt::NoModifier);
+    QApplication::sendEvent(canvas,&anchorPress);QApplication::sendEvent(canvas,&anchorMove);QApplication::sendEvent(canvas,&anchorRelease);
+    check(anchorDrags==1&&movedStart&&movedAnchor==imageCoordinate(imageRect,image.size(),dragTo),
+          "dragging a visible start handle reports exact image coordinates");
+    canvas->setSelectionHandles({}, {}, false);
     // Mouse selection exposes additive modifiers without changing keyboard selection semantics.
     QMouseEvent press(QEvent::MouseButtonPress,QPointF(80,70),Qt::LeftButton,Qt::LeftButton,Qt::ShiftModifier);
     QMouseEvent release(QEvent::MouseButtonRelease,QPointF(80,70),Qt::LeftButton,Qt::NoButton,Qt::ShiftModifier);

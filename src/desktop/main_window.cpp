@@ -266,6 +266,7 @@ MainWindow::MainWindow() {
     connect(color,&QPushButton::clicked,this,[this]{ const auto selected=QColorDialog::getColor(color_,this,tr("Annotation color"),QColorDialog::ShowAlphaChannel);if(selected.isValid())color_=selected; });
     preview_->onSelection=[this](QPoint from,QPoint to){applySelection(from,to);};
     preview_->onSelectionWithModifiers=[this](QPoint from,QPoint to,int modifiers){moveSelection(from,to,modifiers);};
+    preview_->onAnchorDrag=[this](bool moveStart,QPoint point){moveAnchor(moveStart,point);};
     preview_->onStroke=[this](std::vector<QPoint> points){applyStroke(std::move(points));};
     connect(tool_,&QComboBox::currentIndexChanged,this,[this](int){
         const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
@@ -706,6 +707,16 @@ void MainWindow::refreshSelectionOverlay(){
         bounds=first?hit:bounds.united(hit);first=false;
     }
     preview_->setSelectionRectangle(first?QRect{}:bounds);
+    bool handles=false;
+    if(selectedLayers_.size()==1){
+        const int index=selectedLayers_.front();
+        if(index>=0&&index<int(document_.annotations().size())){
+            const auto& layer=document_.annotations()[std::size_t(index)];
+            handles=!isStrokeTool(layer.tool)&&layer.tool!=EditTool::Text&&layer.tool!=EditTool::Step&&layer.from!=layer.to;
+            if(handles)preview_->setSelectionHandles(layer.from,layer.to,true);
+        }
+    }
+    if(!handles)preview_->setSelectionHandles({}, {}, false);
 }
 bool MainWindow::commitSelected(Annotation layer,const QString& message){
     if(selectedLayer_<0||selectedLayer_>=int(document_.annotations().size())||document_.workspace().busy())return false;
@@ -751,6 +762,14 @@ void MainWindow::moveSelection(QPoint from,QPoint to,int modifiers){
     const auto prior=layer.from;
     if(!translateAnnotation(layer,document_.image().size(),to-from,snap_->currentData().toInt(),reason)){error(reason);return;}
     if(layer.from!=prior)commitSelected(std::move(layer),tr("Layer moved — undo restores previous position"));
+}
+void MainWindow::moveAnchor(bool moveStart,QPoint point){
+    if(document_.workspace().busy()||selectedLayer_<0||selectedLayer_>=int(document_.annotations().size()))return;
+    auto layer=document_.annotations()[std::size_t(selectedLayer_)];
+    if(moveStart)layer.from=point;else layer.to=point;
+    QString reason;
+    if(!validAnnotation(layer,document_.image().size(),reason)){error(reason);return;}
+    commitSelected(std::move(layer),tr("Annotation endpoint adjusted — undo restores prior geometry"));
 }
 void MainWindow::alignSelected(LayerAlign align){
     if(document_.workspace().busy()||selectedLayer_<0||selectedLayer_>=int(document_.annotations().size())){statusBar()->showMessage(tr("Use Select / move to choose a visible layer first."),4000);return;}

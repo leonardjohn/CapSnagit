@@ -55,6 +55,7 @@ private:
     void selectLayer(int index);
     void moveSelection(QPoint from,QPoint to,int modifiers=0);
     void refreshSelectionOverlay();
+    void moveAnchor(bool moveStart,QPoint point);
     void alignSelected(LayerAlign align);
     void duplicateSelected();
     bool commitSelected(Annotation layer,const QString& message);
