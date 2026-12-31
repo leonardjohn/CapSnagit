@@ -69,7 +69,6 @@ bool decodeLayer(const QJsonValue& v,QSize canvas,int schema,Annotation& out,QSt
        (schema==1&&!usesLegacyAnnotationSchema(out.tool))||
        (schema<3&&out.tool==EditTool::Stamp)||
        (schema<4&&usesLineStyleSchema(out.tool))||
-       (schema<5&&usesTextStyleSchema(out.tool))||
        !intField(o,QStringLiteral("x1"),0,canvas.width()-1,x1)||!intField(o,QStringLiteral("y1"),0,canvas.height()-1,y1)||
        !intField(o,QStringLiteral("x2"),0,canvas.width()-1,x2)||!intField(o,QStringLiteral("y2"),0,canvas.height()-1,y2)||
        !intField(o,QStringLiteral("width"),1,128,w)||!text.isString()||!color.isString()||
