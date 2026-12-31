@@ -338,7 +338,7 @@ MainWindow::MainWindow() {
         else if(tool==EditTool::CutRows||tool==EditTool::CutColumns)statusBar()->showMessage(tr("Drag across the rows or columns to remove; the rest will be joined."),8000);
         else if(isStrokeTool(tool))statusBar()->showMessage(tr("Draw a freehand stroke inside the canvas."),8000);
     });
-    preview_->setMultiSelectEnabled(static_cast<EditTool>(tool_->currentData().toInt())==EditTool::Select);
+    const auto initialTool=static_cast<EditTool>(tool_->currentData().toInt());preview_->setStrokeMode(isStrokeTool(initialTool));preview_->setMultiSelectEnabled(initialTool==EditTool::Select);
     updateWorkspace(!styleError.isEmpty()?tr("Quick styles unavailable; existing settings preserved: %1").arg(styleError):presetError.isEmpty()?tr("Ready"):tr("Could not load capture presets; defaults shown: %1").arg(presetError));
     if(availability_!=CaptureAvailability::Experimental) capture_->setToolTip(tr("Capture unavailable here. Wayland portal support is planned; use local image import."));
 }
