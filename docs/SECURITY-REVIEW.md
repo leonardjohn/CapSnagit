@@ -35,3 +35,7 @@ Selected-window still capture is explicitly separate from optional recording. Th
 
 ## Live region overlay boundary (P1.5)
 The overlay is a transient selection surface only. It must be closed before the backend reads pixels, so the overlay cannot be included in the captured image. The selected global logical rectangle is mapped against the same source's returned frame geometry and actual pixel dimensions; topology/scale changes or out-of-bounds mappings refuse the capture. Wayland does not use a global overlay or bypass portal consent; it retains the portal-authorized frozen-frame path.
+
+
+## Guided scroll overlap matching boundary (P3.1)
+The tolerant matcher is a bounded local image comparison, not OCR, cloud analysis or a remote service. It scores a limited set of candidate overlaps, accepts only a distinct low-error candidate, and verifies the complete overlap before joining. Repeated/ambiguous patterns, large differences and insufficient newly revealed content are refused. Tolerant joins are visibly flagged for user review. No source image is uploaded by this feature; manual tile-grid assembly remains exact-only.

@@ -23,7 +23,7 @@ QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
                  const QColor& color, int thickness, const QString& text = {});
 QImage addImageFrame(const QImage& source,int border,int shadow,const QColor& color,QString& error);
 enum class StitchAxis { Vertical, Horizontal };
-QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,StitchAxis axis=StitchAxis::Vertical);
+QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,StitchAxis axis=StitchAxis::Vertical,bool allowTolerantMatch=false,bool* tolerantMatchUsed=nullptr);
 struct ManualSeamResult {
     QImage image;
     std::uint64_t comparedPixels=0,differentPixels=0;

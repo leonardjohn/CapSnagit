@@ -1,4 +1,4 @@
-# CapSnagit v0.37.0-preview — local acceptance guide
+# CapSnagit v0.44.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -195,3 +195,9 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 
 
 30. Precise canvas hit testing: test rectangle/ellipse outlines, filled and no-fill variants, ellipse corners, concave polygons, line/arrow segments and arrowheads, and pen/marker paths. Confirm hit targets include rendered thickness but exclude transparent bounding-box areas. Verify topmost visible ordering and hidden-layer skipping. Repeat on native pointer devices at standard and Retina scaling; separately record keyboard and screen-reader behavior. Text/callout and rectangular effects remain approximate.
+
+
+## P3.1 confidence-based guided scroll overlap
+68. Capture a static scrolling page twice with sparse changing pixels in the overlap; verify a unique tolerant match is accepted and the workspace status explicitly warns to inspect the seam.
+69. Verify exact overlaps still use the exact fast path, while repeated/ambiguous patterns, large differences, full-frame repeats and less than 16 newly revealed pixels are rejected without modifying the document.
+70. Repeat vertically and horizontally. Confirm manual tile-grid assembly remains exact-only. Validate on native Retina/mixed-DPI displays and dynamic pages before release; these platform checks are not replaced by CI.

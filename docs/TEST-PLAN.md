@@ -134,3 +134,7 @@ In Select mode, Shift-drag a marquee across several visible annotation layers an
 
 ### Precise canvas hit testing (P2.18 / v0.37.0)
 Verify outline rectangles/ellipses select only their borders, filled/custom-filled shapes select interiors, and no-fill shapes revert to outline-only selection. Reject ellipse and polygon bounding-box corner false positives; test concave polygon interiors/edges. Confirm line/arrow hits follow segments and arrowheads, freehand hits follow sampled paths, and thick marker extents remain selectable. Verify topmost visible ordering and hidden-layer skipping. Text/callout and rectangular effects retain conservative bounds; native pointer precision, Retina, keyboard and screen-reader acceptance remain pending.
+
+
+### Confidence-based guided scroll overlap (P3.1 / v0.44.0)
+Verify unique exact overlaps retain the existing fast path. Change sparse pixels in the overlap and confirm the tolerant matcher finds the correct vertical/horizontal alignment without duplicating rows or columns. Large overlap changes, uniform/repeated patterns, ambiguous matches and near-identical full-frame repeats must be rejected. Tolerant matching requires at least 16 newly revealed rows/columns and verifies the complete overlap after bounded candidate scoring. Confirm exact and tolerant matches are reported distinctly and the UI asks users to inspect tolerant seams. Manual multi-tile grid assembly remains exact-only. Native scrolling, sticky content, Retina scaling and dynamic-page behavior remain acceptance items.

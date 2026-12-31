@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.44.0-preview — confidence-based guided scroll overlap
+
+- Preserve unique exact row/column matching, then use bounded sampled RGBA scoring for sparse pixel changes.
+- Require a unique low-error overlap with at least 16 newly revealed rows/columns; verify the full overlap and reject large changes, repeated patterns and ambiguous candidates.
+- Support vertical and horizontal guided scrolling; report tolerant joins distinctly and ask users to inspect the seam. Manual tile-grid assembly remains exact-only.
+- Add sparse-change, high-error, ambiguous-pattern, full-repeat and exact-versus-tolerant status regressions. Native scroll/Retina acceptance remains pending.
+
 ## 0.37.0-preview — precise canvas hit testing
 
 - Select rectangle/ellipse outlines and fills using actual geometry; reject transparent interiors and bounding-box corner false positives.
