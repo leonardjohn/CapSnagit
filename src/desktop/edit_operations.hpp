@@ -8,9 +8,10 @@
 #include <cstdint>
 namespace capsnag {
 enum class EditTool { Arrow, Rectangle, Ellipse, Line, Highlight, Text, Pixelate, Redact, Crop,
-    Pen, Marker, Callout, Step, Spotlight, Magnify, Blur, FilledRectangle, FilledEllipse, CutRows, CutColumns, TextPatch, Stamp, Select, ArrowOpen, ArrowDouble, DashedLine };
+    Pen, Marker, Callout, Step, Spotlight, Magnify, Blur, FilledRectangle, FilledEllipse, Polygon, FilledPolygon, CutRows, CutColumns, TextPatch, Stamp, Select, ArrowOpen, ArrowDouble, DashedLine };
 constexpr int maxStrokePoints=512;
 bool isStrokeTool(EditTool tool);
+bool isPolygonTool(EditTool tool);
 bool isGeometryTool(EditTool tool);
 bool isPrivacyTool(EditTool tool);
 // Paint a validated non-crop tool into a working ARGB canvas, preserving the base copy.
