@@ -70,6 +70,30 @@ int main(int argc,char** argv){
     auto reject=[&](QByteArray malformed,const QString& name){QFile bad(dir.filePath(name));check(bad.open(QIODevice::WriteOnly)&&bad.write(malformed)==malformed.size(),"write bad project fixture");bad.close();check(!reopened.openProject(bad.fileName(),error)&&reopened.annotations()[0].asset==bytes,"bad project preserves current document");};
     auto bad=file;const auto encoded=bytes.toBase64();const auto pos=bad.indexOf(encoded);check(pos>=0,"find stamp base64");bad[pos]='!';reject(bad,"bad-asset.capsnap");
     bad=file;bad.replace(R"("schema":3)",R"("schema":2)");reject(bad,"bad-schema.capsnap");
+    Annotation styledCallout{EditTool::Callout,{10,10},{90,90},Qt::blue,5,"Aligned note",true};
+    styledCallout.fontFamily=QStringLiteral("DejaVu Sans");styledCallout.textAlignment=2;styledCallout.bold=false;
+    check(validAnnotation(styledCallout,base.size(),error),"text style fields validate");
+    const auto styledRender=renderAnnotations(base,{styledCallout},error);
+    check(!styledRender.isNull()&&styledRender!=base,"styled callout renders");
+    ImageDocument styledDoc;check(styledDoc.setImage(base,error)&&styledDoc.addAnnotation(styledCallout,error),"styled document created");
+    const auto styledPath=dir.filePath("styled.capsnap");
+    check(styledDoc.saveProject(styledPath,false,error),"schema 5 text style project saved");
+    ImageDocument styledReopened;
+    check(styledReopened.openProject(styledPath,error)&&styledReopened.annotations().size()==1&&
+          styledReopened.annotations()[0].fontFamily==QStringLiteral("DejaVu Sans")&&
+          styledReopened.annotations()[0].textAlignment==2&&!styledReopened.annotations()[0].bold,
+          "schema 5 text style exact roundtrip");
+    QFile styledFile(styledPath);check(styledFile.open(QIODevice::ReadOnly),"read styled project");
+    const auto styledBytes=styledFile.readAll();styledFile.close();
+    check(styledBytes.contains(R"("schema":5)")&&styledBytes.contains(R"("fontFamily":"DejaVu Sans")"),
+          "schema 5 style manifest fields");
+    Annotation pointText{EditTool::Text,{50,50},{50,50},Qt::black,4,"Align",true};
+    pointText.fontFamily=QStringLiteral("DejaVu Sans");pointText.bold=false;
+    const auto leftText=renderAnnotations(base,{pointText},error);
+    pointText.textAlignment=1;const auto centerText=renderAnnotations(base,{pointText},error);
+    pointText.textAlignment=2;const auto rightText=renderAnnotations(base,{pointText},error);
+    check(!leftText.isNull()&&!centerText.isNull()&&!rightText.isNull()&&
+          leftText!=centerText&&centerText!=rightText,"point text left/center/right alignment changes rendered pixels");
     a.asset=bytes;check(!validAnnotation(a,base.size(),error),"non-stamp cannot carry asset");
     auto stylesPath=dir.filePath("styles.json");std::vector<EditorStyle> styles={{"Review",QColor("#aa445566"),12},{"Note",Qt::blue,2}},loaded;
     check(saveStyles(stylesPath,styles,error)&&loadStyles(stylesPath,loaded,error)&&loaded.size()==2&&loaded[0].color==styles[0].color&&loaded[0].width==12,"quick style persistence and alpha");

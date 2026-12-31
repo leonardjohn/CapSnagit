@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.33.0-preview — editable text typography and alignment
+
+- Add installed-font family, bold and left/center/right alignment controls to text, callout and text-patch layer properties.
+- Render point text using its selected alignment and apply box alignment to callouts/text patches; match text hit bounds to font metrics.
+- Extend the private .capsnap manifest to schema 5 with bounded text-style fields, while retaining schema 1–4 read compatibility and legacy default rendering.
+- Add schema-5 styled-callout render/save/reopen tests and update project-format, requirements, README, architecture, test plan and parity matrix. Cross-host font fallback and glyph clipping remain acceptance tasks.
+
 ## 0.33.0-preview — direct annotation endpoint handles
 
 - Add visible start/end handles for a single selected non-stroke annotation and allow direct endpoint dragging on the canvas.
