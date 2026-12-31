@@ -62,6 +62,8 @@ int main(int argc, char** argv) {
     check(merged.size()==longImage.size()&&merged==longImage,"exact scrolling merge");
     QImage blank(16,40,QImage::Format_ARGB32);blank.fill(Qt::white);
     check(appendScrollFrame(blank,blank,error).isNull(),"ambiguous scrolling merge refused");
+    const auto repeatedFrame=longImage.copy(0,0,16,40);
+    check(appendScrollFrame(repeatedFrame,repeatedFrame,error).isNull(),"near-identical full-frame repeat is not mistaken for a tolerant scroll");
 
     QImage red(8,8,QImage::Format_ARGB32); red.fill(Qt::red); red.setDevicePixelRatio(2);
     QImage blue(4,4,QImage::Format_ARGB32); blue.fill(Qt::blue);
