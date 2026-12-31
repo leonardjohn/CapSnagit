@@ -340,7 +340,7 @@ QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,S
     auto overlap=uniqueVerticalOverlap(lineHashes(a,axis),lineHashes(b,axis),16);
     bool tolerantMatch=false;
     if(!overlap&&allowTolerantMatch){overlap=confidentApproximateOverlap(a,b,axis);tolerantMatch=overlap>0;}
-    if(!overlap){error=QStringLiteral("No unique high-confidence overlap of at least 16 pixels along the scrolling axis. Avoid repeated patterns, sticky content and large changes in the overlap.");return {};}
+    if(!overlap){error=allowTolerantMatch?QStringLiteral("No unique high-confidence overlap of at least 16 pixels along the scrolling axis. Avoid repeated patterns, sticky content and large changes in the overlap."):QStringLiteral("No unique exact overlap of at least 16 pixels along the scrolling axis.");return {};}
     if(vertical){
         if(!tolerantMatch)for(std::size_t y=0;y<overlap;++y)if(std::memcmp(a.constScanLine(a.height()-int(overlap)+int(y)),b.constScanLine(int(y)),std::size_t(a.width())*4)){
             error=QStringLiteral("Overlap pixel comparison failed.");return {};
