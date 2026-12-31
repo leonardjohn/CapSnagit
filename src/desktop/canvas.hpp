@@ -18,6 +18,7 @@ public:
     void setEndpointHandles(bool active,QPoint from,QPoint to);
     void setZoomPercent(int percent);
     void setStrokeMode(bool active);
+    void setMultiSelectEnabled(bool active);
     std::function<void(QPoint,QPoint)> onSelection;
     std::function<void(QPoint,QPoint,bool)> onSelectionWithModifiers;
     std::function<void(std::vector<QPoint>)> onStroke;
@@ -45,6 +46,7 @@ private:
     bool endpointHandles_=false;
     QPoint from_, to_;
     bool strokeMode_=false;
+    bool multiSelectEnabled_=false;
     std::vector<QPoint> strokePoints_;
     void appendStrokePoint(QPoint point);
     void cancelGesture();
