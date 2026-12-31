@@ -80,6 +80,17 @@ int main(int argc,char** argv){
     QApplication::sendEvent(canvas,&press);QApplication::sendEvent(canvas,&release);
     check(modifierSelections==1&&mouseFrom==mouseTo&&lastModifiers==int(Qt::ShiftModifier),
           "mouse selection forwards Shift for additive layer selection");
+    canvas->setMultiSelectEnabled(true);
+    const QPoint marqueeStart=widgetPoint({10,12}),marqueeEnd=widgetPoint({35,42});
+    QMouseEvent marqueePress(QEvent::MouseButtonPress,QPointF(marqueeStart),Qt::LeftButton,Qt::LeftButton,Qt::ShiftModifier);
+    QMouseEvent marqueeMove(QEvent::MouseMove,QPointF(marqueeEnd),Qt::NoButton,Qt::LeftButton,Qt::NoModifier);
+    QMouseEvent marqueeRelease(QEvent::MouseButtonRelease,QPointF(marqueeEnd),Qt::LeftButton,Qt::NoButton,Qt::NoModifier);
+    QApplication::sendEvent(canvas,&marqueePress);QApplication::sendEvent(canvas,&marqueeMove);QApplication::sendEvent(canvas,&marqueeRelease);
+    check(modifierSelections==2&&mouseFrom==QPoint(10,12)&&mouseTo==QPoint(35,42)&&lastModifiers==int(Qt::ShiftModifier),
+          "Shift-drag preserves press modifier and reports image-coordinate marquee");
+    check(canvas->accessibleDescription().contains("Hold Shift and drag"),"multi-selection gesture is described to accessibility clients");
+    canvas->setMultiSelectEnabled(false);
+    check(!canvas->accessibleDescription().contains("Hold Shift and drag"),"multi-selection guidance clears outside Select mode");
     canvas->setImage(image);
     key(*canvas,Qt::Key_Return);
     check(commits==2,"image replacement cancels gesture");
