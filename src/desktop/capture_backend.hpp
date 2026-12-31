@@ -22,6 +22,8 @@ struct CaptureCapabilities {
     bool allDisplays = false;
     bool regionSelection = false;
     QString unavailableReason;
+    bool periodicStill = true;
+    bool stableDisplayIdentity = true;
 };
 struct CaptureRequest {
     std::vector<CaptureSource> sources;

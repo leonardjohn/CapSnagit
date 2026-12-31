@@ -258,7 +258,7 @@ MainWindow::MainWindow() {
         scrollAnchorValid_=false;unsaved_=true;updateWorkspace(tr("Editable simplified rectangles added; not secure redaction"));
     });
     ocr_=edit->addAction(tr("Review text / sensitive data (local OCR)…"),this,&MainWindow::extractText);
-    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.30.0 preview")));
+    statusBar()->addPermanentWidget(new QLabel(tr("Local workspace · 0.31.0 preview")));
     connect(import_,&QPushButton::clicked,this,&MainWindow::importImage);
     connect(capture_,&QPushButton::clicked,this,&MainWindow::captureDisplay);
     connect(copy_,&QPushButton::clicked,this,&MainWindow::copyImage);
@@ -461,6 +461,7 @@ void MainWindow::capturePeriodic(){
     auto backend=createCaptureBackend();
     const auto capabilities=backend->capabilities();
     if(!capabilities.displayStill){error(capabilities.unavailableReason.isEmpty()?tr("Display capture is unavailable on this session."):capabilities.unavailableReason);return;}
+    if(!capabilities.periodicStill){error(tr("Periodic capture is unavailable for system-portal-selected sources. Use a single capture instead."));return;}
     QString reason;
     if(!screenPermission(reason)){error(reason);return;}
     const auto displays=backend->enumerateDisplays();
@@ -504,6 +505,8 @@ void MainWindow::captureScreen(CaptureMode mode,int presetDelay,QRect fixed,Pres
     auto backend=std::shared_ptr<CaptureBackend>(createCaptureBackend().release());
     const auto capabilities=backend->capabilities();
     if(!capabilities.displayStill){error(capabilities.unavailableReason.isEmpty()?tr("Display capture is unavailable on this session."):capabilities.unavailableReason);return;}
+    if(mode==CaptureMode::AllDisplays&&!capabilities.allDisplays){error(tr("All-display composition is not supported by this capture provider."));return;}
+    if(reuse&&!capabilities.stableDisplayIdentity){error(tr("Repeat-region and guided scrolling require a stable display identity, which the system portal does not expose."));return;}
     QString reason;
     if(!screenPermission(reason)){error(reason);return;}
     const auto displays=backend->enumerateDisplays();

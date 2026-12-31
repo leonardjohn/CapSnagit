@@ -168,3 +168,9 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 
 
 20. Periodic/time-lapse capture: select one fixed display and a 2–60 second interval; Start must capture the first frame immediately, later frames at the selected interval, and Stop must halt further captures. Review thumbnails and select exactly one frame to accept. Verify cancel/no-selection preserves the previous workspace, permission revocation stops the session, display topology changes fail closed, and no files are written automatically. Test the 60-frame and aggregate memory limits.
+
+
+21. Windows DXGI still capture: on Windows 11 x64, verify the Qt Multimedia FFmpeg backend is deployed; capture each monitor and mixed-DPI layouts, inspect physical pixels, orientation and color, hot-unplug/reconnect, protected content and capture of the app after it hides. Denial/backend failure/timeout must preserve the prior workspace. Record Windows build, Qt Multimedia/FFmpeg plugin versions and exact commit.
+22. Wayland ScreenCast portal: on supported GNOME and KDE sessions, choose a monitor through the system picker, cancel and deny the request, test a window source if the portal offers it, disconnect/revoke access, and inspect image geometry/color. Verify no persistent source ID, no all-display composition or periodic fixed-source session, and no document mutation on failure. Test missing portal and PipeWire separately; XWayland must remain classified as Wayland.
+
+23. Wayland ephemeral-source guard: after one portal-authorized region capture, attempt repeat-region, fixed-region reuse and guided vertical/horizontal append. Each must be rejected before countdown or scroll prompts because the portal does not expose a stable monitor identity; the previous workspace remains unchanged.
