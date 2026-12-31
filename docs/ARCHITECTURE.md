@@ -222,3 +222,8 @@ The Qt Multimedia QWindowCapture workflow is a still-capture feature, not a reco
 ## Live region selection (P1.5)
 
 On providers with stable display identities, Region capture first shows a translucent topmost overlay on the selected display. The user drags a logical-coordinate rectangle while seeing the live desktop. The overlay is dismissed before capture begins; the app waits briefly, captures the same validated display, then maps the global logical rectangle to the actual physical frame dimensions. Mapping uses independent X/Y scales, negative desktop origins, floor on the leading edges and ceil on trailing edges, followed by strict bounds validation. If display topology or scale changes, the backend refuses the capture. Wayland portal-selected sources retain frozen-frame selection because the compositor owns source selection and does not expose a stable monitor identity or permit a general global overlay.
+
+
+## Direct canvas multi-selection (P2.17)
+
+In Select mode, Shift-drag marquee and Shift-click membership toggling operate in image coordinates. Marquee selection intersects visible annotation hit bounds; hidden layers, privacy effects and information overlays are excluded. Dragging any selected member routes through the existing group translation operation, preserving relative offsets and applying the same shared snap/clamp policy and one undo entry used by layer-manager group movement. Canvas accessibility descriptions announce the modifier gesture only while Select mode is active.
