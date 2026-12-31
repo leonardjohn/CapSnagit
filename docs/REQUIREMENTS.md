@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.45.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.46.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; public source repository (owner changed visibility on 2026-12-27 for standard CI); local-only processing and private application data.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -154,3 +154,6 @@ P1.5 adds a live drag-region overlay for stable-display providers. The overlay i
 
 
 **P3.2 click-triggered guide steps (v0.45.0-preview):** Add an explicitly confirmed, visible per-session left-click listener on Windows, macOS and X11. A left click inside the selected display triggers one delayed in-memory frame and stores only the mapped click coordinate as that step's marker. No keyboard events, typed text, button-up events, click history, network access or automatic file publication. The controller hides briefly for the capture. Wayland/XWayland/offscreen fail closed; native Input Monitoring, hook, focus and capture acceptance remain pending.
+
+
+**P3.3 expanded local sensitive-data heuristics (v0.46.0-preview):** Extend opt-in OCR review candidates to formatted US SSNs with group sanity checks, MOD-97-valid IBANs, common GitHub/AWS/Google/Stripe credential prefixes, JWT-like three-part tokens and PEM private-key headers. Existing email, phone, Luhn card and labeled-secret candidates remain. Every candidate is unchecked and user-reviewed; no automatic cover, network call or event/content logging is introduced. Detection is heuristic and non-exhaustive; false positives, OCR errors and misses remain expected. Real-engine and locale-specific accuracy acceptance is pending.
