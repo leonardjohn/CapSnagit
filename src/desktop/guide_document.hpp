@@ -12,7 +12,7 @@ enum class GuideLayout { Illustrated=0, InstructionFirst=1, Compact=2 };
 struct GuideStep {
     QImage image; // Fresh, opaque flattened pixels; never the private editable source.
     QString description;
-    QPoint marker{-1,-1}; // Explicitly placed by the reviewer, never a global input log.
+    QPoint marker{-1,-1}; // Reviewer placement or one click-trigger position; never an event history.
 };
 struct GuideDocument {
     QString title=QStringLiteral("Untitled guide");

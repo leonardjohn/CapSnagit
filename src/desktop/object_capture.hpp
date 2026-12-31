@@ -11,6 +11,11 @@ bool validateObjectBounds(PhysicalBox element,PhysicalBox monitor,QPoint pointer
 #ifdef Q_OS_WIN
 // Child process of the same executable; only invoked by an explicit capture.
 int runObjectCaptureChild(int argc,char** argv);
+#endif
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
 QImage captureAccessibleObject(QString& error);
+#endif
+#ifdef Q_OS_MACOS
+bool objectCapturePermission(QString& error);
 #endif
 }

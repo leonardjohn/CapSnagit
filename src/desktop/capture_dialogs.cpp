@@ -26,7 +26,10 @@
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QApplication>
-#ifdef CAPSNAGIT_RECORDING
+#include <QPainter>
+#include <QMouseEvent>
+#include <QKeyEvent>
+#ifdef CAPSNAGIT_QT_WINDOW_CAPTURE
 #include <QCapturableWindow>
 #include <QInputDialog>
 #include <QMediaCaptureSession>
@@ -36,6 +39,71 @@
 #include <QStringList>
 #endif
 namespace capsnag {
+namespace {
+class LiveRegionOverlay final : public QDialog {
+public:
+    explicit LiveRegionOverlay(const QRect& geometry)
+        :QDialog(nullptr,Qt::Tool|Qt::FramelessWindowHint|Qt::WindowStaysOnTopHint) {
+        setGeometry(geometry);
+        setWindowModality(Qt::ApplicationModal);
+        setAttribute(Qt::WA_TranslucentBackground,true);
+        setFocusPolicy(Qt::StrongFocus);
+        setCursor(Qt::CrossCursor);
+        setAccessibleName(QObject::tr("Live screen region selector"));
+        setObjectName(QStringLiteral("liveRegionOverlay"));
+    }
+    QRect globalSelection() const { return selection_.translated(mapToGlobal(QPoint(0,0))); }
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter painter(this);
+        painter.fillRect(rect(),QColor(0,0,0,105));
+        if(selection_.isValid()) {
+            painter.fillRect(selection_,QColor(255,255,255,35));
+            painter.setPen(QPen(QColor(40,180,255),2));
+            painter.drawRect(selection_.adjusted(0,0,-1,-1));
+        }
+        painter.setPen(Qt::white);
+        painter.drawText(QRect(16,12,width()-32,42),Qt::AlignLeft|Qt::AlignVCenter,
+                         QObject::tr("Drag to select a live region · release to capture · Esc cancels"));
+    }
+    void mousePressEvent(QMouseEvent* event) override {
+        if(event->button()!=Qt::LeftButton)return;
+        anchor_=event->position().toPoint();
+        selection_=QRect(anchor_,QSize(1,1));
+        dragging_=true;update();
+    }
+    void mouseMoveEvent(QMouseEvent* event) override {
+        if(!dragging_)return;
+        selection_=QRect(anchor_,event->position().toPoint()).normalized();
+        update();
+    }
+    void mouseReleaseEvent(QMouseEvent* event) override {
+        if(event->button()!=Qt::LeftButton||!dragging_)return;
+        dragging_=false;
+        selection_=QRect(anchor_,event->position().toPoint()).normalized();
+        if(selection_.width()>=2&&selection_.height()>=2)accept();
+        else {selection_={};update();}
+    }
+    void keyPressEvent(QKeyEvent* event) override {
+        if(event->key()==Qt::Key_Escape){reject();return;}
+        if((event->key()==Qt::Key_Return||event->key()==Qt::Key_Enter)&&selection_.width()>=2&&selection_.height()>=2){accept();return;}
+        QDialog::keyPressEvent(event);
+    }
+private:
+    QPoint anchor_;
+    QRect selection_;
+    bool dragging_=false;
+};
+}
+bool chooseLiveRegion(QWidget* parent,const QRect& displayGeometry,QRect& globalRegion) {
+    Q_UNUSED(parent);
+    globalRegion={};
+    if(!displayGeometry.isValid())return false;
+    LiveRegionOverlay overlay(displayGeometry);
+    if(overlay.exec()!=QDialog::Accepted)return false;
+    globalRegion=overlay.globalSelection();
+    return displayGeometry.contains(globalRegion)&&globalRegion.width()>=2&&globalRegion.height()>=2;
+}
 bool chooseRegion(QWidget* parent,const QImage& source,QRect& region) {
     if(source.isNull())return false;
     QDialog dialog(parent);dialog.setWindowTitle(QObject::tr("Select capture region"));dialog.resize(980,680);
@@ -226,7 +294,7 @@ bool waitCaptureDelay(QWidget* parent,int seconds) {
     timer.start(1000);
     return dialog.exec()==QDialog::Accepted;
 }
-#ifdef CAPSNAGIT_RECORDING
+#ifdef CAPSNAGIT_QT_WINDOW_CAPTURE
 QImage chooseWindowSnapshot(QWidget* parent,int delay,QString& error) {
     error.clear();
     const auto windows=QWindowCapture::capturableWindows();

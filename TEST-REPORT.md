@@ -1,4 +1,4 @@
-# CapSnagit v0.30.0-preview — development validation
+# CapSnagit v0.47.0-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
@@ -258,3 +258,24 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 
 ### P1.2 follow-up UI test selector correction
 - The QEventLoop correction passed the periodic test through two captures, Stop, explicit frame acceptance, interval lower/upper bounds and window restoration. The subsequent cancellation assertion revealed the test object name had been attached to the unrelated multiple-region dialog cancel button. Moved the stable test selector to the periodic dialog cancel control; no capture behavior was changed. Re-run exact commit CI before merge.
+
+
+## v0.31.0-preview P1.3 candidate — Windows DXGI and Wayland ScreenCast portal
+- Added Windows still-display capture through Qt Multimedia's FFmpeg/DXGI provider, with the existing source identity, geometry/scale validation and bounded image checks.
+- Added Wayland still capture through Qt Multimedia's XDG Desktop Portal ScreenCast/PipeWire integration. The portal chooses the source; the app uses an ephemeral token and explicitly disables all-display composition, repeat-region identity and periodic fixed-display sessions on this provider.
+- Added capability checks for periodic and all-display operations and regression assertions for portal token/capability boundaries.
+- Exact-commit Linux, Windows and macOS CI has not yet run for this P1.3 commit. Apple Silicon P1.2 hosted runner acquisition is separately pending. No native Windows frame, Wayland compositor, permission, protected-content or live device acceptance is claimed.
+
+
+## v0.32.0-preview P1.4 candidate — selected-window capture decoupled from recording
+- Moved the QWindowCapture still-image workflow behind a Qt-version capability (Qt 6.6+) instead of CAPSNAGIT_RECORDING. The optional recording studio can now be disabled without removing supported selected-window still capture.
+- Added a Linux editor-only CI build with CAPSNAGIT_BUILD_RECORDING=OFF, compiling the app and running capture backend, periodic capture, object capture and desktop smoke tests.
+- Exact-commit CI has not yet run for P1.4. Native WGC/ScreenCaptureKit provider behavior, Wayland window support, permission changes and live device acceptance remain unverified.
+
+
+## v0.33.0-preview P1.5 candidate — live drag-region selection
+- Added a topmost translucent live-region overlay for stable-display sources and a bounded logical-to-physical mapping helper that accounts for negative origins and mixed/fractional DPI.
+- The overlay is dismissed before the screen read; Wayland portal-selected sources retain frozen-frame selection because the portal controls source selection and does not expose stable display identity.
+- Added synthetic mapping tests. Exact-commit CI, native overlay focus, physical pixel fidelity, permission changes and display-topology acceptance remain pending.
+
+- Added an offscreen Qt overlay interaction test for drag coordinates, undersized-selection rejection and Escape cancellation. It does not replace native focus/compositor/device acceptance.

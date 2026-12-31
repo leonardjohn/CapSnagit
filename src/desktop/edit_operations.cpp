@@ -4,6 +4,7 @@
 #include "core/stitch.hpp"
 #include "core/workspace.hpp"
 #include <QPainter>
+#include <QLinearGradient>
 #include <QFont>
 #include <QPen>
 #include <QPolygonF>
@@ -16,6 +17,7 @@
 #include <utility>
 namespace capsnag {
 bool isStrokeTool(EditTool tool){return tool==EditTool::Pen||tool==EditTool::Marker;}
+bool isPolygonTool(EditTool tool){return tool==EditTool::Polygon||tool==EditTool::FilledPolygon;}
 bool isGeometryTool(EditTool tool){return tool==EditTool::Crop||tool==EditTool::CutRows||tool==EditTool::CutColumns;}
 bool isPrivacyTool(EditTool tool){return tool==EditTool::Redact||tool==EditTool::Pixelate||tool==EditTool::Blur;}
 static QImage cutBand(const QImage& source,QRect region,bool rows){
@@ -53,11 +55,14 @@ QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
     return result;
 }
 bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
-                     const QColor& color,int thickness,const QString& text,const std::vector<QPoint>& points,const QByteArray& asset){
+                     const QColor& color,int thickness,const QString& text,const std::vector<QPoint>& points,const QByteArray& asset,
+                     const QString& fontFamily,int textAlignment,bool bold,bool italic,bool underline,int fillStyle,const QColor& fillColor2){
     if(result.isNull()||isGeometryTool(tool)||tool==EditTool::Select||!result.rect().contains(from)||!result.rect().contains(to)||
-       (from==to&&tool!=EditTool::Text&&tool!=EditTool::Step&&!isStrokeTool(tool))||
+       (from==to&&tool!=EditTool::Text&&tool!=EditTool::Step&&!isStrokeTool(tool)&&!isPolygonTool(tool))||
        ((tool==EditTool::Text||tool==EditTool::Callout||tool==EditTool::Step)&&text.trimmed().isEmpty()))return false;
     if(isStrokeTool(tool)&&(points.size()<2||points.size()>maxStrokePoints||
+       !std::all_of(points.begin(),points.end(),[&](QPoint p){return result.rect().contains(p); })))return false;
+    if(isPolygonTool(tool)&&(points.size()<4||points.size()>maxStrokePoints||points.front()!=from||points.back()!=from||
        !std::all_of(points.begin(),points.end(),[&](QPoint p){return result.rect().contains(p); })))return false;
     const QRect region=QRect(from,to).normalized().intersected(result.rect());
     QImage part;
@@ -75,11 +80,25 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
     auto ink=color.isValid()?color:QColor(Qt::red);
     thickness=std::clamp(thickness,1,128);
     painter.setPen(QPen(ink, thickness, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    const bool fillTool=tool==EditTool::Rectangle||tool==EditTool::Ellipse||tool==EditTool::FilledRectangle||tool==EditTool::FilledEllipse||isPolygonTool(tool);
+    if((fillTool&&(fillStyle< -1||fillStyle>3||(fillStyle==2?!fillColor2.isValid():fillColor2.isValid())))||
+       (!fillTool&&(fillStyle!=-1||fillColor2.isValid())))return false;
+    const auto fillBrush=[&](const QRect& area){
+        const int style=fillStyle==-1?((tool==EditTool::FilledRectangle||tool==EditTool::FilledEllipse||tool==EditTool::FilledPolygon)?1:0):fillStyle;
+        if(style==0)return QBrush(Qt::NoBrush);
+        if(style==1)return QBrush(ink);
+        if(style==2){QLinearGradient gradient(area.topLeft(),area.bottomRight());gradient.setColorAt(0.0,ink);gradient.setColorAt(1.0,fillColor2);return QBrush(gradient);}
+        return QBrush(ink,Qt::Dense4Pattern);
+    };
     switch (tool) {
-    case EditTool::Rectangle: painter.drawRect(region); break;
-    case EditTool::Ellipse: painter.drawEllipse(region); break;
-    case EditTool::FilledRectangle:painter.fillRect(region,ink);break;
-    case EditTool::FilledEllipse:painter.setBrush(ink);painter.drawEllipse(region);break;
+    case EditTool::Rectangle:case EditTool::FilledRectangle:painter.setBrush(fillBrush(region));painter.drawRect(region);break;
+    case EditTool::Ellipse:case EditTool::FilledEllipse:painter.setBrush(fillBrush(region));painter.drawEllipse(region);break;
+    case EditTool::Polygon:case EditTool::FilledPolygon:{
+        if(points.size()<4)return false;
+        QPolygon shape;shape.reserve(int(points.size()));QRect bounds;
+        for(const auto point:points){shape.append(point);bounds=bounds.isNull()?QRect(point,QSize(1,1)):bounds.united(QRect(point,QSize(1,1)));}
+        painter.setBrush(fillBrush(bounds));painter.drawPolygon(shape);break;
+    }
     case EditTool::Pen:case EditTool::Marker:{
         if(tool==EditTool::Marker){ink.setAlpha(std::min(ink.alpha(),105));painter.setPen(QPen(ink,std::min(128,thickness*3),Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));}
         QPolygon polygon;polygon.reserve(int(points.size()));for(auto p:points)polygon.append(p);
@@ -123,22 +142,29 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
     case EditTool::Highlight:
         ink.setAlpha(85); painter.fillRect(region,ink); break;
     case EditTool::Text: {
-        QFont font=painter.font(); font.setPixelSize(std::clamp(thickness*5,12,128)); font.setBold(true);
-        painter.setFont(font); painter.drawText(from,text.left(2048)); break;
+        QFont font=painter.font();if(!fontFamily.isEmpty())font.setFamily(fontFamily);
+        font.setPixelSize(std::clamp(thickness*5,12,128));font.setBold(bold);font.setItalic(italic);font.setUnderline(underline);
+        painter.setFont(font);
+        const auto value=text.left(2048);const int width=QFontMetrics(font).horizontalAdvance(value);
+        QPoint origin=from;if(textAlignment==1)origin.rx()-=width/2;else if(textAlignment==2)origin.rx()-=width;
+        painter.drawText(origin,value);break;
     }
     case EditTool::TextPatch:{
         ink.setAlpha(255);painter.fillRect(region,ink);
         if(!text.isEmpty()){
             painter.setClipRect(region);
-            QFont font=painter.font();font.setPixelSize(std::clamp(thickness*4,6,128));painter.setFont(font);
+            QFont font=painter.font();if(!fontFamily.isEmpty())font.setFamily(fontFamily);
+            font.setPixelSize(std::clamp(thickness*4,6,128));font.setBold(bold&&!fontFamily.isEmpty());font.setItalic(italic);font.setUnderline(underline);painter.setFont(font);
             const int brightness=(ink.red()*299+ink.green()*587+ink.blue()*114)/1000;
             painter.setPen(brightness>=150?Qt::black:Qt::white);
-            painter.drawText(region,Qt::TextWordWrap|Qt::AlignLeft|Qt::AlignVCenter,text);
+            const Qt::Alignment alignment=textAlignment==1?Qt::AlignHCenter:textAlignment==2?Qt::AlignRight:Qt::AlignLeft;
+            painter.drawText(region,Qt::TextWordWrap|alignment|Qt::AlignVCenter,text);
         }
         break;
     }
     case EditTool::Callout:{
-        QFont font=painter.font();font.setPixelSize(std::clamp(thickness*3,12,72));font.setBold(true);painter.setFont(font);
+        QFont font=painter.font();if(!fontFamily.isEmpty())font.setFamily(fontFamily);
+        font.setPixelSize(std::clamp(thickness*3,12,72));font.setBold(bold);font.setItalic(italic);font.setUnderline(underline);painter.setFont(font);
         const int maxW=std::max(1,std::min(result.width(),320)),maxH=result.height();
         const int padding=std::min(8,std::max(0,(maxW-1)/4));
         const QRect measure(0,0,std::max(1,maxW-2*padding),maxH);
@@ -147,7 +173,8 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
         QRect box(std::clamp(from.x(),0,result.width()-boxW),std::clamp(from.y(),0,result.height()-boxH),boxW,boxH);
         painter.drawLine(box.center(),to);painter.setBrush(Qt::white);painter.drawRoundedRect(box,5,5);
         painter.setPen(Qt::black);
-        painter.drawText(box.adjusted(padding,padding,-padding,-padding),Qt::TextWordWrap|Qt::AlignCenter,text);
+        const Qt::Alignment alignment=textAlignment==1?Qt::AlignHCenter:textAlignment==2?Qt::AlignRight:Qt::AlignLeft;
+        painter.drawText(box.adjusted(padding,padding,-padding,-padding),Qt::TextWordWrap|alignment|Qt::AlignVCenter,text);
         break;
     }
     case EditTool::Step:{
@@ -245,22 +272,88 @@ static std::vector<std::uint64_t> lineHashes(const QImage& image,StitchAxis axis
     }
     return hashes;
 }
-QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,StitchAxis axis) {
-    error.clear();
+static std::size_t confidentApproximateOverlap(const QImage& a,const QImage& b,StitchAxis axis){
+    const bool vertical=axis==StitchAxis::Vertical;
+    const int crossSize=vertical?a.width():a.height();
+    const int maxOverlap=std::min(vertical? a.height():a.width(),vertical?b.height():b.width())-1;
+    if(crossSize<1||maxOverlap<16)return 0;
+    try{
+        std::vector<double> scores(std::size_t(maxOverlap-15),1.0);
+        for(int overlap=16;overlap<=maxOverlap;++overlap){
+            const int alongSamples=std::min(24,overlap),crossSamples=std::min(48,crossSize);
+            double total=0.0;std::uint64_t count=0;
+            for(int i=0;i<alongSamples;++i){
+                const int along=alongSamples==1?0:i*(overlap-1)/(alongSamples-1);
+                for(int j=0;j<crossSamples;++j){
+                    const int across=crossSamples==1?0:j*(crossSize-1)/(crossSamples-1);
+                    const int ax=vertical?across:a.width()-overlap+along;
+                    const int ay=vertical?a.height()-overlap+along:across;
+                    const int bx=vertical?across:along;
+                    const int by=vertical?along:across;
+                    const auto* rowA=reinterpret_cast<const QRgb*>(a.constScanLine(ay));
+                    const auto* rowB=reinterpret_cast<const QRgb*>(b.constScanLine(by));
+                    const QRgb pa=rowA[ax],pb=rowB[bx];
+                    total+=double(std::abs(qRed(pa)-qRed(pb))+std::abs(qGreen(pa)-qGreen(pb))+std::abs(qBlue(pa)-qBlue(pb))+std::abs(qAlpha(pa)-qAlpha(pb)))/(4.0*255.0);
+                    ++count;
+                }
+            }
+            scores[std::size_t(overlap-16)]=count?total/double(count):1.0;
+        }
+        const auto bestIt=std::min_element(scores.begin(),scores.end());
+        if(bestIt==scores.end())return 0;
+        const int bestOverlap=16+int(bestIt-scores.begin());
+        const int frameExtent=vertical?b.height():b.width();
+        // Tolerant matching needs a meaningful amount of newly revealed content;
+        // otherwise a nearly identical full-frame repeat could look like a tiny scroll.
+        if(frameExtent-bestOverlap<16)return 0;
+        const double best=*bestIt;
+        double second=1.0;
+        for(std::size_t i=0;i<scores.size();++i){
+            const int candidate=16+int(i);
+            if(std::abs(candidate-bestOverlap)<=2)continue;
+            second=std::min(second,scores[i]);
+        }
+        // Require a clear, low-error local optimum. Repeated patterns and
+        // low-information frames remain ambiguous and are refused.
+        if(best>0.025||second-best<0.0025)return 0;
+        double fullError=0.0;std::uint64_t pixels=0,different=0;
+        for(int along=0;along<bestOverlap;++along){
+            for(int across=0;across<crossSize;++across){
+                const int ax=vertical?across:a.width()-bestOverlap+along;
+                const int ay=vertical?a.height()-bestOverlap+along:across;
+                const int bx=vertical?across:along;
+                const int by=vertical?along:across;
+                const auto* rowA=reinterpret_cast<const QRgb*>(a.constScanLine(ay));
+                const auto* rowB=reinterpret_cast<const QRgb*>(b.constScanLine(by));
+                const QRgb pa=rowA[ax],pb=rowB[bx];
+                const int delta=std::abs(qRed(pa)-qRed(pb))+std::abs(qGreen(pa)-qGreen(pb))+std::abs(qBlue(pa)-qBlue(pb))+std::abs(qAlpha(pa)-qAlpha(pb));
+                fullError+=double(delta)/(4.0*255.0);if(delta>120)++different;++pixels;
+            }
+        }
+        if(!pixels||fullError/double(pixels)>0.025||different*100>pixels*2)return 0;
+        return std::size_t(bestOverlap);
+    }catch(...){return 0;}
+}
+QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,StitchAxis axis,bool allowTolerantMatch,bool* tolerantMatchUsed) {
+    error.clear();if(tolerantMatchUsed)*tolerantMatchUsed=false;
     const bool vertical=axis==StitchAxis::Vertical;
     if(!validRasterStorage(base)||!validRasterStorage(frame)||(vertical?base.width()!=frame.width():base.height()!=frame.height())){
         error=vertical?QStringLiteral("Vertical frames require equal widths."):QStringLiteral("Horizontal frames require equal heights.");return {};
     }
     const auto a=base.convertToFormat(QImage::Format_ARGB32),b=frame.convertToFormat(QImage::Format_ARGB32);
     if(a.isNull()||b.isNull()){error=QStringLiteral("Not enough image memory.");return {};}
-    const auto overlap=uniqueVerticalOverlap(lineHashes(a,axis),lineHashes(b,axis),16);
-    if(!overlap){error=QStringLiteral("No unique exact overlap of at least 16 pixels along the scrolling axis. Use static frames, avoid sticky content and scroll less.");return {};}
+    if(a==b){error=QStringLiteral("The next frame is identical to the current frame; no new content can be appended.");return {};}
+    auto overlap=uniqueVerticalOverlap(lineHashes(a,axis),lineHashes(b,axis),16);
+    bool tolerantMatch=false;
+    if(!overlap&&allowTolerantMatch){overlap=confidentApproximateOverlap(a,b,axis);tolerantMatch=overlap>0;}
+    if(tolerantMatchUsed)*tolerantMatchUsed=tolerantMatch;
+    if(!overlap){error=allowTolerantMatch?QStringLiteral("No unique high-confidence overlap of at least 16 pixels along the scrolling axis. Avoid repeated patterns, sticky content and large changes in the overlap."):QStringLiteral("No unique exact overlap of at least 16 pixels along the scrolling axis.");return {};}
     if(vertical){
-        for(std::size_t y=0;y<overlap;++y)if(std::memcmp(a.constScanLine(a.height()-int(overlap)+int(y)),b.constScanLine(int(y)),std::size_t(a.width())*4)){
+        if(!tolerantMatch)for(std::size_t y=0;y<overlap;++y)if(std::memcmp(a.constScanLine(a.height()-int(overlap)+int(y)),b.constScanLine(int(y)),std::size_t(a.width())*4)){
             error=QStringLiteral("Overlap pixel comparison failed.");return {};
         }
     }else{
-        for(int y=0;y<a.height();++y)if(std::memcmp(a.constScanLine(y)+(a.width()-int(overlap))*4,b.constScanLine(y),overlap*4)){
+        if(!tolerantMatch)for(int y=0;y<a.height();++y)if(std::memcmp(a.constScanLine(y)+(a.width()-int(overlap))*4,b.constScanLine(y),overlap*4)){
             error=QStringLiteral("Overlap pixel comparison failed.");return {};
         }
     }

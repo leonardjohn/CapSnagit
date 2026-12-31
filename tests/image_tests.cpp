@@ -58,10 +58,23 @@ int main(int argc, char** argv) {
     check(doc.restoreOriginal(error)&&doc.image().size()==source.size(),"restore original");
     QImage longImage(16,64,QImage::Format_ARGB32);
     for(int y=0;y<longImage.height();++y)for(int x=0;x<longImage.width();++x)longImage.setPixel(x,y,qRgb(y,x,(y+x)%256));
-    auto merged=appendScrollFrame(longImage.copy(0,0,16,40),longImage.copy(0,20,16,44),error);
-    check(merged.size()==longImage.size()&&merged==longImage,"exact scrolling merge");
+    bool tolerantUsed=true;
+    auto merged=appendScrollFrame(longImage.copy(0,0,16,40),longImage.copy(0,20,16,44),error,StitchAxis::Vertical,true,&tolerantUsed);
+    check(merged.size()==longImage.size()&&merged==longImage&&!tolerantUsed,"exact scrolling merge reports exact match");
+    auto sparseBase=longImage.copy(0,0,16,40);
+    auto sparseNext=longImage.copy(0,20,16,44);
+    sparseNext.setPixel(3,5,qRgb(220,15,90));
+    bool sparseTolerantUsed=false;
+    const auto sparseMerged=appendScrollFrame(sparseBase,sparseNext,error,StitchAxis::Vertical,true,&sparseTolerantUsed);
+    check(sparseMerged.size()==longImage.size()&&sparseMerged==longImage&&sparseTolerantUsed,"sparse overlap change uses flagged high-confidence tolerant join");
+    check(appendScrollFrame(sparseBase,sparseNext,error).isNull(),"local file append remains exact-only by default");
     QImage blank(16,40,QImage::Format_ARGB32);blank.fill(Qt::white);
     check(appendScrollFrame(blank,blank,error).isNull(),"ambiguous scrolling merge refused");
+    const auto repeatedFrame=longImage.copy(0,0,16,40);
+    check(appendScrollFrame(repeatedFrame,repeatedFrame,error).isNull(),"near-identical full-frame repeat is not mistaken for a tolerant scroll");
+    QImage periodicA(16,64,QImage::Format_ARGB32),periodicB(16,64,QImage::Format_ARGB32);
+    for(int y=0;y<64;++y){const int a=(y%4)*50,b=((y+2)%4)*50;for(int x=0;x<16;++x){periodicA.setPixel(x,y,qRgb(a,a,a));periodicB.setPixel(x,y,qRgb(b,b,b));}}
+    check(appendScrollFrame(periodicA,periodicB,error).isNull(),"phase-shifted repeating content remains ambiguous and is refused");
 
     QImage red(8,8,QImage::Format_ARGB32); red.fill(Qt::red); red.setDevicePixelRatio(2);
     QImage blue(4,4,QImage::Format_ARGB32); blue.fill(Qt::blue);
@@ -183,6 +196,13 @@ int main(int argc, char** argv) {
     for(int y=0;y<wide.height();++y)for(int x=0;x<wide.width();++x)wide.setPixel(x,y,qRgba(x,y,(x*y)%251,(x+y)%256));
     const auto horizontal=appendScrollFrame(wide.copy(0,0,60,40),wide.copy(36,0,60,40),error,StitchAxis::Horizontal);
     check(horizontal==wide,"horizontal overlap reconstructs exact alpha pixels");
+    auto sparseWideBase=wide.copy(0,0,60,40);
+    auto sparseWideNext=wide.copy(36,0,60,40);
+    sparseWideNext.setPixel(5,10,qRgba(1,2,3,4));
+    bool horizontalTolerantUsed=false;
+    const auto tolerantHorizontal=appendScrollFrame(sparseWideBase,sparseWideNext,error,StitchAxis::Horizontal,true,&horizontalTolerantUsed);
+    check(tolerantHorizontal==wide&&horizontalTolerantUsed,"horizontal sparse overlap uses flagged tolerant join");
+    check(appendScrollFrame(sparseWideBase,sparseWideNext,error,StitchAxis::Horizontal).isNull(),"horizontal local file append remains exact-only by default");
     auto wrongHeight=wide.copy(36,0,60,39);
     check(appendScrollFrame(wide.copy(0,0,60,40),wrongHeight,error,StitchAxis::Horizontal).isNull(),"horizontal unequal heights refused");
     QImage uniform(60,40,QImage::Format_ARGB32);uniform.fill(Qt::white);
