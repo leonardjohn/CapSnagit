@@ -30,7 +30,7 @@ struct GlobalClickCapture::Impl {
     bool running=false;
     quint64 generation=0;
     void deliver(QPoint point){
-        if(!running)return;
+        if(!running||(owner->acceptsPoint&&!owner->acceptsPoint(point)))return;
         const auto epoch=generation;
         QMetaObject::invokeMethod(owner,[this,point,epoch]{
             if(running&&generation==epoch&&owner->onClick)owner->onClick(point);
