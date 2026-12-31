@@ -87,34 +87,6 @@ bool storageOK(const QString& path){
     QStorageInfo space(QFileInfo(path).absolutePath());space.refresh();return space.isValid()&&space.isReady()&&space.bytesAvailable()>=128LL*1024*1024;
 }
 }
-QImage captureCameraStill(QWidget* parent,QString& error){
-    error.clear();const auto devices=QMediaDevices::videoInputs();
-    if(devices.isEmpty()){error=QObject::tr("No camera available.");return {};}
-    QStringList names;for(int i=0;i<devices.size();++i)names<<QObject::tr("%1 — %2").arg(i+1).arg(devices[i].description());
-    bool ok=false;const auto choice=QInputDialog::getItem(parent,QObject::tr("Camera still"),QObject::tr("Choose a camera to preview locally"),names,0,false,&ok);
-    if(!ok)return {};
-    const int index=names.indexOf(choice);if(index<0||!cameraExists(devices[index])){error=QObject::tr("Camera is no longer available.");return {};}
-    if(!requestPermission(parent,QCameraPermission{},error))return {};
-    QDialog dialog(parent);dialog.setWindowTitle(QObject::tr("Camera preview — local only"));dialog.resize(800,570);
-    auto* layout=new QVBoxLayout(&dialog);auto* info=new QLabel(QObject::tr("Nothing is saved automatically. Choose Use still to copy the displayed camera frame into the image workspace."));info->setWordWrap(true);layout->addWidget(info);
-    auto* preview=new Canvas(&dialog);layout->addWidget(preview,1);
-    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);buttons->button(QDialogButtonBox::Ok)->setText(QObject::tr("Use still"));buttons->button(QDialogButtonBox::Ok)->setEnabled(false);layout->addWidget(buttons);
-    QCamera camera(devices[index]);QVideoSink sink;QMediaCaptureSession session;session.setCamera(&camera);session.setVideoSink(&sink);
-    QImage latest,result;QElapsedTimer last;bool closing=false;QTimer watchdog;watchdog.setSingleShot(true);
-    QObject::connect(&camera,&QCamera::errorOccurred,&dialog,[&](QCamera::Error,const QString&){if(!closing){error=QObject::tr("Camera capture failed or permission was denied.");dialog.reject();}});
-    QObject::connect(&sink,&QVideoSink::videoFrameChanged,&dialog,[&](const QVideoFrame& frame){
-        if(closing||!frame.isValid()||!acceptableDimensions(frame.width(),frame.height()))return;
-        if(last.isValid()&&last.elapsed()<150)return;
-        auto image=frame.toImage();if(image.isNull()||!validRasterStorage(image))return;
-        image.setDevicePixelRatio(1);latest=std::move(image);preview->setImage(latest);last.start();watchdog.start(10000);buttons->button(QDialogButtonBox::Ok)->setEnabled(true);
-    });
-    QObject::connect(&watchdog,&QTimer::timeout,&dialog,[&]{error=QObject::tr("No recent camera frame; camera stopped.");dialog.reject();});
-    QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,[&]{if(!latest.isNull()&&last.isValid()&&last.elapsed()<2000){result=latest;dialog.accept();}});
-    QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
-    QTimer::singleShot(0,&dialog,[&]{watchdog.start(10000);camera.start();});
-    const int accepted=dialog.exec();closing=true;watchdog.stop();camera.stop();session.setVideoSink(nullptr);session.setCamera(nullptr);
-    return accepted==QDialog::Accepted?result:QImage{};
-}
 class RecordingDialog::Impl {
 public:
     Impl(RecordingDialog* dialog,CaptureAvailability availability):d(dialog){
