@@ -18,6 +18,7 @@ public:
     void setSelectionHandles(QPoint from,QPoint to,bool enabled);
     void setZoomPercent(int percent);
     void setStrokeMode(bool active);
+    void setMultiSelectEnabled(bool active);
     std::function<void(QPoint,QPoint)> onSelection;
     // Mouse selection callback carries modifiers for additive/toggle layer selection.
     std::function<void(QPoint,QPoint,int)> onSelectionWithModifiers;
@@ -39,6 +40,8 @@ private:
     int zoomPercent_=0;
     void updateMinimum();
     bool dragging_=false;
+    int selectionModifiers_=0;
+    bool multiSelectEnabled_=false;
     QPoint from_, to_;
     bool strokeMode_=false;
     std::vector<QPoint> strokePoints_;
