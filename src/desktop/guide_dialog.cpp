@@ -140,7 +140,7 @@ bool captureGuideSequence(QWidget* editor, QWidget* main,GuideDocument& guide){
         });
     };
     clickCapture.acceptsPoint=[&](QPoint point){
-        return geometry.contains(point)&&!controller.frameGeometry().contains(point);
+        return clickCapturePointAllowed(point,geometry,controller.frameGeometry());
     };
     clickCapture.onClick=[&](QPoint point){
         if(!clickMode||!gate.canCapture()||clickPending||
