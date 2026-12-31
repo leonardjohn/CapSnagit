@@ -1,4 +1,4 @@
-# CapSnagit v0.30.0-preview — development validation
+# CapSnagit v0.47.0-preview — development validation
 Public repository (owner changed visibility for standard CI 2026-12-27); this is a preview, not production/hardware certification.
 
 ## Verified baseline and corrected historical errors
