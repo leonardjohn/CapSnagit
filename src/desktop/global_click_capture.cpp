@@ -4,6 +4,7 @@
 #include <QTimer>
 #include <cmath>
 #include <cstdlib>
+#include <limits>
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -78,7 +79,6 @@ GlobalClickCapture::~GlobalClickCapture(){stop();}
 bool GlobalClickCapture::active()const{return impl_->running;}
 void GlobalClickCapture::stop(){
     auto& p=*impl_;++p.generation;
-    if(!p.running)return;
 #ifdef Q_OS_WIN
     if(p.hook){UnhookWindowsHookEx(p.hook);p.hook=nullptr;}
     if(Impl::activeImpl==&p)Impl::activeImpl=nullptr;
