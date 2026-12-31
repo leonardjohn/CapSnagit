@@ -58,6 +58,12 @@ int main(int argc,char** argv){
     QFocusEvent focusOut(QEvent::FocusOut,Qt::TabFocusReason);QApplication::sendEvent(canvas,&focusOut);
     key(*canvas,Qt::Key_Return);
     check(commits==2,"focus loss cancels gesture");
+    // Mouse selection exposes additive modifiers without changing keyboard selection semantics.
+    QMouseEvent press(QEvent::MouseButtonPress,QPointF(80,70),Qt::LeftButton,Qt::LeftButton,Qt::ShiftModifier);
+    QMouseEvent release(QEvent::MouseButtonRelease,QPointF(80,70),Qt::LeftButton,Qt::NoButton,Qt::ShiftModifier);
+    QApplication::sendEvent(canvas,&press);QApplication::sendEvent(canvas,&release);
+    check(modifierSelections==1&&mouseFrom==mouseTo&&lastModifiers==int(Qt::ShiftModifier),
+          "mouse selection forwards Shift for additive layer selection");
     canvas->setImage(image);
     key(*canvas,Qt::Key_Return);
     check(commits==2,"image replacement cancels gesture");
@@ -79,11 +85,5 @@ int main(int argc,char** argv){
     canvas->onSelection={};canvas->onStroke={};canvas->setImage(image);
     key(*canvas,Qt::Key_Space);key(*canvas,Qt::Key_Space);
     check(commits==4&&canvas->accessibleDescription().contains("Read-only"),"read-only preview cannot commit");
-    // Mouse selection exposes additive modifiers without changing keyboard selection semantics.
-    QMouseEvent press(QEvent::MouseButtonPress,QPointF(80,70),Qt::LeftButton,Qt::LeftButton,Qt::ShiftModifier);
-    QMouseEvent release(QEvent::MouseButtonRelease,QPointF(80,70),Qt::LeftButton,Qt::NoButton,Qt::ShiftModifier);
-    QApplication::sendEvent(canvas,&press);QApplication::sendEvent(canvas,&release);
-    check(modifierSelections==1&&mouseFrom==mouseTo&&lastModifiers==int(Qt::ShiftModifier),
-          "mouse selection forwards Shift for additive layer selection");
     return 0;
 }
