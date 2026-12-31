@@ -58,6 +58,7 @@ int main(int argc,char** argv){
     QFocusEvent focusOut(QEvent::FocusOut,Qt::TabFocusReason);QApplication::sendEvent(canvas,&focusOut);
     key(*canvas,Qt::Key_Return);
     check(commits==2,"focus loss cancels gesture");
+    canvas->setZoomPercent(0);
     // Mouse selection exposes additive modifiers without changing keyboard selection semantics.
     QMouseEvent press(QEvent::MouseButtonPress,QPointF(80,70),Qt::LeftButton,Qt::LeftButton,Qt::ShiftModifier);
     QMouseEvent release(QEvent::MouseButtonRelease,QPointF(80,70),Qt::LeftButton,Qt::NoButton,Qt::ShiftModifier);
