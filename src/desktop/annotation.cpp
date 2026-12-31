@@ -65,7 +65,7 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
     if(layer.tool!=EditTool::Stamp&&!layer.asset.isEmpty())return bad();
     if(layer.fontFamily.size()>128||layer.fontFamily.contains(QChar::Null)||
        layer.textAlignment<0||layer.textAlignment>2||
-       (!usesTextStyleSchema(layer.tool)&&(!layer.fontFamily.isEmpty()||layer.textAlignment!=0||!layer.bold)))return bad();
+       (!usesTextStyleSchema(layer.tool)&&(!layer.fontFamily.isEmpty()||layer.textAlignment!=0||layer.bold)))return bad();
     if(isStrokeTool(layer.tool)){
         if(!layer.text.isEmpty()||layer.points.size()<2||layer.points.size()>maxStrokePoints||
            layer.points.front()!=layer.from||layer.points.back()!=layer.to||
