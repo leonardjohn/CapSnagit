@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.35.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.37.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -221,3 +221,13 @@ The Qt Multimedia QWindowCapture workflow is a still-capture feature, not a reco
 ## Live region selection (P1.5)
 
 On providers with stable display identities, Region capture first shows a translucent topmost overlay on the selected display. The user drags a logical-coordinate rectangle while seeing the live desktop. The overlay is dismissed before capture begins; the app waits briefly, captures the same validated display, then maps the global logical rectangle to the actual physical frame dimensions. Mapping uses independent X/Y scales, negative desktop origins, floor on the leading edges and ceil on trailing edges, followed by strict bounds validation. If display topology or scale changes, the backend refuses the capture. Wayland portal-selected sources retain frozen-frame selection because the compositor owns source selection and does not expose a stable monitor identity or permit a general global overlay.
+
+
+## Direct canvas multi-selection (P2.17)
+
+In Select mode, Shift-drag marquee and Shift-click membership toggling operate in image coordinates. Marquee selection intersects visible annotation hit bounds; hidden layers, privacy effects and information overlays are excluded. Dragging any selected member routes through the existing group translation operation, preserving relative offsets and applying the same shared snap/clamp policy and one undo entry used by layer-manager group movement. Canvas accessibility descriptions announce the modifier gesture only while Select mode is active.
+
+
+## Precise canvas hit testing (P2.18)
+
+Layer selection first uses bounded image-space hit regions, then checks rendered geometry: rectangle borders/interiors, ellipse equations, concave polygon fill/edges, line and arrow segments/heads, and sampled pen/marker paths. Fill-style metadata affects whether shape interiors are selectable. Marker and arrowhead bounds include their rendered extents. Text and callout glyph/control regions and rectangular effects retain conservative bounds rather than expensive per-pixel masks. This is geometry-aware interaction, not antialias-exact pixel selection; native pointer, Retina and accessibility target acceptance remains pending.

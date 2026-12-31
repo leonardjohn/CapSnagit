@@ -41,12 +41,20 @@ int main(int argc,char** argv){
           "ellipse outline hit excludes transparent center");
     Annotation filledEllipse{EditTool::FilledEllipse,{10,10},{50,50},Qt::red,2,{},true};
     check(hitAnnotation({filledEllipse},QSize(100,100),{30,30})==0,"filled ellipse interior hit");
+    Annotation customFilledRect{EditTool::Rectangle,{10,10},{90,90},Qt::red,2,{},true};customFilledRect.fillStyle=1;
+    check(hitAnnotation({customFilledRect},QSize(100,100),{50,50})==0,"custom-filled outline rectangle hits its interior");
+    Annotation emptyFilledRect{EditTool::FilledRectangle,{10,10},{90,90},Qt::red,2,{},true};emptyFilledRect.fillStyle=0;
+    check(hitAnnotation({emptyFilledRect},QSize(100,100),{50,50})==-1&&hitAnnotation({emptyFilledRect},QSize(100,100),{10,50})==0,"no-fill rectangle selects only its outline");
+    Annotation customFilledEllipse{EditTool::Ellipse,{10,10},{90,90},Qt::red,2,{},true};customFilledEllipse.fillStyle=1;
+    check(hitAnnotation({customFilledEllipse},QSize(100,100),{50,50})==0&&hitAnnotation({customFilledEllipse},QSize(100,100),{10,10})==-1,"custom-filled ellipse follows its true interior");
     Annotation polygon{EditTool::Polygon,{10,10},{10,10},Qt::red,3,{},true,{{10,10},{90,10},{70,80},{10,10}}};
     check(validAnnotation(polygon,QSize(100,100),error),"closed polygon path validates");
     const auto polygonImage=renderAnnotations(base,{polygon},error);
     check(!polygonImage.isNull()&&polygonImage!=base,"outline polygon renders");
     check(hitAnnotation({polygon},QSize(100,100),{50,10})==0&&hitAnnotation({polygon},QSize(100,100),{50,40})==-1,
           "outline polygon hit excludes interior");
+    auto customFilledPolygon=polygon;customFilledPolygon.fillStyle=1;
+    check(hitAnnotation({customFilledPolygon},QSize(100,100),{50,40})==0,"custom-filled outline polygon hits its interior");
     auto filledPolygon=polygon;filledPolygon.tool=EditTool::FilledPolygon;
     const auto filledPolygonImage=renderAnnotations(base,{filledPolygon},error);
     check(!filledPolygonImage.isNull()&&hitAnnotation({filledPolygon},QSize(100,100),{50,40})==0,

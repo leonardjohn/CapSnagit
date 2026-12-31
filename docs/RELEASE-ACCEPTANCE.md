@@ -1,4 +1,4 @@
-# CapSnagit v0.35.0-preview — local acceptance guide
+# CapSnagit v0.37.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -189,3 +189,9 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 
 
 28. Configurable shape fills: on rectangles, ellipses, outline polygons and filled polygons, test tool defaults, no-fill, solid, linear gradient and hatch. Choose a secondary gradient color and verify direction, outline preservation and clipping. Change selected-layer fill style/color and verify undo/redo. Save/reopen schema 7 and confirm both metadata fields; reopen schemas 1–6 with legacy defaults. Repeat on all native targets and inspect rendering, scaling, color management and keyboard/screen-reader access.
+
+
+29. Direct canvas multi-selection: in Select mode, Shift-drag a marquee across visible layers and verify image-coordinate hit-bound selection. Shift-click toggles membership. Drag a selected member and verify group offsets, snapping/clamping, one undo/redo entry and no movement of hidden/privacy/information-overlay layers. Confirm normal click clearing and Select-mode-only accessibility guidance. Repeat on all native hosts and record pointer scaling, keyboard and screen-reader behavior.
+
+
+30. Precise canvas hit testing: test rectangle/ellipse outlines, filled and no-fill variants, ellipse corners, concave polygons, line/arrow segments and arrowheads, and pen/marker paths. Confirm hit targets include rendered thickness but exclude transparent bounding-box areas. Verify topmost visible ordering and hidden-layer skipping. Repeat on native pointer devices at standard and Retina scaling; separately record keyboard and screen-reader behavior. Text/callout and rectangular effects remain approximate.

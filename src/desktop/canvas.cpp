@@ -29,6 +29,7 @@ void Canvas::setImage(const QImage& image) {
     updateMinimum();updateKeyboardDescription();update();
 }
 void Canvas::setStrokeMode(bool active){strokeMode_=active;cancelGesture();updateKeyboardDescription();update();}
+void Canvas::setMultiSelectEnabled(bool active){multiSelectEnabled_=active;updateKeyboardDescription();}
 void Canvas::appendStrokePoint(QPoint point){
     if(strokePoints_.size()>maxStrokePoints)return;
     const auto p=imagePoint(point);
@@ -61,6 +62,7 @@ void Canvas::updateKeyboardDescription(){
         description+=tr(" Position: %1, %2.").arg(keyboardPoint_.x()).arg(keyboardPoint_.y());
         if(keyboardSelecting_)description+=tr(" Selection started.");
         else if(!canEdit())description+=tr(" Read-only preview.");
+        if(multiSelectEnabled_&&onSelectionWithModifiers)description+=tr(" Hold Shift and drag to add visible annotation layers to a multi-selection; drag a selected layer to move the group.");
     }
     if(accessibleDescription()!=description){
         setAccessibleDescription(description);
@@ -192,7 +194,7 @@ void Canvas::mousePressEvent(QMouseEvent* e) {
         }
     }
     setFocus(Qt::MouseFocusReason);cancelGesture();
-    dragging_=true; from_=to_=pos;
+    dragging_=true;selectionModifiers_=int(e->modifiers().toInt()); from_=to_=pos;
     keyboardPoint_=imagePoint(from_);updateKeyboardDescription();
     strokePoints_.clear();if(strokeMode_)appendStrokePoint(from_);update();
 }
@@ -210,7 +212,7 @@ void Canvas::mouseReleaseEvent(QMouseEvent* e) {
     if(!dragging_)return;
     dragging_=false; to_=e->position().toPoint();keyboardPoint_=imagePoint(to_);updateKeyboardDescription();update();
     if(strokeMode_&&onStroke){appendStrokePoint(to_);auto points=std::move(strokePoints_);strokePoints_.clear();onStroke(std::move(points));}
-    else if(onSelectionWithModifiers)onSelectionWithModifiers(imagePoint(from_),imagePoint(to_),int(e->modifiers().toInt()));
+    else if(onSelectionWithModifiers)onSelectionWithModifiers(imagePoint(from_),imagePoint(to_),selectionModifiers_|int(e->modifiers().toInt()));
     else if (onSelection) onSelection(imagePoint(from_),imagePoint(to_));
 }
 }
