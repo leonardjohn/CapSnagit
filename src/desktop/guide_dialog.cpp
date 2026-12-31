@@ -124,7 +124,7 @@ bool captureGuideSequence(QWidget* editor, QWidget* main,GuideDocument& guide){
             if(marker!=QPoint(-1,-1))pending.steps.back().marker=marker;
             expected=image.size();
             if(!gate.admitFrame()){pending.steps.pop_back();ended(QObject::tr("Capture session stopped."));return;}
-            clickPending=false;
+            clickPending=false;if(clickMode)clickCooldown.restart();
             if(!gate.canCapture()||guidePixels(pending)>=maxGuidePixels){
                 ended(QObject::tr("Stopped — frame or pixel limit reached. Review %1 captured frames.").arg(gate.captured()));return;
             }
