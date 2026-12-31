@@ -156,19 +156,20 @@ bool GlobalClickCapture::start(QString& error){
     p.poll->setInterval(12);
     QObject::connect(p.poll.get(),&QTimer::timeout,this,[&p]{
         if(!p.running||!p.connection)return;
-        const auto cookie=xcb_query_pointer(p.connection,p.root);
-        auto* reply=xcb_query_pointer_reply(p.connection,cookie,nullptr);
-        if(!reply)return;
-        const bool down=(reply->mask&XCB_BUTTON_MASK_1)!=0;
-        if(down&&!p.buttonWasDown)p.deliver(QPoint(reply->root_x,reply->root_y));
-        p.buttonWasDown=down;
-        std::free(reply);
-        if(xcb_connection_has_error(p.connection)){
+        const auto notifyUnavailable=[&]{
             p.poll->stop();p.running=false;const auto epoch=p.generation;
             QMetaObject::invokeMethod(p.owner,[&p,epoch]{
                 if(p.generation==epoch&&p.owner->onUnavailable)p.owner->onUnavailable();
             },Qt::QueuedConnection);
-        }
+        };
+        const auto cookie=xcb_query_pointer(p.connection,p.root);
+        auto* reply=xcb_query_pointer_reply(p.connection,cookie,nullptr);
+        if(!reply){if(xcb_connection_has_error(p.connection))notifyUnavailable();return;}
+        const bool down=(reply->mask&XCB_BUTTON_MASK_1)!=0;
+        if(down&&!p.buttonWasDown)p.deliver(QPoint(reply->root_x,reply->root_y));
+        p.buttonWasDown=down;
+        std::free(reply);
+        if(xcb_connection_has_error(p.connection))notifyUnavailable();
     });
     p.poll->start();
 #else
