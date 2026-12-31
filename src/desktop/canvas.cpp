@@ -63,6 +63,7 @@ void Canvas::updateKeyboardDescription(){
         if(keyboardSelecting_)description+=tr(" Selection started.");
         else if(!canEdit())description+=tr(" Read-only preview.");
         if(endpointHandles_)description+=tr(" Selected line, arrow or callout has draggable anchor handles.");
+        if(onSelectionWithModifiers)description+=tr(" Hold Shift and drag to add visible annotation layers to a multi-selection; drag a selected layer to move the group.");
     }
     if(accessibleDescription()!=description){
         setAccessibleDescription(description);
@@ -194,7 +195,7 @@ void Canvas::mousePressEvent(QMouseEvent* e) {
         if(std::min(da,db)<=11.0){draggingEndpoint_=true;endpointDragIndex_=da<=db?0:1;endpointCurrent_=point;update();return;}
     }
     if(strokeMode_?!onStroke:!onSelection)return;
-    dragging_=true;from_=to_=point;keyboardPoint_=imagePoint(from_);updateKeyboardDescription();
+    dragging_=true;selectionAdditive_=e->modifiers().testFlag(Qt::ShiftModifier);from_=to_=point;keyboardPoint_=imagePoint(from_);updateKeyboardDescription();
     strokePoints_.clear();if(strokeMode_)appendStrokePoint(from_);update();
 }
 void Canvas::mouseMoveEvent(QMouseEvent* e) {
@@ -208,6 +209,7 @@ void Canvas::mouseReleaseEvent(QMouseEvent* e) {
     if(!dragging_)return;
     dragging_=false;to_=e->position().toPoint();keyboardPoint_=imagePoint(to_);updateKeyboardDescription();update();
     if(strokeMode_&&onStroke){appendStrokePoint(to_);auto points=std::move(strokePoints_);strokePoints_.clear();onStroke(std::move(points));}
+    else if(onSelectionWithModifiers){const bool additive=selectionAdditive_;selectionAdditive_=false;onSelectionWithModifiers(imagePoint(from_),imagePoint(to_),additive);}
     else if(onSelection)onSelection(imagePoint(from_),imagePoint(to_));
 }
 }
