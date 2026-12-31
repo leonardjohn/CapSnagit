@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.37.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.44.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; public source repository (owner changed visibility on 2026-12-27 for standard CI); local-only processing and private application data.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -147,4 +147,7 @@ P1.5 adds a live drag-region overlay for stable-display providers. The overlay i
 **P2.17 direct canvas multi-selection (v0.36.0-preview):** In Select mode, Shift-drag marquee adds visible nonprivacy annotations whose hit bounds intersect the marquee; Shift-click toggles membership. Dragging a selected layer translates the group with a common snapped/clamped offset in one undo entry. Hidden layers, privacy effects and information overlays are excluded. Geometry-aware hit selection remains approximate around antialiased edges; native pointer, keyboard and screen-reader acceptance remains pending.
 
 
-**P2.18 precise canvas hit testing (v0.37.0-preview):** Selection follows rectangle/ellipse fill and outline geometry, concave polygon interiors and edges, line/arrow segments and arrowheads, and sampled freehand paths. Fill metadata determines whether shape interiors are selectable; thick marker and arrowhead extents are included. Text/callout and rectangular effects use conservative bounds. Antialias-exact masks and native pointer, Retina, keyboard and screen-reader acceptance remain pending.
+**P2.18 precise canvas hit testing (v0.44.0-preview):** Selection follows rectangle/ellipse fill and outline geometry, concave polygon interiors and edges, line/arrow segments and arrowheads, and sampled freehand paths. Fill metadata determines whether shape interiors are selectable; thick marker and arrowhead extents are included. Text/callout and rectangular effects use conservative bounds. Antialias-exact masks and native pointer, Retina, keyboard and screen-reader acceptance remain pending.
+
+
+**P3.1 confidence-based guided scroll overlap (v0.44.0-preview):** Support vertical and horizontal manual guided scrolling when sparse pixel changes prevent exact matching. Use bounded candidate sampling, a unique low-error threshold, full-overlap verification and a minimum 16-pixel newly revealed region. Reject repeated/ambiguous patterns, high-error overlaps and near-identical full-frame repeats. Report tolerant matches distinctly and require seam review. Automated scrolling, sticky-header correction and guaranteed dynamic-content reconstruction are not provided; native scroll/Retina acceptance remains pending.
