@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.35.0-preview — configurable shape fills
+
+- Add tool-default, no-fill, solid, linear-gradient and hatch fills to rectangles, ellipses and freehand polygons.
+- Add a secondary gradient color control and undoable selected-layer fill editing.
+- Introduce editable project schema 7 with strict fillStyle/fillColor2 metadata; continue reading schemas 1–6 unchanged.
+- Add gradient/hatch rendering, invalid-metadata, undo/redo and project roundtrip regressions. Texture libraries and advanced gradient controls remain open.
+
 ## 0.34.0-preview — italic and underline text styles
 
 - Add editable italic and underline styles to text, callout and text-patch annotations.
