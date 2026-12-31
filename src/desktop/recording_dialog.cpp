@@ -301,10 +301,10 @@ private:
             QObject::tr("Only the chosen devices will activate. Pending media is stored locally for crash recovery until you save or discard it. Review safe screen, audio and camera content. Start?"),
             QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes){finalize(QObject::tr("Cancelled before capture."));return;}
         QString error;
-        if(mode<=2&&!screenPermission(error)){finalize(error);return;}
         if(mode<=1){
             const int index=displays->currentIndex();if(index<0||std::size_t(index)>=screens.size()||!screens[std::size_t(index)]){finalize(QObject::tr("Selected display unavailable."));return;}
             selectedDisplay=screens[std::size_t(index)];screenGeometry=selectedDisplay->geometry();dpr=selectedDisplay->devicePixelRatio();
+            if(!screenPermission(error)){finalize(error);return;}
             if(mode==1){
                 auto frame=selectedDisplay->grabWindow(0).toImage();frame.setDevicePixelRatio(1);
                 if(frame.isNull()||!acceptableDimensions(frame.width(),frame.height())||!chooseRegion(d,frame,region)){
@@ -314,6 +314,7 @@ private:
         }else if(mode==2){
             const int index=windowsBox->currentIndex();if(index<0||index>=windows.size()||!windows[index].isValid()){finalize(QObject::tr("Window unavailable."));return;}
             selectedWindow=windows[index];
+            if(!screenPermission(error)){finalize(error);return;}
         }
         if(useCamera){
             const int index=cameraBox->currentIndex();
