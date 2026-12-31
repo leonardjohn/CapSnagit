@@ -69,6 +69,9 @@ bool validAnnotation(const Annotation& layer,QSize canvas,QString& error){
     if(layer.fontFamily.size()>128||layer.fontFamily.contains(QChar(0))||
        layer.textAlignment<0||layer.textAlignment>2||
        (!usesTextStyleSchema(layer.tool)&&(!layer.fontFamily.isEmpty()||layer.textAlignment!=0||!layer.bold||layer.italic||layer.underline)))return bad();
+    const bool fillTool=layer.tool==EditTool::Rectangle||layer.tool==EditTool::Ellipse||layer.tool==EditTool::FilledRectangle||layer.tool==EditTool::FilledEllipse||isPolygonTool(layer.tool);
+    if((fillTool&&(layer.fillStyle< -1||layer.fillStyle>3||(layer.fillStyle==2?!layer.fillColor2.isValid():layer.fillColor2.isValid())))||
+       (!fillTool&&(layer.fillStyle!=-1||layer.fillColor2.isValid())))return bad();
     if(isStrokeTool(layer.tool)){
         if(!layer.text.isEmpty()||layer.points.size()<2||layer.points.size()>maxStrokePoints||
            layer.points.front()!=layer.from||layer.points.back()!=layer.to||
@@ -134,7 +137,7 @@ QImage renderAnnotations(const QImage& base,const std::vector<Annotation>& layer
     auto result=base.convertToFormat(QImage::Format_ARGB32_Premultiplied);
     if(result.isNull()){error=QStringLiteral("Could not allocate annotation canvas.");return {};}
     for(const auto& layer:layers){
-        if(layer.visible&&!paintAnnotation(result,layer.tool,layer.from,layer.to,layer.color,layer.thickness,layer.text,layer.points,layer.asset,layer.fontFamily,layer.textAlignment,layer.bold,layer.italic,layer.underline)){
+        if(layer.visible&&!paintAnnotation(result,layer.tool,layer.from,layer.to,layer.color,layer.thickness,layer.text,layer.points,layer.asset,layer.fontFamily,layer.textAlignment,layer.bold,layer.italic,layer.underline,layer.fillStyle,layer.fillColor2)){
             error=QStringLiteral("Could not render annotation.");return {};
         }
     }
