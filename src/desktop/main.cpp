@@ -9,7 +9,7 @@ int main(int argc, char** argv) {
 #endif
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("CapSnagit"));
-    app.setApplicationVersion(QStringLiteral("0.45.0"));
+    app.setApplicationVersion(QStringLiteral("0.46.0"));
     app.setOrganizationName(QStringLiteral("CapSnagit"));
     capsnag::MainWindow window;
     window.show();
