@@ -203,6 +203,13 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 - Save/reopen schema 7 with styled Text and Callout layers; verify both boolean fields and strict rejection on non-text layers.
 - Reopen schemas 1–6 and confirm italic/underline default to disabled.
 - Cross-host font rasterization and advanced typography remain pending.
+## P2.17 direct canvas multi-selection
+- In Select mode, Shift-drag a marquee across visible annotations and confirm every intersecting hit bound is added to the selection.
+- Shift-click an existing selected layer to remove it, and Shift-click an unselected layer to add it.
+- Drag any selected layer; confirm all selected layers move together with relative offsets intact, snapping/clamping applied consistently, and one undo/redo restores the entire group.
+- Confirm hidden layers, privacy effects and information overlays cannot join group selection; normal click outside clears the group.
+- Confirm the accessibility description advertises the Shift gesture only in Select mode. Precise shape hit testing and native acceptance remain open.
+
 ## P2.16 polygon topology validation
 - Draw a simple concave polygon and confirm it renders and saves normally.
 - Attempt a nonzero-area bow-tie and a path whose nonadjacent edges touch; verify the geometry is rejected before rendering or saving.
