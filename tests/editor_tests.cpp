@@ -26,6 +26,7 @@ int main(int argc,char** argv){
     check(imageDisplayRect(QSize(100,100),QSize(10,10),99).isEmpty(),"invalid zoom");
     check(imageDisplayRect(QSize(100,100),QSize(32768,1),0).height()==1,"thin image stays visible");
     QString error;
+    QImage base(100,100,QImage::Format_ARGB32);base.fill(Qt::white);
     Annotation a{EditTool::Rectangle,{10,10},{20,20},Qt::red,2,{},true};
     Annotation b{EditTool::Rectangle,{15,15},{25,25},Qt::blue,2,{},true};
     check(hitAnnotation({a,b},QSize(100,100),{15,18})==1,"topmost visible outline hit");
@@ -76,7 +77,6 @@ int main(int argc,char** argv){
     const auto stamp=decodeStamp(bytes);check(stamp.size()==QSize(96,96)&&stamp.pixelColor(0,0).alpha()==0&&stamp.pixelColor(48,48)==QColor("#258c80"),"stamp dimensions and alpha");
     check(stamp.textKeys().isEmpty(),"stamp strips metadata");
     check(!validStamp("custom",QByteArray("invalid"))&&!validStamp("unknown",{})&&!validStamp("check",bytes),"invalid stamps rejected");
-    QImage base(100,100,QImage::Format_ARGB32);base.fill(Qt::white);
     ImageDocument doc;check(doc.setImage(base,error),"document image");
     Annotation custom{EditTool::Stamp,{2,2},{97,97},Qt::red,4,"custom",true,{},bytes};
     check(doc.addAnnotation(custom,error)&&doc.image().pixelColor(50,50)==QColor("#258c80")&&doc.image().pixelColor(2,2)==QColor(Qt::white),"custom stamp rendering");
