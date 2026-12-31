@@ -334,14 +334,15 @@ QImage appendScrollFrame(const QImage& base,const QImage& frame,QString& error,S
     const auto a=base.convertToFormat(QImage::Format_ARGB32),b=frame.convertToFormat(QImage::Format_ARGB32);
     if(a.isNull()||b.isNull()){error=QStringLiteral("Not enough image memory.");return {};}
     auto overlap=uniqueVerticalOverlap(lineHashes(a,axis),lineHashes(b,axis),16);
-    if(!overlap)overlap=confidentApproximateOverlap(a,b,axis);
+    bool tolerantMatch=false;
+    if(!overlap){overlap=confidentApproximateOverlap(a,b,axis);tolerantMatch=overlap>0;}
     if(!overlap){error=QStringLiteral("No unique high-confidence overlap of at least 16 pixels along the scrolling axis. Avoid repeated patterns, sticky content and large changes in the overlap.");return {};}
     if(vertical){
-        for(std::size_t y=0;y<overlap;++y)if(std::memcmp(a.constScanLine(a.height()-int(overlap)+int(y)),b.constScanLine(int(y)),std::size_t(a.width())*4)){
+        if(!tolerantMatch)for(std::size_t y=0;y<overlap;++y)if(std::memcmp(a.constScanLine(a.height()-int(overlap)+int(y)),b.constScanLine(int(y)),std::size_t(a.width())*4)){
             error=QStringLiteral("Overlap pixel comparison failed.");return {};
         }
     }else{
-        for(int y=0;y<a.height();++y)if(std::memcmp(a.constScanLine(y)+(a.width()-int(overlap))*4,b.constScanLine(y),overlap*4)){
+        if(!tolerantMatch)for(int y=0;y<a.height();++y)if(std::memcmp(a.constScanLine(y)+(a.width()-int(overlap))*4,b.constScanLine(y),overlap*4)){
             error=QStringLiteral("Overlap pixel comparison failed.");return {};
         }
     }
