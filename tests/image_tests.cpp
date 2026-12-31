@@ -61,6 +61,13 @@ int main(int argc, char** argv) {
     bool tolerantUsed=true;
     auto merged=appendScrollFrame(longImage.copy(0,0,16,40),longImage.copy(0,20,16,44),error,StitchAxis::Vertical,true,&tolerantUsed);
     check(merged.size()==longImage.size()&&merged==longImage&&!tolerantUsed,"exact scrolling merge reports exact match");
+    auto sparseBase=longImage.copy(0,0,16,40);
+    auto sparseNext=longImage.copy(0,20,16,44);
+    sparseNext.setPixel(3,5,qRgb(220,15,90));
+    bool sparseTolerantUsed=false;
+    const auto sparseMerged=appendScrollFrame(sparseBase,sparseNext,error,StitchAxis::Vertical,true,&sparseTolerantUsed);
+    check(sparseMerged.size()==longImage.size()&&sparseMerged==longImage&&sparseTolerantUsed,"sparse overlap change uses flagged high-confidence tolerant join");
+    check(appendScrollFrame(sparseBase,sparseNext,error).isNull(),"local file append remains exact-only by default");
     QImage blank(16,40,QImage::Format_ARGB32);blank.fill(Qt::white);
     check(appendScrollFrame(blank,blank,error).isNull(),"ambiguous scrolling merge refused");
     const auto repeatedFrame=longImage.copy(0,0,16,40);
