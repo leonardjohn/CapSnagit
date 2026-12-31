@@ -1,5 +1,5 @@
 # CapSnagit
-**Offline-first cross-platform screen capture project** · Acceptance development preview · v0.45.0-preview
+**Offline-first cross-platform screen capture project** · Acceptance development preview · v0.46.0-preview
 
 Target: macOS (Intel and Apple Silicon), Windows, Linux (X11 and Wayland). Independent, original desktop application inspired by screen capture workflows, not a copy of Snagit. No external account, no telemetry, no automatic upload. This is a partial development candidate, NOT a complete Snagit replacement or a production release.
 
@@ -73,7 +73,7 @@ Use File > Save editable project as to choose a private .capsnap file; open with
 
 Install trusted local Tesseract and language data; CapSnagit never downloads models or sends images/recognized text over the network. Choose Edit > Review text / sensitive data (local OCR), enter installed language codes (e.g. `eng` or `eng+chi_sim`). Local TSV operation is bounded to 30 seconds, 4 MiB output and 4,096 words; cancel/failure leaves the workspace unchanged. Review/edit text and explicitly copy. Select a word to locate it on image; cover it or create a simple editable text patch with replacement text and opaque background color. No arbitrary backdrop reconstruction or font matching.
 
-Sensitive review proposes heuristic emails, Luhn card-like numbers, phone-like numbers and labeled secrets. All start unchecked; inspect pixels/confidence, check only wanted matches, apply solid covers as one undoable action. OCR and patterns can miss or misidentify data. Review every pixel before separate redacted PNG export; soft blur, text patch and ordinary export are not secure redaction.
+Sensitive review proposes heuristic emails, phone-like numbers, Luhn-valid card numbers, formatted US SSNs, checksum-valid IBANs, common GitHub/AWS/Google/Stripe credential prefixes, JWT-like tokens, PEM private-key headers and labeled secrets. All start unchecked; inspect pixels/confidence, check only wanted matches, apply solid covers as one undoable action. The patterns are local and heuristic, not an exhaustive scanner; false positives and misses are expected. Review every pixel before separate redacted PNG export; soft blur, text patch and ordinary export are not secure redaction.
 
 Only explicit "Save snapshot + reviewed text to library" and separate consent persist reviewed OCR text (65,536 characters maximum). It may contain sensitive content even when the image is covered; not encrypted, search opt-in, clearing not secure deletion. Local OCR scratch PNG removal checked after completion; OS storage policies and executable trust remain the owner's responsibility.
 
