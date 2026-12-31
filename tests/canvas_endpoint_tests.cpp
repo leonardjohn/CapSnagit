@@ -55,12 +55,13 @@ int main(int argc,char** argv){
     mouse(canvas,QEvent::MouseButtonRelease,posFor(d,image.size(),{25,25}),Qt::LeftButton,Qt::NoButton);
     check(selections==1&&endpoint==-1,"disabling handles preserves normal canvas selection");
     int modifierSelections=0;bool additive=false;QPoint selectedFrom,selectedTo;
-    canvas.onSelectionWithModifiers=[&](QPoint from,QPoint to,bool add){++modifierSelections;additive=add;selectedFrom=from;selectedTo=to;};
+    canvas.onSelectionWithModifiers=[&](QPoint from,QPoint to,bool add){++modifierSelections;additive=add;selectedFrom=from;selectedTo=to;};canvas.setMultiSelectEnabled(true);
     const QPointF marqueeStart=posFor(d,image.size(),{10,12}),marqueeEnd=posFor(d,image.size(),{35,42});
     mouse(canvas,QEvent::MouseButtonPress,marqueeStart,Qt::LeftButton,Qt::LeftButton,Qt::ShiftModifier);
     mouse(canvas,QEvent::MouseMove,marqueeEnd,Qt::NoButton,Qt::LeftButton,Qt::ShiftModifier);
     mouse(canvas,QEvent::MouseButtonRelease,marqueeEnd,Qt::LeftButton,Qt::NoButton,Qt::ShiftModifier);
     check(modifierSelections==1&&additive&&selectedFrom==QPoint(10,12)&&selectedTo==QPoint(35,42),"Shift-drag is delivered as an additive image-coordinate marquee");
     check(canvas.accessibleDescription().contains("Hold Shift and drag"),"multi-selection gesture is described to accessibility clients");
+    canvas.setMultiSelectEnabled(false);check(!canvas.accessibleDescription().contains("Hold Shift and drag"),"multi-selection guidance clears outside Select mode");
     return 0;
 }
