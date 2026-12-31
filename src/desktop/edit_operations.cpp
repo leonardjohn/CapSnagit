@@ -446,14 +446,14 @@ QImage assembleScrollGrid(const std::vector<QImage>& tiles,int rows,int columns,
     for(int r=0;r<rows;++r){
         QImage strip=tiles[std::size_t(r*columns)];
         for(int c=1;c<columns;++c){
-            auto next=appendScrollFrame(strip,tiles[std::size_t(r*columns+c)],error,StitchAxis::Horizontal);
+            auto next=appendScrollFrame(strip,tiles[std::size_t(r*columns+c)],error,StitchAxis::Horizontal,false);
             if(next.isNull()){
                 error=QStringLiteral("Row %1, column %2: %3").arg(r+1).arg(c+1).arg(error);return {};
             }
             strip=std::move(next);
         }
         if(r==0){result=std::move(strip);continue;}
-        auto next=appendScrollFrame(result,strip,error,StitchAxis::Vertical);
+        auto next=appendScrollFrame(result,strip,error,StitchAxis::Vertical,false);
         if(next.isNull()){
             error=QStringLiteral("Between rows %1 and %2: %3").arg(r).arg(r+1).arg(error);return {};
         }
