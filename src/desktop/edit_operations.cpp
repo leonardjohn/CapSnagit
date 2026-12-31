@@ -53,7 +53,8 @@ QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
     return result;
 }
 bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
-                     const QColor& color,int thickness,const QString& text,const std::vector<QPoint>& points,const QByteArray& asset){
+                     const QColor& color,int thickness,const QString& text,const std::vector<QPoint>& points,const QByteArray& asset,
+                     const QString& fontFamily,int textAlignment,bool bold){
     if(result.isNull()||isGeometryTool(tool)||tool==EditTool::Select||!result.rect().contains(from)||!result.rect().contains(to)||
        (from==to&&tool!=EditTool::Text&&tool!=EditTool::Step&&!isStrokeTool(tool))||
        ((tool==EditTool::Text||tool==EditTool::Callout||tool==EditTool::Step)&&text.trimmed().isEmpty()))return false;
@@ -123,22 +124,26 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
     case EditTool::Highlight:
         ink.setAlpha(85); painter.fillRect(region,ink); break;
     case EditTool::Text: {
-        QFont font=painter.font(); font.setPixelSize(std::clamp(thickness*5,12,128)); font.setBold(true);
-        painter.setFont(font); painter.drawText(from,text.left(2048)); break;
+        QFont font=painter.font();if(!fontFamily.isEmpty())font.setFamily(fontFamily);
+        font.setPixelSize(std::clamp(thickness*5,12,128));font.setBold(bold);
+        painter.setFont(font);painter.drawText(from,text.left(2048));break;
     }
     case EditTool::TextPatch:{
         ink.setAlpha(255);painter.fillRect(region,ink);
         if(!text.isEmpty()){
             painter.setClipRect(region);
-            QFont font=painter.font();font.setPixelSize(std::clamp(thickness*4,6,128));painter.setFont(font);
+            QFont font=painter.font();if(!fontFamily.isEmpty())font.setFamily(fontFamily);
+            font.setPixelSize(std::clamp(thickness*4,6,128));font.setBold(bold);painter.setFont(font);
             const int brightness=(ink.red()*299+ink.green()*587+ink.blue()*114)/1000;
             painter.setPen(brightness>=150?Qt::black:Qt::white);
-            painter.drawText(region,Qt::TextWordWrap|Qt::AlignLeft|Qt::AlignVCenter,text);
+            const Qt::Alignment alignment=textAlignment==1?Qt::AlignHCenter:textAlignment==2?Qt::AlignRight:Qt::AlignLeft;
+            painter.drawText(region,Qt::TextWordWrap|alignment|Qt::AlignVCenter,text);
         }
         break;
     }
     case EditTool::Callout:{
-        QFont font=painter.font();font.setPixelSize(std::clamp(thickness*3,12,72));font.setBold(true);painter.setFont(font);
+        QFont font=painter.font();if(!fontFamily.isEmpty())font.setFamily(fontFamily);
+        font.setPixelSize(std::clamp(thickness*3,12,72));font.setBold(bold);painter.setFont(font);
         const int maxW=std::max(1,std::min(result.width(),320)),maxH=result.height();
         const int padding=std::min(8,std::max(0,(maxW-1)/4));
         const QRect measure(0,0,std::max(1,maxW-2*padding),maxH);
@@ -147,7 +152,8 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
         QRect box(std::clamp(from.x(),0,result.width()-boxW),std::clamp(from.y(),0,result.height()-boxH),boxW,boxH);
         painter.drawLine(box.center(),to);painter.setBrush(Qt::white);painter.drawRoundedRect(box,5,5);
         painter.setPen(Qt::black);
-        painter.drawText(box.adjusted(padding,padding,-padding,-padding),Qt::TextWordWrap|Qt::AlignCenter,text);
+        const Qt::Alignment alignment=textAlignment==1?Qt::AlignHCenter:textAlignment==2?Qt::AlignRight:Qt::AlignLeft;
+        painter.drawText(box.adjusted(padding,padding,-padding,-padding),Qt::TextWordWrap|alignment|Qt::AlignVCenter,text);
         break;
     }
     case EditTool::Step:{
