@@ -325,13 +325,13 @@ MainWindow::MainWindow() {
     });
     connect(tool_,&QComboBox::currentIndexChanged,this,[this](int){
         const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
-        preview_->setStrokeMode(isStrokeTool(tool));
+        preview_->setStrokeMode(isStrokeTool(tool));preview_->setMultiSelectEnabled(tool==EditTool::Select);
         textAlign_->setEnabled(tool==EditTool::Text||tool==EditTool::Callout);
         font_->setEnabled(tool==EditTool::Text||tool==EditTool::Callout);
         fillStyle_->setEnabled(supportsFillStyle(tool));fillColor2Button_->setEnabled(supportsFillStyle(tool)&&fillStyle_->currentData().toInt()==2);
         if(tool!=EditTool::Select)selectLayer(-1);
         if(tool==EditTool::Callout)statusBar()->showMessage(tr("Drag from text box position to target; enter callout text."),8000);
-        else if(tool==EditTool::Select)statusBar()->showMessage(tr("Click a visible layer or drag its anchors. Scroll to pan when zoomed."),8000);
+        else if(tool==EditTool::Select)statusBar()->showMessage(tr("Click a visible layer; Shift-drag to add layers to a group; drag a selected layer to move the group. Scroll to pan when zoomed."),8000);
         else if(tool==EditTool::Stamp)statusBar()->showMessage(tr("Drag a rectangle for an original symbol or a local custom image."),8000);
         else if(tool==EditTool::TextPatch)statusBar()->showMessage(tr("Drag a rectangle for a reviewed information overlay."),8000);
         else if(tool==EditTool::Step)statusBar()->showMessage(tr("Click to place a numbered step."),8000);
