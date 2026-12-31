@@ -138,12 +138,12 @@ bool captureGuideSequence(QWidget* editor, QWidget* main,GuideDocument& guide){
         });
     };
     clickCapture.onClick=[&](QPoint point){
-        if(!clickMode||!gate.canCapture()||clickPending||!geometry.contains(point))return;
+        if(!clickMode||!gate.canCapture()||clickPending||!geometry.contains(point)||controller.frameGeometry().contains(point))return;
         clickPending=true;pendingClick=point;
         status->setText(QObject::tr("ACTIVE — left click detected. Capturing the step after a short delay…"));
         clickTimer.start(350);
     };
-    clickCapture.onUnavailable=[&]{ended(QObject::tr("Click listener stopped unexpectedly. Review the steps already captured."));};
+    clickCapture.onUnavailable=[&]{controller.show();controller.raise();ended(QObject::tr("Click listener stopped unexpectedly. Review the steps already captured."));};
     QObject::connect(mode,&QComboBox::currentIndexChanged,&controller,[&](int i){interval->setEnabled(i==1&&!started);});
     QObject::connect(start,&QPushButton::clicked,&controller,[&]{
         if(!gate.start(limit->value()))return;
