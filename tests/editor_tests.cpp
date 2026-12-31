@@ -26,6 +26,7 @@ int main(int argc,char** argv){
     check(imageDisplayRect(QSize(100,100),QSize(10,10),99).isEmpty(),"invalid zoom");
     check(imageDisplayRect(QSize(100,100),QSize(32768,1),0).height()==1,"thin image stays visible");
     QString error;
+    QImage base(100,100,QImage::Format_ARGB32);base.fill(Qt::white);
     Annotation a{EditTool::Rectangle,{10,10},{20,20},Qt::red,2,{},true};
     Annotation b{EditTool::Rectangle,{15,15},{25,25},Qt::blue,2,{},true};
     check(hitAnnotation({a,b},QSize(100,100),{15,18})==1,"topmost visible outline hit");
@@ -76,7 +77,6 @@ int main(int argc,char** argv){
     const auto stamp=decodeStamp(bytes);check(stamp.size()==QSize(96,96)&&stamp.pixelColor(0,0).alpha()==0&&stamp.pixelColor(48,48)==QColor("#258c80"),"stamp dimensions and alpha");
     check(stamp.textKeys().isEmpty(),"stamp strips metadata");
     check(!validStamp("custom",QByteArray("invalid"))&&!validStamp("unknown",{})&&!validStamp("check",bytes),"invalid stamps rejected");
-    QImage base(100,100,QImage::Format_ARGB32);base.fill(Qt::white);
     ImageDocument doc;check(doc.setImage(base,error),"document image");
     Annotation custom{EditTool::Stamp,{2,2},{97,97},Qt::red,4,"custom",true,{},bytes};
     check(doc.addAnnotation(custom,error)&&doc.image().pixelColor(50,50)==QColor("#258c80")&&doc.image().pixelColor(2,2)==QColor(Qt::white),"custom stamp rendering");
@@ -108,6 +108,20 @@ int main(int argc,char** argv){
     const auto styledBytes=styledFile.readAll();styledFile.close();
     check(styledBytes.contains(R"("schema":5)")&&styledBytes.contains(R"("fontFamily":"DejaVu Sans")"),
           "schema 5 style manifest fields");
+    Annotation italicCallout=styledCallout;italicCallout.italic=true;italicCallout.underline=true;
+    check(validAnnotation(italicCallout,base.size(),error),"italic and underline metadata validates");
+    const auto italicRender=renderAnnotations(base,{italicCallout},error);
+    check(!italicRender.isNull()&&italicRender!=styledRender,"italic and underline change rendered glyphs");
+    ImageDocument italicDoc;check(italicDoc.setImage(base,error)&&italicDoc.addAnnotation(italicCallout,error),"italic callout document created");
+    const auto italicPath=dir.filePath("italic.capsnap");
+    check(italicDoc.saveProject(italicPath,false,error),"schema 6 italic project saved");
+    QFile italicFile(italicPath);check(italicFile.open(QIODevice::ReadOnly),"read schema 6 project");
+    const auto italicBytes=italicFile.readAll();italicFile.close();
+    check(italicBytes.contains(R"("schema":6)")&&italicBytes.contains(R"("italic":true)")&&italicBytes.contains(R"("underline":true)"),"schema 6 stores italic and underline");
+    ImageDocument italicReopened;
+    check(italicReopened.openProject(italicPath,error)&&italicReopened.annotations().size()==1&&italicReopened.annotations()[0].italic&&italicReopened.annotations()[0].underline,"schema 6 italic exact roundtrip");
+    auto invalidTextStyle=a;invalidTextStyle.italic=true;
+    check(!validAnnotation(invalidTextStyle,base.size(),error),"non-text annotations reject italic metadata");
     Annotation pointText{EditTool::Text,{50,50},{50,50},Qt::black,4,"Align",true};
     pointText.fontFamily=QStringLiteral("DejaVu Sans");pointText.bold=false;
     const auto leftText=renderAnnotations(base,{pointText},error);
