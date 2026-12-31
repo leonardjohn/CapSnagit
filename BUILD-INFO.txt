@@ -1,7 +1,7 @@
 Project: CapSnagit
-Version: 0.44.0-preview
+Version: 0.45.0-preview
 Scope: incomplete development candidate, no production parity certification
-Current milestone: P3.1 confidence-based guided scroll overlap, rebased on the P2.18 editor integration. Exact overlap remains preferred; tolerant matches require a unique low-error candidate, full-overlap verification and at least 16 newly revealed pixels, and are flagged for seam review. Synthetic regression tests and cross-platform CI pending; native scrolling/Retina acceptance remains open.
+Current milestone: P3.2 opt-in click-triggered guide steps, stacked on P3.1 confidence-based guided scroll overlap and P2.18 precise canvas geometry hit testing. Windows WH_MOUSE_LL, macOS listen-only Core Graphics event tap with Input Monitoring consent, and Linux X11 Button1Mask polling trigger one bounded in-memory frame and mapped step marker. No keyboard/text/button-up handling or persistent click history; Wayland/XWayland/offscreen fail closed. Code and documentation committed; exact-head CI has not yet run. Native permission, focus, timing, privacy and multi-display acceptance remain pending.
 Repository: leonardjohn/CapSnagit (public; owner changed visibility 2026-12-27)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture requires XDG Desktop Portal ScreenCast, PipeWire and Qt Multimedia FFmpeg support
