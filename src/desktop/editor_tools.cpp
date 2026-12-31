@@ -20,6 +20,99 @@
 #include <algorithm>
 #include <cmath>
 namespace capsnag {
+namespace {
+double segmentDistanceSquared(QPoint p,QPoint a,QPoint b){
+    const double dx=double(b.x())-a.x(),dy=double(b.y())-a.y();
+    const double length=dx*dx+dy*dy;
+    if(length<=0.0){const double x=double(p.x())-a.x(),y=double(p.y())-a.y();return x*x+y*y;}
+    const double t=std::clamp(((double(p.x())-a.x())*dx+(double(p.y())-a.y())*dy)/length,0.0,1.0);
+    const double x=double(p.x())-(a.x()+t*dx),y=double(p.y())-(a.y()+t*dy);
+    return x*x+y*y;
+}
+bool nearSegment(QPoint p,QPoint a,QPoint b,double tolerance){
+    return segmentDistanceSquared(p,a,b)<=tolerance*tolerance;
+}
+bool nearPath(QPoint p,const std::vector<QPoint>& points,double tolerance,bool closed=false){
+    if(points.size()<2)return false;
+    for(std::size_t i=1;i<points.size();++i)if(nearSegment(p,points[i-1],points[i],tolerance))return true;
+    return closed&&points.front()!=points.back()&&nearSegment(p,points.back(),points.front(),tolerance);
+}
+bool pointInPolygon(QPoint p,const std::vector<QPoint>& points){
+    if(points.size()<3)return false;
+    bool inside=false;
+    for(std::size_t i=0,j=points.size()-1;i<points.size();j=i++){
+        const auto a=points[i],b=points[j];
+        if((a.y()>p.y())!=(b.y()>p.y())){
+            const double x=double(b.x()-a.x())*double(p.y()-a.y())/double(b.y()-a.y())+a.x();
+            if(double(p.x())<x)inside=!inside;
+        }
+    }
+    return inside;
+}
+bool pointInTriangle(QPoint p,QPoint a,QPoint b,QPoint c){
+    const auto cross=[](QPoint x,QPoint y,QPoint z){return double(y.x()-x.x())*(z.y()-x.y())-double(y.y()-x.y())*(z.x()-x.x());};
+    const double x=cross(a,b,p),y=cross(b,c,p),z=cross(c,a,p);
+    const bool negative=x<0.0||y<0.0||z<0.0,positive=x>0.0||y>0.0||z>0.0;
+    return !(negative&&positive);
+}
+bool filledShape(const Annotation& layer){
+    if(layer.fillStyle==0)return false;
+    if(layer.fillStyle>=1)return true;
+    return layer.tool==EditTool::FilledRectangle||layer.tool==EditTool::FilledEllipse||layer.tool==EditTool::Polygon;
+}
+bool hitRectangle(const QRect& bounds,QPoint p,int tolerance,bool filled){
+    if(filled)return bounds.contains(p);
+    const QRect outer=bounds.adjusted(-tolerance,-tolerance,tolerance,tolerance);
+    const QRect inner=bounds.adjusted(tolerance,tolerance,-tolerance,-tolerance);
+    return outer.contains(p)&&(inner.width()<=0||inner.height()<=0||!inner.contains(p));
+}
+bool hitEllipse(const QRect& bounds,QPoint p,int tolerance,bool filled){
+    const double rx=std::max(0.5,double(bounds.width())/2.0),ry=std::max(0.5,double(bounds.height())/2.0);
+    const double cx=double(bounds.left())+(double(bounds.width())-1.0)/2.0,cy=double(bounds.top())+(double(bounds.height())-1.0)/2.0;
+    const auto ellipseValue=[&](double xRadius,double yRadius){
+        const double x=(double(p.x())-cx)/xRadius,y=(double(p.y())-cy)/yRadius;return x*x+y*y;
+    };
+    if(filled)return ellipseValue(rx,ry)<=1.0;
+    const double outer=ellipseValue(rx+tolerance,ry+tolerance);
+    const double inner=ellipseValue(std::max(0.5,rx-tolerance),std::max(0.5,ry-tolerance));
+    return outer<=1.0&&inner>=1.0;
+}
+bool hitArrowHead(QPoint p,QPoint tip,QPoint other,int tolerance,bool filled){
+    const double dx=double(tip.x())-other.x(),dy=double(tip.y())-other.y(),length=std::hypot(dx,dy);
+    if(length<=0.0)return false;
+    const double size=std::min(double(std::max(10,tolerance*2)),length*0.45);
+    const double angle=std::atan2(dy,dx);
+    const QPoint a(int(std::lround(tip.x()-size*std::cos(angle-0.5))),int(std::lround(tip.y()-size*std::sin(angle-0.5))));
+    const QPoint b(int(std::lround(tip.x()-size*std::cos(angle+0.5))),int(std::lround(tip.y()-size*std::sin(angle+0.5))));
+    return filled?pointInTriangle(p,tip,a,b):(nearSegment(p,tip,a,tolerance)||nearSegment(p,tip,b,tolerance));
+}
+bool preciseAnnotationHit(const Annotation& layer,QSize canvas,QPoint point){
+    const int tolerance=std::max(4,layer.thickness/2+2);
+    const QRect bounds=annotationAnchors(layer).normalized();
+    switch(layer.tool){
+    case EditTool::Rectangle:case EditTool::FilledRectangle:
+        return hitRectangle(bounds,point,tolerance,filledShape(layer));
+    case EditTool::Ellipse:case EditTool::FilledEllipse:
+        return hitEllipse(bounds,point,tolerance,filledShape(layer));
+    case EditTool::Polygon:
+        return (filledShape(layer)&&pointInPolygon(point,layer.points))||nearPath(point,layer.points,tolerance,true);
+    case EditTool::Pen:case EditTool::Marker:
+        return nearPath(point,layer.points,std::max(4.0,double(layer.thickness)*(layer.tool==EditTool::Marker?1.5:0.5)));
+    case EditTool::Line:case EditTool::DashedLine:
+        return nearSegment(point,layer.from,layer.to,tolerance);
+    case EditTool::Arrow:{
+        if(nearSegment(point,layer.from,layer.to,tolerance))return true;
+        return hitArrowHead(point,layer.to,layer.from,tolerance,true);
+    }
+    case EditTool::ArrowOpen:case EditTool::ArrowDouble:{
+        if(nearSegment(point,layer.from,layer.to,tolerance)||hitArrowHead(point,layer.to,layer.from,tolerance,false))return true;
+        return layer.tool==EditTool::ArrowDouble&&hitArrowHead(point,layer.from,layer.to,tolerance,false);
+    }
+    default:
+        Q_UNUSED(canvas);return annotationHitBounds(layer,canvas).contains(point);
+    }
+}
+}
 bool supportsEndpointHandles(EditTool tool){return tool==EditTool::Arrow||tool==EditTool::ArrowOpen||tool==EditTool::ArrowDouble||tool==EditTool::Line||tool==EditTool::DashedLine||tool==EditTool::Callout;}
 QStringList originalStampIds(){return {"check","cross","warning","star","pointer","cursor-marker"};}
 QImage decodeStamp(const QByteArray& bytes){
@@ -109,7 +202,7 @@ int hitAnnotation(const std::vector<Annotation>& layers,QSize canvas,QPoint poin
     if(!QRect(QPoint(0,0),canvas).contains(point))return -1;
     for(std::size_t i=layers.size();i>0;--i){
         const auto& layer=layers[i-1];
-        if(layer.visible&&annotationHitBounds(layer,canvas).contains(point))return int(i-1);
+        if(layer.visible&&annotationHitBounds(layer,canvas).contains(point)&&preciseAnnotationHit(layer,canvas,point))return int(i-1);
     }return -1;
 }
 bool translateAnnotation(Annotation& layer,QSize canvas,QPoint delta,int grid,QString& error){
