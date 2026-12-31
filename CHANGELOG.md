@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.33.0-preview — direct canvas multi-layer editing
+
+- Add modifier-driven additive/toggle selection of visible annotation layers directly on the editing canvas (Shift, Ctrl or Command-click).
+- Drag any selected layer to move the selected group in one bounded undo transaction; use existing anchor-alignment commands on the same group.
+- Keep hidden layers, privacy effects and text patches out of group operations; preserve single-layer editing behavior and conservative anchor/glyph hit bounds.
+- Add an offscreen UI regression for mouse modifier forwarding and update the capability matrix, README, architecture, requirements and test plan. Exact shape hit masks and live visual acceptance remain pending.
+
 ## 0.33.0-preview — live drag-region capture
 
 - Add a live full-display selection overlay for region capture on providers with stable display identities (macOS CoreGraphics, Windows DXGI, Linux X11).

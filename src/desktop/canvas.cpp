@@ -188,6 +188,7 @@ void Canvas::mouseReleaseEvent(QMouseEvent* e) {
     if (!dragging_ || e->button()!=Qt::LeftButton) return;
     dragging_=false; to_=e->position().toPoint();keyboardPoint_=imagePoint(to_);updateKeyboardDescription();update();
     if(strokeMode_&&onStroke){appendStrokePoint(to_);auto points=std::move(strokePoints_);strokePoints_.clear();onStroke(std::move(points));}
+    else if(onSelectionWithModifiers)onSelectionWithModifiers(imagePoint(from_),imagePoint(to_),int(e->modifiers().toInt()));
     else if (onSelection) onSelection(imagePoint(from_),imagePoint(to_));
 }
 }

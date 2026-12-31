@@ -265,13 +265,14 @@ MainWindow::MainWindow() {
     connect(export_,&QPushButton::clicked,this,&MainWindow::exportImage);
     connect(color,&QPushButton::clicked,this,[this]{ const auto selected=QColorDialog::getColor(color_,this,tr("Annotation color"),QColorDialog::ShowAlphaChannel);if(selected.isValid())color_=selected; });
     preview_->onSelection=[this](QPoint from,QPoint to){applySelection(from,to);};
+    preview_->onSelectionWithModifiers=[this](QPoint from,QPoint to,int modifiers){moveSelection(from,to,modifiers);};
     preview_->onStroke=[this](std::vector<QPoint> points){applyStroke(std::move(points));};
     connect(tool_,&QComboBox::currentIndexChanged,this,[this](int){
         const auto tool=static_cast<EditTool>(tool_->currentData().toInt());
         preview_->setStrokeMode(isStrokeTool(tool));
         if(tool!=EditTool::Select)selectLayer(-1);
         if(tool==EditTool::Callout)statusBar()->showMessage(tr("Drag from text box position to target; enter callout text."),8000);
-        else if(tool==EditTool::Select)statusBar()->showMessage(tr("Click a visible layer or drag its anchors. Scroll to pan when zoomed."),8000);
+        else if(tool==EditTool::Select)statusBar()->showMessage(tr("Click a visible layer to select; Shift/Ctrl/Command-click adds or removes layers. Drag any selected layer to move the group; use Align selected layer anchors for group alignment. Scroll to pan when zoomed."),10000);
         else if(tool==EditTool::Stamp)statusBar()->showMessage(tr("Drag a rectangle for an original symbol or a local custom image."),8000);
         else if(tool==EditTool::TextPatch)statusBar()->showMessage(tr("Drag a rectangle for a reviewed information overlay."),8000);
         else if(tool==EditTool::Step)statusBar()->showMessage(tr("Click to place a numbered step."),8000);
@@ -303,7 +304,7 @@ void MainWindow::updateWorkspace(const QString& message) {
     ocr_->setEnabled(has&&!ocrBusy_);tileGrid_->setEnabled(idle&&!ocrBusy_);manualSeam_->setEnabled(has&&!ocrBusy_);
     details_->setText(state.hasImage()?tr("%1 × %2 pixels · %3 layers · %4").arg(state.width()).arg(state.height()).arg(document_.annotations().size()).arg(unsaved_?tr("Unsaved changes"):tr("Saved / opened")):tr("No image loaded"));
     if(availability_==CaptureAvailability::PortalRequired)details_->setText(details_->text()+tr(" · Wayland display capture unavailable"));
-    preview_->setEnabled(has);preview_->setImage(document_.image());selectedLayer_=-1;zoom_->setEnabled(has);snap_->setEnabled(has);statusBar()->showMessage(message,8000);
+    preview_->setEnabled(has);preview_->setImage(document_.image());selectedLayer_=-1;selectedLayers_.clear();zoom_->setEnabled(has);snap_->setEnabled(has);statusBar()->showMessage(message,8000);
 }
 void MainWindow::closeEvent(QCloseEvent* event){
     if(document_.workspace().busy()||ocrBusy_||!approveReplaceDocument()){event->ignore();return;}hotkeys_.stop();event->accept();
@@ -691,7 +692,20 @@ void MainWindow::applySelection(QPoint from,QPoint to) {
 }
 void MainWindow::selectLayer(int index){
     selectedLayer_=index>=0&&index<int(document_.annotations().size())?index:-1;
-    preview_->setSelectionRectangle(selectedLayer_>=0?annotationHitBounds(document_.annotations()[std::size_t(selectedLayer_)],document_.image().size()):QRect{});
+    selectedLayers_.clear();if(selectedLayer_>=0)selectedLayers_.push_back(selectedLayer_);
+    refreshSelectionOverlay();
+}
+void MainWindow::refreshSelectionOverlay(){
+    QRect bounds;
+    bool first=true;
+    for(int index:selectedLayers_){
+        if(index<0||index>=int(document_.annotations().size()))continue;
+        const auto& layer=document_.annotations()[std::size_t(index)];
+        if(!layer.visible)continue;
+        const QRect hit=annotationHitBounds(layer,document_.image().size());
+        bounds=first?hit:bounds.united(hit);first=false;
+    }
+    preview_->setSelectionRectangle(first?QRect{}:bounds);
 }
 bool MainWindow::commitSelected(Annotation layer,const QString& message){
     if(selectedLayer_<0||selectedLayer_>=int(document_.annotations().size())||document_.workspace().busy())return false;
@@ -701,18 +715,56 @@ bool MainWindow::commitSelected(Annotation layer,const QString& message){
     QString reason;if(!document_.updateAnnotation(index,std::move(layer),reason)){error(reason);return false;}
     unsaved_=true;scrollAnchorValid_=false;updateWorkspace(message);selectLayer(index);return true;
 }
-void MainWindow::moveSelection(QPoint from,QPoint to){
-    selectLayer(hitAnnotation(document_.annotations(),document_.image().size(),from));
-    if(selectedLayer_<0){statusBar()->showMessage(tr("No visible layer selected."),4000);return;}
-    if(from==to){statusBar()->showMessage(tr("Layer %1 selected").arg(selectedLayer_+1),4000);return;}
-    auto layer=document_.annotations()[std::size_t(selectedLayer_)];const auto prior=layer.from;
-    QString reason;if(!translateAnnotation(layer,document_.image().size(),to-from,snap_->currentData().toInt(),reason)){error(reason);return;}
+void MainWindow::moveSelection(QPoint from,QPoint to,int modifiers){
+    if(document_.workspace().busy())return;
+    const int hit=hitAnnotation(document_.annotations(),document_.image().size(),from);
+    const auto flags=Qt::KeyboardModifiers(modifiers);
+    const bool additive=flags.testFlag(Qt::ShiftModifier)||flags.testFlag(Qt::ControlModifier)||flags.testFlag(Qt::MetaModifier);
+    if(additive){
+        if(hit<0){statusBar()->showMessage(tr("No visible layer at that point."),3000);return;}
+        const auto it=std::find(selectedLayers_.begin(),selectedLayers_.end(),hit);
+        if(it==selectedLayers_.end())selectedLayers_.push_back(hit);
+        else selectedLayers_.erase(it);
+        selectedLayer_=selectedLayers_.empty()?-1:selectedLayers_.back();
+        refreshSelectionOverlay();
+        statusBar()->showMessage(tr("%1 layer(s) selected. Drag a selected layer to move the group; privacy effects require individual review.")
+            .arg(selectedLayers_.size()),5000);
+        return;
+    }
+    if(hit<0){selectLayer(-1);statusBar()->showMessage(tr("No visible layer selected."),3000);return;}
+    if(std::find(selectedLayers_.begin(),selectedLayers_.end(),hit)==selectedLayers_.end())selectLayer(hit);
+    else selectedLayer_=hit;
+    refreshSelectionOverlay();
+    if(from==to){statusBar()->showMessage(tr("%1 layer(s) selected").arg(selectedLayers_.size()),3000);return;}
+    QString reason;
+    if(selectedLayers_.size()>1){
+        if(!document_.translateAnnotations(selectedLayers_,to-from,snap_->currentData().toInt(),reason)){error(reason);return;}
+        unsaved_=true;scrollAnchorValid_=false;
+        const auto retainedSelection=selectedLayers_;
+        updateWorkspace(tr("Selected layers moved together — undo restores the group"));
+        selectedLayers_=retainedSelection;
+        selectedLayer_=selectedLayers_.empty()?-1:selectedLayers_.back();
+        refreshSelectionOverlay();
+        return;
+    }
+    auto layer=document_.annotations()[std::size_t(selectedLayer_)];
+    const auto prior=layer.from;
+    if(!translateAnnotation(layer,document_.image().size(),to-from,snap_->currentData().toInt(),reason)){error(reason);return;}
     if(layer.from!=prior)commitSelected(std::move(layer),tr("Layer moved — undo restores previous position"));
 }
 void MainWindow::alignSelected(LayerAlign align){
     if(document_.workspace().busy()||selectedLayer_<0||selectedLayer_>=int(document_.annotations().size())){statusBar()->showMessage(tr("Use Select / move to choose a visible layer first."),4000);return;}
+    QString reason;
+    if(selectedLayers_.size()>1){
+        const auto retainedSelection=selectedLayers_;
+        if(!document_.alignAnnotations(selectedLayers_,align,reason)){error(reason);return;}
+        unsaved_=true;scrollAnchorValid_=false;
+        updateWorkspace(tr("Selected layer anchors aligned together"));
+        selectedLayers_=retainedSelection;selectedLayer_=selectedLayers_.back();refreshSelectionOverlay();
+        return;
+    }
     auto layer=document_.annotations()[std::size_t(selectedLayer_)];const auto prior=layer.from;
-    QString reason;if(!alignAnnotation(layer,document_.image().size(),align,reason)){error(reason);return;}
+    if(!alignAnnotation(layer,document_.image().size(),align,reason)){error(reason);return;}
     if(layer.from!=prior)commitSelected(std::move(layer),tr("Layer anchors aligned"));
 }
 void MainWindow::duplicateSelected(){

@@ -18,6 +18,8 @@ public:
     void setZoomPercent(int percent);
     void setStrokeMode(bool active);
     std::function<void(QPoint,QPoint)> onSelection;
+    // Mouse selection callback carries modifiers for additive/toggle layer selection.
+    std::function<void(QPoint,QPoint,int)> onSelectionWithModifiers;
     std::function<void(std::vector<QPoint>)> onStroke;
     std::function<void(QPoint, QPoint, bool)> onKeyboardPosition;
 protected:

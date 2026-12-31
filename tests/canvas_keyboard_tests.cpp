@@ -5,6 +5,7 @@
 #include <QKeyEvent>
 #include <QFocusEvent>
 #include <QPushButton>
+#include <QMouseEvent>
 #include <QVBoxLayout>
 #include <cstdlib>
 #include <iostream>
@@ -30,6 +31,10 @@ int main(int argc,char** argv){
     canvas->onSelection=[&](QPoint a,QPoint b){from=a;to=b;++commits;};
     canvas->onStroke=[&](std::vector<QPoint> points){path=std::move(points);++commits;};
     canvas->onKeyboardPosition=[&](QPoint pixel,QPoint,bool started){last=pixel;active=started;};
+    int modifierSelections=0,lastModifiers=0;QPoint mouseFrom,mouseTo;
+    canvas->onSelectionWithModifiers=[&](QPoint a,QPoint b,int modifiers){
+        mouseFrom=a;mouseTo=b;lastModifiers=modifiers;++modifierSelections;
+    };
     QImage image(100,80,QImage::Format_ARGB32);image.fill(Qt::white);
     canvas->setImage(image);canvas->resize(450,300);
     check(canvas->focusPolicy()==Qt::StrongFocus,"keyboard focus");
@@ -53,6 +58,13 @@ int main(int argc,char** argv){
     QFocusEvent focusOut(QEvent::FocusOut,Qt::TabFocusReason);QApplication::sendEvent(canvas,&focusOut);
     key(*canvas,Qt::Key_Return);
     check(commits==2,"focus loss cancels gesture");
+    canvas->setZoomPercent(0);
+    // Mouse selection exposes additive modifiers without changing keyboard selection semantics.
+    QMouseEvent press(QEvent::MouseButtonPress,QPointF(80,70),Qt::LeftButton,Qt::LeftButton,Qt::ShiftModifier);
+    QMouseEvent release(QEvent::MouseButtonRelease,QPointF(80,70),Qt::LeftButton,Qt::NoButton,Qt::ShiftModifier);
+    QApplication::sendEvent(canvas,&press);QApplication::sendEvent(canvas,&release);
+    check(modifierSelections==1&&mouseFrom==mouseTo&&lastModifiers==int(Qt::ShiftModifier),
+          "mouse selection forwards Shift for additive layer selection");
     canvas->setImage(image);
     key(*canvas,Qt::Key_Return);
     check(commits==2,"image replacement cancels gesture");
