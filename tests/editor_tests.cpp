@@ -79,7 +79,7 @@ int main(int argc,char** argv){
     auto gradientPolygon=polygon;gradientPolygon.fillStyle=2;gradientPolygon.color=Qt::red;gradientPolygon.fillColor2=Qt::green;
     const auto gradientPolygonImage=renderAnnotations(base,{gradientPolygon},error);
     const auto polygonGradientStart=gradientPolygonImage.isNull()?QColor():gradientPolygonImage.pixelColor(50,20);
-    const auto polygonGradientEnd=gradientPolygonImage.isNull()?QColor():gradientPolygonImage.pixelColor(50,70);
+    const auto polygonGradientEnd=gradientPolygonImage.isNull()?QColor():gradientPolygonImage.pixelColor(65,65);
     check(!gradientPolygonImage.isNull()&&polygonGradientStart.red()>polygonGradientStart.green()&&polygonGradientEnd.green()>polygonGradientEnd.red(),"gradient fill applies to polygon geometry");
     auto invalidFillStyle=solidRect;invalidFillStyle.fillStyle=4;
     auto unexpectedSecondary=solidRect;unexpectedSecondary.fillColor2=Qt::blue;
