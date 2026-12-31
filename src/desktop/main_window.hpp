@@ -53,7 +53,8 @@ private:
     void copyImage();
     void applySelection(QPoint from,QPoint to);
     void selectLayer(int index);
-    void moveSelection(QPoint from,QPoint to);
+    void moveSelection(QPoint from,QPoint to,int modifiers=0);
+    void refreshSelectionOverlay();
     void alignSelected(LayerAlign align);
     void duplicateSelected();
     bool commitSelected(Annotation layer,const QString& message);
@@ -87,6 +88,7 @@ private:
     std::vector<EditorStyle> styles_;
     bool stylesWritable_=true;
     int selectedLayer_=-1;
+    std::vector<int> selectedLayers_;
     QSpinBox* delay_ = nullptr;
     QAction* undo_ = nullptr;
     QAction* redo_ = nullptr;
