@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.46.0-preview — expanded local sensitive-data heuristics
+
+- Extend opt-in OCR review candidates to formatted US SSNs with group sanity checks, MOD-97-valid IBANs, common GitHub/AWS/Google/Stripe credential prefixes, JWT-like tokens and PEM private-key headers, alongside existing email/phone/Luhn-card/labeled-secret patterns.
+- Keep all candidates unchecked and user-reviewed; no automatic cover, network validation, logging or persistence. Add synthetic positive/negative tests, including invalid SSN groups and IBAN check digits.
+- Expand requirements, architecture, feature matrix, sources, security review, test plan and release acceptance. Real Tesseract/language accuracy and false-positive/negative acceptance remain pending.
+
+
 ## 0.45.0-preview — click-triggered guide steps
 
 - Add an explicitly confirmed click-triggered guide session on Windows, macOS and Linux X11. A left click inside the selected display captures one bounded in-memory frame and stores only its mapped position as the step marker.
