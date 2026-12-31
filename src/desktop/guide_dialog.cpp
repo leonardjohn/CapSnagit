@@ -62,6 +62,7 @@ bool captureGuideSequence(QWidget* editor, QWidget* main,GuideDocument& guide){
     const auto geometry=screen->geometry();const qreal dpr=screen->devicePixelRatio();
     if(!screenPermission(error)){warn(editor,error);return false;}
     QDialog controller(nullptr,Qt::Window|Qt::WindowStaysOnTopHint);
+    controller.setAttribute(Qt::WA_ShowWithoutActivating);
     controller.setWindowTitle(QObject::tr("CapSnagit capture session"));controller.resize(460,270);
     auto* layout=new QVBoxLayout(&controller);
     auto* notice=new QLabel(QObject::tr("Frames stay local and in memory until reviewed. The controller briefly hides during each capture. Click mode observes only left-click coordinates, never keyboard input or typed text. Keep private content out of the selected display."));
