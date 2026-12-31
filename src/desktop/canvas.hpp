@@ -19,6 +19,7 @@ public:
     void setZoomPercent(int percent);
     void setStrokeMode(bool active);
     std::function<void(QPoint,QPoint)> onSelection;
+    std::function<void(QPoint,QPoint,bool)> onSelectionWithModifiers;
     std::function<void(std::vector<QPoint>)> onStroke;
     std::function<void(int,QPoint)> onEndpointMoved;
     std::function<void(QPoint, QPoint, bool)> onKeyboardPosition;
@@ -37,6 +38,7 @@ private:
     int zoomPercent_=0;
     void updateMinimum();
     bool dragging_=false;
+    bool selectionAdditive_=false;
     bool draggingEndpoint_=false;
     int endpointDragIndex_=-1;
     QPoint endpointFrom_,endpointTo_,endpointCurrent_;
