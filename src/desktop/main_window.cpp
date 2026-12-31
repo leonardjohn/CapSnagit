@@ -272,7 +272,7 @@ MainWindow::MainWindow() {
         preview_->setStrokeMode(isStrokeTool(tool));
         if(tool!=EditTool::Select)selectLayer(-1);
         if(tool==EditTool::Callout)statusBar()->showMessage(tr("Drag from text box position to target; enter callout text."),8000);
-        else if(tool==EditTool::Select)statusBar()->showMessage(tr("Click a visible layer or drag its anchors. Scroll to pan when zoomed."),8000);
+        else if(tool==EditTool::Select)statusBar()->showMessage(tr("Click a visible layer to select; Shift/Ctrl/Command-click adds or removes layers. Drag any selected layer to move the group; use Align selected layer anchors for group alignment. Scroll to pan when zoomed."),10000);
         else if(tool==EditTool::Stamp)statusBar()->showMessage(tr("Drag a rectangle for an original symbol or a local custom image."),8000);
         else if(tool==EditTool::TextPatch)statusBar()->showMessage(tr("Drag a rectangle for a reviewed information overlay."),8000);
         else if(tool==EditTool::Step)statusBar()->showMessage(tr("Click to place a numbered step."),8000);
@@ -754,8 +754,17 @@ void MainWindow::moveSelection(QPoint from,QPoint to,int modifiers){
 }
 void MainWindow::alignSelected(LayerAlign align){
     if(document_.workspace().busy()||selectedLayer_<0||selectedLayer_>=int(document_.annotations().size())){statusBar()->showMessage(tr("Use Select / move to choose a visible layer first."),4000);return;}
+    QString reason;
+    if(selectedLayers_.size()>1){
+        const auto retainedSelection=selectedLayers_;
+        if(!document_.alignAnnotations(selectedLayers_,align,reason)){error(reason);return;}
+        unsaved_=true;scrollAnchorValid_=false;
+        updateWorkspace(tr("Selected layer anchors aligned together"));
+        selectedLayers_=retainedSelection;selectedLayer_=selectedLayers_.back();refreshSelectionOverlay();
+        return;
+    }
     auto layer=document_.annotations()[std::size_t(selectedLayer_)];const auto prior=layer.from;
-    QString reason;if(!alignAnnotation(layer,document_.image().size(),align,reason)){error(reason);return;}
+    if(!alignAnnotation(layer,document_.image().size(),align,reason)){error(reason);return;}
     if(layer.from!=prior)commitSelected(std::move(layer),tr("Layer anchors aligned"));
 }
 void MainWindow::duplicateSelected(){
