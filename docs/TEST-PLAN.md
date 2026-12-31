@@ -126,3 +126,7 @@ Verify Text, Callout and Text-patch properties expose independent italic and und
 
 ### Configurable shape fills (P2.15 / v0.35.0)
 For rectangle, ellipse, filled variants and both polygon tools, verify Tool default, No fill, Solid, Linear gradient and Hatch. Confirm gradient transitions from the primary color to the chosen secondary color across shape bounds, hatch differs from solid, and all fills are clipped to the shape while preserving its outline. Edit fill style and gradient color on a selected layer; verify undo/redo restores both. Save/reopen schema 7 with gradient and hatch examples; verify fillStyle/fillColor2 and reject invalid styles, missing gradient colors, unexpected secondary colors and fill metadata on non-shape layers. Reopen schemas 1–6 and confirm legacy fill defaults.
+
+
+### Direct canvas multi-selection (P2.17 / v0.36.0)
+In Select mode, Shift-drag a marquee across several visible annotation layers and confirm every intersecting hit bound is added. Shift-click an existing selected layer to remove it and an unselected layer to add it. Drag any selected layer; verify all selected layers move together with relative offsets intact, shared snapping/clamping and one undo/redo entry. Confirm hidden layers, privacy effects and information overlays cannot join the group; a normal click outside clears the selection. Verify the canvas accessibility description exposes the modifier gesture only while Select mode is active. Repeat on native hosts with pointer scaling and keyboard/screen-reader access.
