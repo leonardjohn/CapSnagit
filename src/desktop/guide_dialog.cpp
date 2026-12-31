@@ -8,6 +8,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
+#include <QElapsedTimer>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -85,7 +86,7 @@ bool captureGuideSequence(QWidget* editor, QWidget* main,GuideDocument& guide){
     GlobalClickCapture clickCapture;
     QSize expected;
     bool periodic=false,clickMode=false,started=false,clickPending=false;
-    QPoint pendingClick(-1,-1);
+    QPoint pendingClick(-1,-1);QElapsedTimer clickCooldown;
     auto ended=[&](const QString& reason){
         gate.stop();timer.stop();clickTimer.stop();clickCapture.stop();clickPending=false;
         now->setEnabled(false);status->setText(reason);
@@ -138,8 +139,9 @@ bool captureGuideSequence(QWidget* editor, QWidget* main,GuideDocument& guide){
         });
     };
     clickCapture.onClick=[&](QPoint point){
-        if(!clickMode||!gate.canCapture()||clickPending||!geometry.contains(point)||controller.frameGeometry().contains(point))return;
-        clickPending=true;pendingClick=point;
+        if(!clickMode||!gate.canCapture()||clickPending||!geometry.contains(point)||controller.frameGeometry().contains(point)||
+           (clickCooldown.isValid()&&clickCooldown.elapsed()<800))return;
+        clickPending=true;pendingClick=point;clickCooldown.restart();
         status->setText(QObject::tr("ACTIVE — left click detected. Capturing the step after a short delay…"));
         clickTimer.start(350);
     };
