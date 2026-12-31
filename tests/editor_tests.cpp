@@ -51,8 +51,10 @@ int main(int argc,char** argv){
     Annotation stroke{EditTool::Pen,{10,10},{20,20},Qt::red,4,{},true,{{10,10},{30,5},{20,20}}};
     Annotation diagonalStroke{EditTool::Pen,{10,10},{90,90},Qt::red,4,{},true,{{10,10},{90,90}}};
     Annotation diagonalLine{EditTool::Line,{10,10},{90,90},Qt::red,2,{},true};
+    Annotation arrow{EditTool::Arrow,{10,50},{90,50},Qt::red,2,{},true};
     check(hitAnnotation({diagonalStroke},QSize(100,100),{50,50})==0&&hitAnnotation({diagonalStroke},QSize(100,100),{10,90})==-1,"freehand hit testing follows the actual stroke path");
     check(hitAnnotation({diagonalLine},QSize(100,100),{50,50})==0&&hitAnnotation({diagonalLine},QSize(100,100),{10,90})==-1,"line hit testing rejects empty bounding-box corners");
+    check(hitAnnotation({arrow},QSize(100,100),{86,48})==0&&hitAnnotation({arrow},QSize(100,100),{90,60})==-1,"arrow hit testing includes its head but rejects nearby empty bounds");
     check(translateAnnotation(stroke,QSize(100,100),{100,-100},0,error),"bounded move");
     check(stroke.points[1]==QPoint(99,0)&&stroke.from==QPoint(79,5)&&stroke.to==QPoint(89,15),"all stroke points translated equally");
     Annotation polygon{EditTool::Polygon,{10,10},{10,80},Qt::red,3,{},true,{{10,10},{80,10},{80,80},{10,80}}};
