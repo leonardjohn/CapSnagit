@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.41.0-preview — reject self-intersecting polygons
+
+- Validate polygon edges with bounded integer segment-intersection checks and reject self-crossing or self-touching geometry before rendering or project acceptance.
+- Preserve valid concave polygons and explicit closing vertices; keep the existing bounded point-list and schema 2 representation.
+- Add nonzero-area bow-tie rejection and explicit-close acceptance regressions.
+
 ## 0.40.0-preview — configurable shape fills
 
 - Add tool-default, no-fill, solid, linear-gradient and hatch fill styles to rectangles, ellipses and polygons.
