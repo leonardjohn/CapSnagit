@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.37.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.44.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -232,3 +232,7 @@ In Select mode, Shift-drag marquee and Shift-click membership toggling operate i
 ## Precise canvas hit testing (P2.18)
 
 Layer selection first uses bounded image-space hit regions, then checks rendered geometry: rectangle borders/interiors, ellipse equations, concave polygon fill/edges, line and arrow segments/heads, and sampled pen/marker paths. Fill-style metadata affects whether shape interiors are selectable. Marker and arrowhead bounds include their rendered extents. Text and callout glyph/control regions and rectangular effects retain conservative bounds rather than expensive per-pixel masks. This is geometry-aware interaction, not antialias-exact pixel selection; native pointer, Retina and accessibility target acceptance remains pending.
+
+
+## Confidence-based guided scroll overlap (P3.1)
+Guided scrolling keeps the unique exact row/column matcher as the first path. If exact matching fails, a bounded sampled RGBA scorer searches candidate overlaps, requires a distinct low-error optimum and at least 16 newly revealed pixels, then verifies the entire overlap before accepting it. The UI identifies tolerant joins for explicit seam review. Ambiguous/repeating content, high-error overlaps and full-frame repeats are rejected. Manual multi-tile grid assembly remains exact-only; no automated scroll injection or sticky-header correction is implied.
