@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.44.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.45.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -236,3 +236,7 @@ Layer selection first uses bounded image-space hit regions, then checks rendered
 
 ## Confidence-based guided scroll overlap (P3.1)
 Guided scrolling keeps the unique exact row/column matcher as the first path. If exact matching fails, a bounded sampled RGBA scorer searches candidate overlaps, requires a distinct low-error optimum and at least 16 newly revealed pixels, then verifies the entire overlap before accepting it. The UI identifies tolerant joins for explicit seam review. Ambiguous/repeating content, high-error overlaps and full-frame repeats are rejected. Manual multi-tile grid assembly remains exact-only; no automated scroll injection or sticky-header correction is implied.
+
+
+## Click-triggered guide capture boundary (P3.2)
+The user selects one display, chooses click mode, confirms a second consent prompt and starts the visible session controller. Windows uses WH_MOUSE_LL and accepts only WM_LBUTTONDOWN; macOS uses a listen-only Core Graphics event tap and requests Input Monitoring access; Linux X11 polls XCB Button1Mask without recording an event stream. A click outside the selected display or on the controller is ignored. A qualifying click schedules one delayed in-memory frame; the listener samples Qt's logical QCursor position so it shares the selected display's coordinate space, then maps that position using the actual captured frame dimensions and saves it as the guide step marker. The listener does not inspect keyboard events, typed text, mouse-up events or button history and stores no click log. Stop, count/pixel limits, source changes, permission loss and listener failures stop the session. Wayland/XWayland/offscreen are unsupported. The controller hides briefly during capture to avoid contaminating the frame. Native timing, Retina, multi-display, permission and privacy acceptance remain pending.
