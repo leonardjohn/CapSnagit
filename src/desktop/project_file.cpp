@@ -124,7 +124,11 @@ bool writeProjectFile(const QString& path,const ProjectData& p,bool replace,QStr
     if(p.original.isNull()||p.base.isNull()||p.layers.size()>maxAnnotations){error=QStringLiteral("Invalid or empty project.");return false;}
     const bool shared=p.original.cacheKey()==p.base.cacheKey();
     if(!validImages(p.original.size(),p.base.size(),shared,error)||!validProjectStorage(p.original,p.base,shared,error))return false;
-    const int schema=std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return usesTextStyleSchema(a.tool);})?5:
+    const int schema=std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){
+        if(!usesTextStyleSchema(a.tool))return false;
+        return !a.fontFamily.isEmpty()||a.textAlignment!=0||
+            ((a.tool==EditTool::Text||a.tool==EditTool::Callout)&&!a.bold);
+    })?5:
         std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return usesLineStyleSchema(a.tool);})?4:
         std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return a.tool==EditTool::Stamp;})?3:
         std::all_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){return usesLegacyAnnotationSchema(a.tool);})?1:2;
