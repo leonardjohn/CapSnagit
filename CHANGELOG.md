@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.47.0-preview — P1.2 / P2 / P3 integration candidate
+
+- Reconcile the bounded periodic/time-lapse capture workflow from P1.2 with the advanced editor stack and P3 guided-scroll, click-triggered guide capture and local sensitive-data review.
+- Preserve fixed-display selection, immediate first frame, explicit Start/Stop, 2–60 second interval, 60-frame / 64 Mi-pixel / 256 MiB in-memory bounds, review and explicit frame acceptance; no automatic file writes.
+- Four-platform CI passed on the P3 component heads before this combined integration. A fresh exact-commit four-platform run is required for this integrated branch. Native permission, timing, topology and device acceptance remain pending.
+
 ## 0.46.0-preview — expanded local sensitive-data heuristics
 
 - Extend opt-in OCR review candidates to formatted US SSNs with group sanity checks, MOD-97-valid IBANs, common GitHub/AWS/Google/Stripe credential prefixes, JWT-like tokens and PEM private-key headers, alongside existing email/phone/Luhn-card/labeled-secret patterns.
