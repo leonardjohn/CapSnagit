@@ -203,6 +203,12 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 - Save/reopen schema 7 with styled Text and Callout layers; verify both boolean fields and strict rejection on non-text layers.
 - Reopen schemas 1–6 and confirm italic/underline default to disabled.
 - Cross-host font rasterization and advanced typography remain pending.
+## P2.16 polygon topology validation
+- Draw a simple concave polygon and confirm it renders and saves normally.
+- Attempt a nonzero-area bow-tie and a path whose nonadjacent edges touch; verify the geometry is rejected before rendering or saving.
+- Close a polygon by repeating its first point as the final point; verify the closing marker is accepted and survives schema 2 save/reopen.
+- Confirm a 512-point valid polygon remains responsive and invalid paths preserve the previous document.
+
 ## P2.15 configurable shape fills
 - On rectangle, ellipse, filled rectangle, filled ellipse and polygon tools, exercise Tool default, No fill, Solid, Linear gradient and Hatch.
 - Set distinct primary/secondary gradient colors and verify direction, clipping to shape bounds and persistence after save/reopen.
