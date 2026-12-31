@@ -75,8 +75,11 @@ bool polygonHasSelfIntersection(const std::vector<QPoint>& points){
     const std::size_t count=points.size()>3&&points.front()==points.back()?points.size()-1:points.size();
     if(count<3)return true;
     for(std::size_t i=0;i<count;++i){
-        const QPoint a=points[i],b=points[(i+1)%count];
+        const QPoint previous=points[(i+count-1)%count],a=points[i],b=points[(i+1)%count];
         if(a==b)return true;
+        const qint64 incomingX=qint64(a.x())-previous.x(),incomingY=qint64(a.y())-previous.y();
+        const qint64 outgoingX=qint64(b.x())-a.x(),outgoingY=qint64(b.y())-a.y();
+        if(polygonCross(previous,a,b)==0&&incomingX*outgoingX+incomingY*outgoingY<0)return true;
         for(std::size_t j=i+1;j<count;++j){
             if(j==i+1||(i==0&&j==count-1))continue;
             const QPoint c=points[j],d=points[(j+1)%count];
