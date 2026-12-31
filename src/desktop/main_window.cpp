@@ -495,13 +495,10 @@ void MainWindow::captureOutput(PresetOutput output){
 void MainWindow::captureDisplay(){captureScreen(CaptureMode::Display);}
 void MainWindow::capturePeriodic(){
     if(document_.workspace().busy()||ocrBusy_||availability_!=CaptureAvailability::Experimental)return;
-    if(!approveReplaceDocument())return;
     auto backend=createCaptureBackend();
     const auto capabilities=backend->capabilities();
     if(!capabilities.displayStill){error(capabilities.unavailableReason.isEmpty()?tr("Display capture is unavailable on this session."):capabilities.unavailableReason);return;}
     if(!capabilities.periodicStill){error(tr("Periodic capture is unavailable for system-portal-selected sources. Use a single capture instead."));return;}
-    QString reason;
-    if(!screenPermission(reason)){error(reason);return;}
     const auto displays=backend->enumerateDisplays();
     if(displays.empty()){error(tr("No display is currently available."));return;}
     QStringList options;
@@ -513,6 +510,9 @@ void MainWindow::capturePeriodic(){
     if(index<0||std::size_t(index)>=displays.size())return;
     const int interval=QInputDialog::getInt(this,tr("Periodic capture interval"),tr("Seconds between captures (2–60)"),5,2,60,1,&ok);
     if(!ok)return;
+    QString reason;
+    if(!screenPermission(reason)){error(reason);return;}
+    if(!approveReplaceDocument())return;
     if(!document_.workspace().beginCapture())return;
     updateWorkspace(tr("Periodic capture session ready"));
     const auto image=periodicCapture(this,this,*backend,displays[std::size_t(index)],interval,reason);
