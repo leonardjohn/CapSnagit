@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.0-preview — italic and underline text styles
+
+- Add editable italic and underline styles to text, callout and text-patch annotations.
+- Keep rendered glyphs and hit bounds consistent; persist style booleans in editable project schema 6 while retaining schemas 1–5 compatibility.
+- Add style validation, rendering, project roundtrip and regression coverage. Cross-host typography and native accessibility acceptance remain pending.
+
 ## 0.33.0-preview — freehand polygon shapes
 
 - Add editable outline and filled freehand polygon tools using bounded closed point paths.
