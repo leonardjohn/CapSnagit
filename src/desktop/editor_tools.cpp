@@ -13,6 +13,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPainter>
+#include <QPolygon>
 #include <QPolygonF>
 #include <QRegularExpression>
 #include <QSaveFile>
