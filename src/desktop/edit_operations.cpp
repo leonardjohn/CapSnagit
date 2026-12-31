@@ -125,8 +125,11 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
         ink.setAlpha(85); painter.fillRect(region,ink); break;
     case EditTool::Text: {
         QFont font=painter.font();if(!fontFamily.isEmpty())font.setFamily(fontFamily);
-        font.setPixelSize(std::clamp(thickness*5,12,128));font.setBold(bold);
-        painter.setFont(font);painter.drawText(from,text.left(2048));break;
+        font.setPixelSize(std::clamp(thickness*5,12,128));font.setBold(bold||fontFamily.isEmpty());
+        painter.setFont(font);
+        const auto value=text.left(2048);const int width=QFontMetrics(font).horizontalAdvance(value);
+        QPoint origin=from;if(textAlignment==1)origin.rx()-=width/2;else if(textAlignment==2)origin.rx()-=width;
+        painter.drawText(origin,value);break;
     }
     case EditTool::TextPatch:{
         ink.setAlpha(255);painter.fillRect(region,ink);
@@ -143,7 +146,7 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
     }
     case EditTool::Callout:{
         QFont font=painter.font();if(!fontFamily.isEmpty())font.setFamily(fontFamily);
-        font.setPixelSize(std::clamp(thickness*3,12,72));font.setBold(bold);painter.setFont(font);
+        font.setPixelSize(std::clamp(thickness*3,12,72));font.setBold(bold||fontFamily.isEmpty());painter.setFont(font);
         const int maxW=std::max(1,std::min(result.width(),320)),maxH=result.height();
         const int padding=std::min(8,std::max(0,(maxW-1)/4));
         const QRect measure(0,0,std::max(1,maxW-2*padding),maxH);
