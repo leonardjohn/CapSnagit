@@ -191,6 +191,7 @@ bool preciseAnnotationHit(const Annotation& layer,QSize canvas,QPoint point){
             nearSegment(point,box.center(),layer.to,tolerance);
     }
     case EditTool::Crop:case EditTool::CutRows:case EditTool::CutColumns:case EditTool::Select:
+    case EditTool::Polygon:case EditTool::FilledPolygon:
         return false;
     case EditTool::Pen:case EditTool::Marker:
         return false;
