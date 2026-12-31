@@ -1,7 +1,7 @@
 Project: CapSnagit
-Version: 0.35.0-preview
+Version: 0.36.0-preview
 Scope: incomplete development candidate, no production parity certification
-Current milestone: P2.15 configurable shape fills, stacked on P2.13 italic/underline text styles and P2.4 outline/filled polygons. No-fill, solid, linear-gradient and hatch rendering, editable secondary gradient color, undo/redo and schema 7 persistence are implemented; texture libraries and advanced gradient controls remain open. Native drawing, typography and accessibility acceptance remain pending. P1.6 exact-head CI passed on Linux x64, Windows x64, macOS Intel and Apple Silicon; native macOS permission/Retina/multi-display acceptance remains pending.
+Current milestone: P2.17 direct canvas multi-selection, stacked on P2.15 configurable shape fills, P2.13 italic/underline text styles and P2.4 outline/filled polygons. Shift-drag marquee and Shift-click membership selection add visible nonprivacy layers; group movement remains one snapped/clamped undo operation. No-fill, solid, linear-gradient and hatch rendering, secondary gradient color and schema 7 persistence are implemented. Precise geometry hit testing, texture libraries, advanced gradient controls and native drawing/typography/accessibility acceptance remain open. P1.6 exact-head CI passed on Linux x64, Windows x64, macOS Intel and Apple Silicon; native macOS permission/Retina/multi-display acceptance remains pending.
 Repository: leonardjohn/CapSnagit (public; owner changed visibility 2026-12-27)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture requires XDG Desktop Portal ScreenCast, PipeWire and Qt Multimedia FFmpeg support
