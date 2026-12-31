@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.43.0-preview — precise canvas hit testing
+
+- Use actual line/arrow/polyline distance, ellipse equations, rectangle borders and polygon point-in-path geometry when selecting annotations.
+- Distinguish filled shape interiors from unfilled outlines; reject false hits in ellipse and polygon bounding-box corners.
+- Expand hit bounds for rendered arrowheads and thick marker strokes; retain approximate text/callout control-box hits.
+- Add synthetic hit tests for filled/outline rectangles and ellipses, concave polygons, lines and freehand paths. Native pointer and visual hit-target acceptance remain pending.
+
 ## 0.42.0-preview — direct canvas multi-selection
 
 - Add Shift-drag marquee selection and Shift-click membership toggling for visible annotation layers.
