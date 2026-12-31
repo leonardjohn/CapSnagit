@@ -64,7 +64,7 @@ bool decodeLayer(const QJsonValue& v,QSize canvas,int schema,Annotation& out,QSt
     auto o=v.toObject();int x1=0,y1=0,x2=0,y2=0,w=0;
     static const QRegularExpression colorSyntax(QStringLiteral("^#[0-9a-fA-F]{8}$"));
     const auto text=o.value(QStringLiteral("text")),color=o.value(QStringLiteral("color")),visible=o.value(QStringLiteral("visible"));
-    if(o.size()!=(schema==1?9:schema==2?10:schema>=5?14:11)||!o.value(QStringLiteral("tool")).isString()||
+    if(o.size()!=(schema==1?9:schema==2?10:schema>=6?16:schema==5?14:11)||!o.value(QStringLiteral("tool")).isString()||
        !parseAnnotationName(o.value(QStringLiteral("tool")).toString(),out.tool)||
        (schema==1&&!usesLegacyAnnotationSchema(out.tool))||
        (schema<3&&out.tool==EditTool::Stamp)||
@@ -84,6 +84,12 @@ bool decodeLayer(const QJsonValue& v,QSize canvas,int schema,Annotation& out,QSt
             error=QStringLiteral("Invalid project text style fields.");return false;
         }
         out.fontFamily=family.toString();out.textAlignment=align;out.bold=bold.toBool();
+        
+    }
+    if(schema>=6){
+        const auto italic=o.value(QStringLiteral("italic")),underline=o.value(QStringLiteral("underline"));
+        if(!italic.isBool()||!underline.isBool()){error=QStringLiteral("Invalid project font style fields.");return false;}
+        out.italic=italic.toBool();out.underline=underline.toBool();
     }
     if(schema>=2){
         const auto points=o.value(QStringLiteral("points"));
@@ -115,6 +121,7 @@ QJsonObject encodeLayer(const Annotation& a,int schema){
         object.insert(QStringLiteral("points"),points);}
     if(schema>=3)object.insert(QStringLiteral("stampPng"),QString::fromLatin1(a.asset.toBase64()));
     if(schema>=5){object.insert(QStringLiteral("fontFamily"),a.fontFamily);object.insert(QStringLiteral("textAlignment"),a.textAlignment);object.insert(QStringLiteral("bold"),a.bold);}
+    if(schema>=6){object.insert(QStringLiteral("italic"),a.italic);object.insert(QStringLiteral("underline"),a.underline);}
     return object;
 }
 }
@@ -125,6 +132,9 @@ bool writeProjectFile(const QString& path,const ProjectData& p,bool replace,QStr
     const bool shared=p.original.cacheKey()==p.base.cacheKey();
     if(!validImages(p.original.size(),p.base.size(),shared,error)||!validProjectStorage(p.original,p.base,shared,error))return false;
     const int schema=std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){
+        return usesTextStyleSchema(a.tool)&&(a.italic||a.underline);
+    })?6:
+        std::any_of(p.layers.begin(),p.layers.end(),[](const Annotation& a){
         if(!usesTextStyleSchema(a.tool))return false;
         return !a.fontFamily.isEmpty()||a.textAlignment!=0||
             ((a.tool==EditTool::Text||a.tool==EditTool::Callout)&&!a.bold);
@@ -175,7 +185,7 @@ bool readProjectFile(const QString& path,ProjectData& project,QString& error){
     }
     auto meta=json.object();int schema=0;
     auto layers=meta.value(QStringLiteral("layers"));
-    if(meta.size()!=2||!intField(meta,QStringLiteral("schema"),1,5,schema)||!layers.isArray()||layers.toArray().size()>maxAnnotations){
+    if(meta.size()!=2||!intField(meta,QStringLiteral("schema"),1,6,schema)||!layers.isArray()||layers.toArray().size()>maxAnnotations){
         error=QStringLiteral("Unsupported project schema or too many annotations.");return false;
     }
     QByteArray originalBytes=file.read(originalLen),baseBytes=file.read(baseLen);

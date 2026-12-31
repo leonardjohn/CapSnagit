@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.33.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.34.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; public source repository (owner changed visibility on 2026-12-27 for standard CI); local-only processing and private application data.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -57,7 +57,7 @@ Keyboard shortcuts, capture presets, language, UI scaling, accessibility, audio 
 
 The annotation toolset includes freehand outline and filled polygons with bounded closed paths; degenerate and self-intersecting polygons are refused. Custom pattern/gradient fills remain future work.
 
-Text, callout and text-patch properties support installed font family, bold and left/center/right alignment; these choices persist in .capsnap schema 5 without embedding fonts or changing the local-only data model. Legacy schema 1–4 projects retain their default font behavior. Cross-platform glyph metrics and font fallback remain acceptance checks.
+Text, callout and text-patch properties support installed font family, bold and left/center/right alignment; these choices persist in .capsnap schema 5 without embedding fonts or changing the local-only data model. Legacy schema 1–4 projects retain their default font behavior. Cross-platform glyph metrics and font fallback remain acceptance checks. Italic and underline are now editable and persist as strict booleans in schema 6; schemas 1–5 load with both disabled. Native glyph, keyboard and screen-reader acceptance remains pending.
 
 The editor's Select / move tool supports direct visible-layer selection, Shift/Ctrl/Command-click additive or toggle selection, group dragging, group anchor alignment, and direct start/end endpoint handles for supported single-layer geometry as bounded undo transactions. Hidden layers, privacy effects and text patches are excluded from group operations. Canvas hit testing uses stroke-aware distance and containment checks for line/arrow segments, freehand paths, rectangle/ellipse outlines and filled regions; text/callout use conservative glyph/leader bounds. Antialias-exact masks and live multi-selection acceptance remain pending.
 

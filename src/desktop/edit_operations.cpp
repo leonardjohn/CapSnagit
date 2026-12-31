@@ -55,7 +55,7 @@ QImage editImage(const QImage& source, EditTool tool, QPoint from, QPoint to,
 }
 bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
                      const QColor& color,int thickness,const QString& text,const std::vector<QPoint>& points,const QByteArray& asset,
-                     const QString& fontFamily,int textAlignment,bool bold){
+                     const QString& fontFamily,int textAlignment,bool bold,bool italic,bool underline){
     if(result.isNull()||isGeometryTool(tool)||tool==EditTool::Select||!result.rect().contains(from)||!result.rect().contains(to)||
        (from==to&&tool!=EditTool::Text&&tool!=EditTool::Step&&!isStrokeTool(tool)&&!isPolygonTool(tool))||
        ((tool==EditTool::Text||tool==EditTool::Callout||tool==EditTool::Step)&&text.trimmed().isEmpty()))return false;
@@ -133,7 +133,7 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
         ink.setAlpha(85); painter.fillRect(region,ink); break;
     case EditTool::Text: {
         QFont font=painter.font();if(!fontFamily.isEmpty())font.setFamily(fontFamily);
-        font.setPixelSize(std::clamp(thickness*5,12,128));font.setBold(bold);
+        font.setPixelSize(std::clamp(thickness*5,12,128));font.setBold(bold);font.setItalic(italic);font.setUnderline(underline);
         painter.setFont(font);
         const auto value=text.left(2048);const int width=QFontMetrics(font).horizontalAdvance(value);
         QPoint origin=from;if(textAlignment==1)origin.rx()-=width/2;else if(textAlignment==2)origin.rx()-=width;
@@ -144,7 +144,7 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
         if(!text.isEmpty()){
             painter.setClipRect(region);
             QFont font=painter.font();if(!fontFamily.isEmpty())font.setFamily(fontFamily);
-            font.setPixelSize(std::clamp(thickness*4,6,128));font.setBold(bold&&!fontFamily.isEmpty());painter.setFont(font);
+            font.setPixelSize(std::clamp(thickness*4,6,128));font.setBold(bold&&!fontFamily.isEmpty());font.setItalic(italic);font.setUnderline(underline);painter.setFont(font);
             const int brightness=(ink.red()*299+ink.green()*587+ink.blue()*114)/1000;
             painter.setPen(brightness>=150?Qt::black:Qt::white);
             const Qt::Alignment alignment=textAlignment==1?Qt::AlignHCenter:textAlignment==2?Qt::AlignRight:Qt::AlignLeft;
@@ -154,7 +154,7 @@ bool paintAnnotation(QImage& result,EditTool tool,QPoint from,QPoint to,
     }
     case EditTool::Callout:{
         QFont font=painter.font();if(!fontFamily.isEmpty())font.setFamily(fontFamily);
-        font.setPixelSize(std::clamp(thickness*3,12,72));font.setBold(bold);painter.setFont(font);
+        font.setPixelSize(std::clamp(thickness*3,12,72));font.setBold(bold);font.setItalic(italic);font.setUnderline(underline);painter.setFont(font);
         const int maxW=std::max(1,std::min(result.width(),320)),maxH=result.height();
         const int padding=std::min(8,std::max(0,(maxW-1)/4));
         const QRect measure(0,0,std::max(1,maxW-2*padding),maxH);

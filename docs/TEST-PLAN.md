@@ -118,3 +118,7 @@ Local project preview (v0.28): small schema-4 private project with visible cover
 - Wayland: verify no global overlay is attempted; portal source selection remains authoritative and frozen-frame region selection is used after the first authorized frame.
 
 - Automated overlay UI: offscreen Qt test sends drag press/move/release events, verifies the returned global logical rectangle, rejects a one-pixel drag, and verifies Escape cancellation.
+
+
+### Italic and underline text styles (P2.13 / v0.34.0)
+Verify Text, Callout and Text-patch properties expose independent italic and underline controls. Confirm style changes update glyph rendering and hit bounds while preserving font family, bold, alignment, text and geometry; verify undo/redo through the existing layer update path. Save/reopen schema 6 and verify both booleans; reject style metadata on non-text layers; reopen schemas 1–5 with both styles disabled. Repeat with installed fonts on all four native targets and record font fallback, clipping, keyboard and screen-reader behavior.

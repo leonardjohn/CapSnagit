@@ -108,6 +108,20 @@ int main(int argc,char** argv){
     const auto styledBytes=styledFile.readAll();styledFile.close();
     check(styledBytes.contains(R"("schema":5)")&&styledBytes.contains(R"("fontFamily":"DejaVu Sans")"),
           "schema 5 style manifest fields");
+    Annotation italicCallout=styledCallout;italicCallout.italic=true;italicCallout.underline=true;
+    check(validAnnotation(italicCallout,base.size(),error),"italic and underline metadata validates");
+    const auto italicRender=renderAnnotations(base,{italicCallout},error);
+    check(!italicRender.isNull()&&italicRender!=styledRender,"italic and underline change rendered glyphs");
+    ImageDocument italicDoc;check(italicDoc.setImage(base,error)&&italicDoc.addAnnotation(italicCallout,error),"italic callout document created");
+    const auto italicPath=dir.filePath("italic.capsnap");
+    check(italicDoc.saveProject(italicPath,false,error),"schema 6 italic project saved");
+    QFile italicFile(italicPath);check(italicFile.open(QIODevice::ReadOnly),"read schema 6 project");
+    const auto italicBytes=italicFile.readAll();italicFile.close();
+    check(italicBytes.contains(R"("schema":6)")&&italicBytes.contains(R"("italic":true)")&&italicBytes.contains(R"("underline":true)"),"schema 6 stores italic and underline");
+    ImageDocument italicReopened;
+    check(italicReopened.openProject(italicPath,error)&&italicReopened.annotations().size()==1&&italicReopened.annotations()[0].italic&&italicReopened.annotations()[0].underline,"schema 6 italic exact roundtrip");
+    auto invalidTextStyle=a;invalidTextStyle.italic=true;
+    check(!validAnnotation(invalidTextStyle,base.size(),error),"non-text annotations reject italic metadata");
     Annotation pointText{EditTool::Text,{50,50},{50,50},Qt::black,4,"Align",true};
     pointText.fontFamily=QStringLiteral("DejaVu Sans");pointText.bold=false;
     const auto leftText=renderAnnotations(base,{pointText},error);
