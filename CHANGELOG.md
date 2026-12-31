@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.40.0-preview — configurable shape fills
+
+- Add tool-default, no-fill, solid, linear-gradient and hatch fill styles to rectangles, ellipses and polygons.
+- Add a secondary gradient color control and undoable selected-layer fill editing.
+- Introduce editable project schema 8 with strict fillStyle/fillColor2 metadata; continue reading schemas 1–7 unchanged.
+- Add gradient/hatch rendering, invalid-metadata, undo/redo and project roundtrip regressions. Texture libraries and advanced gradient controls remain open.
+
 ## 0.39.0-preview — filled polygon annotations
 
 - Add a freehand filled-polygon drawing tool using the existing bounded stroke point pipeline.
