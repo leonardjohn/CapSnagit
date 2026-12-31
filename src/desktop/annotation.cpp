@@ -28,6 +28,8 @@ QString annotationName(EditTool tool){
     case EditTool::Blur:return QStringLiteral("blur");
     case EditTool::FilledRectangle:return QStringLiteral("filled-rectangle");
     case EditTool::FilledEllipse:return QStringLiteral("filled-ellipse");
+    case EditTool::Polygon:return QStringLiteral("polygon");
+    case EditTool::FilledPolygon:return QStringLiteral("filled-polygon");
     case EditTool::TextPatch:return QStringLiteral("text-patch");
     case EditTool::Stamp:return QStringLiteral("stamp");
     case EditTool::Select:return {};
@@ -38,7 +40,7 @@ QString annotationName(EditTool tool){
 bool parseAnnotationName(const QString& name,EditTool& tool){
     for(auto candidate:{EditTool::Arrow,EditTool::Rectangle,EditTool::Ellipse,EditTool::Line,EditTool::Highlight,EditTool::Text,EditTool::Pixelate,EditTool::Redact,
         EditTool::Pen,EditTool::Marker,EditTool::Callout,EditTool::Step,EditTool::Spotlight,
-        EditTool::Magnify,EditTool::Blur,EditTool::FilledRectangle,EditTool::FilledEllipse,EditTool::TextPatch,EditTool::Stamp,
+        EditTool::Magnify,EditTool::Blur,EditTool::FilledRectangle,EditTool::FilledEllipse,EditTool::Polygon,EditTool::FilledPolygon,EditTool::TextPatch,EditTool::Stamp,
         EditTool::ArrowOpen,EditTool::ArrowDouble,EditTool::DashedLine}){
         if(name==annotationName(candidate)){tool=candidate;return true;}
     }
