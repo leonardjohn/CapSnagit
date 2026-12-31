@@ -1,5 +1,5 @@
 # CapSnagit — system architecture (ADR baseline)
-Version 0.45.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
+Version 0.46.0-preview | Target architecture; desktop image tools and experimental recording have source implementations but native acceptance remains pending.
 
 ## 1. Decisions
 | ADR | Decision | Rationale / consequences |
@@ -240,3 +240,7 @@ Guided scrolling keeps the unique exact row/column matcher as the first path. If
 
 ## Click-triggered guide capture boundary (P3.2)
 The user selects one display, chooses click mode, confirms a second consent prompt and starts the visible session controller. Windows uses WH_MOUSE_LL and accepts only WM_LBUTTONDOWN; macOS uses a listen-only Core Graphics event tap and requests Input Monitoring access; Linux X11 polls XCB Button1Mask without recording an event stream. A click outside the selected display or on the controller is ignored. A qualifying click schedules one delayed in-memory frame; the listener samples Qt's logical QCursor position so it shares the selected display's coordinate space, then maps that position using the actual captured frame dimensions and saves it as the guide step marker. The listener does not inspect keyboard events, typed text, mouse-up events or button history and stores no click log. Stop, count/pixel limits, source changes, permission loss and listener failures stop the session. Wayland/XWayland/offscreen are unsupported. The controller hides briefly during capture to avoid contaminating the frame. Native timing, Retina, multi-display, permission and privacy acceptance remain pending.
+
+
+## Expanded sensitive-data heuristics (P3.3)
+The OCR review path remains local and opt-in. It proposes unchecked candidates for email, phone-like numbers, Luhn-valid card numbers, formatted US SSNs with invalid-group rejection, MOD-97-valid IBANs, common GitHub/AWS/Google/Stripe credential prefixes, JWT-like three-part tokens, PEM private-key headers and labeled secrets. IBAN check digits are validated locally; no external lookup or network access occurs. Candidate text and bounding boxes exist transiently in the review model and are not automatically saved, covered or logged. Only explicit user-selected matches become an undoable cover batch. False positives, false negatives, OCR misrecognition and locale-specific formats remain limitations; real Tesseract engine/language accuracy and security acceptance are pending.
