@@ -8,12 +8,14 @@
 #include <QImage>
 #include <QMediaCaptureSession>
 #include <QMediaFormat>
+#include <QMediaPlayer>
 #include <QMediaRecorder>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QUrl>
 #include <QVideoFrame>
 #include <QVideoFrameInput>
+#include <QVideoSink>
 #include <iostream>
 int main(int argc,char** argv){
     QGuiApplication app(argc,argv);
@@ -86,5 +88,28 @@ int main(int argc,char** argv){
     if(bytes.size()<128||!bytes.contains("ftyp")||!bytes.contains("mdat")||!bytes.contains("moov")||!bytes.contains("vide")||(bytes.contains("soun")!=withAudio)){
         std::cerr<<"FAIL: output does not contain expected MP4 container boxes\n";return 1;
     }
+    QMediaPlayer player;QVideoSink sink;player.setVideoSink(&sink);
+    QEventLoop playbackLoop;QTimer playbackTimeout;playbackTimeout.setSingleShot(true);
+    int decodedFrames=0;bool playbackEnded=false,playbackFailed=false,playbackTimedOut=false;
+    QObject::connect(&sink,&QVideoSink::videoFrameChanged,&playbackLoop,[&](const QVideoFrame& frame){
+        if(frame.isValid())++decodedFrames;
+    });
+    QObject::connect(&player,&QMediaPlayer::mediaStatusChanged,&playbackLoop,[&](QMediaPlayer::MediaStatus status){
+        if(status==QMediaPlayer::EndOfMedia){playbackEnded=true;playbackLoop.quit();}
+    });
+    QObject::connect(&player,&QMediaPlayer::errorOccurred,&playbackLoop,[&](QMediaPlayer::Error,const QString& error){
+        std::cerr<<"Playback decode error: "<<error.toStdString()<<"\n";
+        playbackFailed=true;playbackLoop.quit();
+    });
+    QObject::connect(&playbackTimeout,&QTimer::timeout,&playbackLoop,[&]{
+        playbackTimedOut=true;playbackLoop.quit();
+    });
+    player.setSource(QUrl::fromLocalFile(path));player.play();playbackTimeout.start(15000);
+    if(!playbackEnded&&!playbackFailed)playbackLoop.exec();
+    playbackTimeout.stop();player.stop();
+    if(playbackFailed||playbackTimedOut||!playbackEnded||decodedFrames==0){
+        std::cerr<<"FAIL: synthetic MP4 did not decode to video frames (frames="<<decodedFrames<<", ended="<<playbackEnded<<", timeout="<<playbackTimedOut<<")\n";return 1;
+    }
+    std::cout<<"PASS: Qt playback decoded "<<decodedFrames<<" synthetic video frames\n";
     std::cout<<"PASS: synthetic "<<(withAudio?"video + silent PCM":"video only")<<" MP4 encoding, container/track markers, accepted buffers; no device opened\n";return 0;
 }
