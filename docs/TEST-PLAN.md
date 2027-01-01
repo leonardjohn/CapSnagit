@@ -152,3 +152,11 @@ Use synthetic OCR TSV only. Verify valid formatted US SSN is suggested while for
 - Automated source review: for recording, validate selected display/window identity before screen permission preflight; revalidate permissions and device identity during the session. No silent source substitution or automatic file writes.
 - Native acceptance (NOT RUN until physical hosts): test camera absent, permission denied/granted/revoked, no first frame, stale frame, disconnect during preview, accept/cancel, and inspect OS camera indicator. Verify camera-only and inset MP4 playback, then pause/stop and verify the camera indicator extinguishes.
 - Build with CAPSNAGIT_BUILD_RECORDING=OFF and verify the standalone Camera still action remains present/compiles while the recording studio is absent; verify camera frames are bounded and accepted only after explicit user action.
+
+
+### P4 synthetic MP4 decode verification
+- The Linux CI runner writes fresh synthetic A/V and video-only fixtures using the same Qt `QVideoFrameInput`, `QAudioBufferInput` and `QMediaRecorder` custom-input path used by the recording studio. No camera or microphone is opened; audio is generated silence.
+- FFprobe must report exactly one H.264 160×90 video track, expected duration, and (for A/V) one AAC 48 kHz mono track; video-only output must have no audio track.
+- If Qt reports that an encoder is unavailable (exit 77, matching the CTest skip contract), CI records an explicit skip for that fixture; other nonzero results fail the job. A supported video-only fixture is still decoded even if AAC is unavailable.
+- Qt QMediaPlayer must reach EndOfMedia and deliver at least one decoded video frame on platforms where the fixture encoder is available. Linux FFprobe must report the expected tracks and FFmpeg must decode the complete output to a null sink when the Qt encoder is available. Container marker checks alone are not sufficient evidence of playable media.
+- This automated fixture validates Qt encoder output and decodability on Linux only. It does not establish physical-device capture, real microphone quality, synchronization under load, long-duration reliability, or cross-platform codec playback. Native playback and A/V drift remain manual acceptance.
