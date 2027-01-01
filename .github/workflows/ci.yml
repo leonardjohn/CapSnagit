@@ -97,6 +97,16 @@ jobs:
         run: cmake --build build --config Release --parallel 2
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Decode synthetic recording fixtures (Linux)
+        if: runner.os == 'Linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set -euo pipefail
+          build/media_encoding_tests --output "$PWD/build/recording-av-fixture.mp4"
+          build/media_encoding_tests --video-only --output "$PWD/build/recording-video-fixture.mp4"
+          python tests/verify_recording_fixture.py --ffprobe "$(command -v ffprobe)" --ffmpeg "$(command -v ffmpeg)" --input "$PWD/build/recording-av-fixture.mp4" --expect-audio
+          python tests/verify_recording_fixture.py --ffprobe "$(command -v ffprobe)" --ffmpeg "$(command -v ffmpeg)" --input "$PWD/build/recording-video-fixture.mp4"
       - name: Verify editor-only build without recording
         if: runner.os == 'Linux'
         run: |
