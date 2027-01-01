@@ -1,7 +1,7 @@
 Project: CapSnagit
 Version: 0.47.0-preview
 Scope: incomplete development candidate, no production parity certification
-Current milestone: P1.2 timed capture reconciled with P2 editor and P3 capture/review stack; P4 camera still/storage and permission-order safeguards added; integrated four-platform CI pending; native device acceptance remains pending
+Current milestone: P1.2 timed capture reconciled with P2 editor and P3 capture/review stack; P4 camera still/storage and permission-order safeguards added; exact integrated main commit 62725ad8b9af14d4805555a74e13a33dfa849eb0cf96ffd20a2cb2b7dc8620b9 passed four-platform hosted CI run 53115867243 on 2027-01-01; native device acceptance remains pending
 Repository: leonardjohn/CapSnagit (public; owner changed visibility 2026-12-27)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
 Additional target: Linux x64 compile/test; Wayland capture requires XDG Desktop Portal ScreenCast, PipeWire and Qt Multimedia FFmpeg support
