@@ -21,8 +21,24 @@ int main(int argc,char** argv){
     QMediaFormat format(QMediaFormat::MPEG4);format.setVideoCodec(QMediaFormat::VideoCodec::H264);
     if(withAudio)format.setAudioCodec(QMediaFormat::AudioCodec::AAC);
     if(!format.isSupported(QMediaFormat::Encode)){std::cout<<"SKIP: requested MP4 encoding format unavailable on runner\n";return 77;}
+    QString requestedOutput;
+    for(int i=1;i<app.arguments().size();++i){
+        if(app.arguments().at(i)==QStringLiteral("--output")){
+            if(i+1>=app.arguments().size()||!requestedOutput.isEmpty()){
+                std::cerr<<"FAIL: --output requires one fresh path\\n";return 2;
+            }
+            requestedOutput=app.arguments().at(++i);
+        }
+    }
     QTemporaryDir scratch;if(!scratch.isValid())return 1;
-    const auto path=scratch.filePath(QStringLiteral("synthetic.mp4"));
+    QString path=scratch.filePath(QStringLiteral("synthetic.mp4"));
+    if(!requestedOutput.isEmpty()){
+        const QFileInfo output(requestedOutput);
+        if(!output.isAbsolute()||output.exists()||output.isSymLink()||!QFileInfo(output.absolutePath()).isDir()){
+            std::cerr<<"FAIL: output must be an absolute path to a new file in an existing directory\\n";return 2;
+        }
+        path=output.absoluteFilePath();
+    }
     QAudioFormat af;af.setSampleRate(48000);af.setChannelCount(1);af.setSampleFormat(QAudioFormat::Int16);
     // Match production: negotiate formats from the first submitted input.
     // Supplying valid format hints in Qt 6.8.3 can stall initial readiness.
