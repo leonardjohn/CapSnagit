@@ -279,3 +279,8 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 - Added synthetic mapping tests. Exact-commit CI, native overlay focus, physical pixel fidelity, permission changes and display-topology acceptance remain pending.
 
 - Added an offscreen Qt overlay interaction test for drag coordinates, undersized-selection rejection and Escape cancellation. It does not replace native focus/compositor/device acceptance.
+
+
+## Integrated P1.2 / P2 / P3 candidate — 2027-01-01
+
+Exact main commit `62725ad8b9af14d4805555a74e13a33dfa849eb0cf96ffd20a2cb2b7dc8620b9` passed the exact-commit GitHub Actions workflow [53115867243](https://github.com/leonardjohn/CapSnagit/actions/runs/53115867243) on 2027-01-01. All four hosted build jobs completed successfully: Linux x64, Windows x64, macOS Intel x86_64 and macOS Apple Silicon arm64. The run includes the integrated periodic capture, advanced editor, guided scrolling, click-triggered guide capture and local sensitive-data review candidate. This is hosted compile/test evidence only; native hardware, OS permission, compositor, camera/microphone, real recording playback/A/V synchronization, network observation, signing/notarization and independent security acceptance remain NOT RUN. No release was published by this verification.
