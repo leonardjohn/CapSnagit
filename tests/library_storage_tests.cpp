@@ -27,6 +27,18 @@ int main(int argc,char** argv){
         check(library.addProject(src,"Alpha project","tag",projectId,error),"private project copy");
         const auto path=library.mediaPath(projectId,error);check(path.endsWith(".capsnap")&&library.imagePath(projectId,error).isEmpty(),"project not misclassified as PNG");
         ImageDocument reopened;check(reopened.openProject(path,error)&&reopened.annotations().size()==1&&reopened.original().convertToFormat(QImage::Format_ARGB32)==image&&reopened.image().pixelColor(5,5)==QColor(Qt::black),"editable copy retains original and cover");
+        const auto malformedPath=temp.filePath("malformed.mp4");
+        auto malformed=stub;malformed.replace(4,4,"free");
+        {QFile bad(malformedPath);check(bad.open(QIODevice::WriteOnly)&&bad.write(malformed)==malformed.size(),"malformed MP4 fixture");}
+        QString rejectedId;
+        check(!library.addRecording(malformedPath,"Not MP4",{},rejectedId,error)&&rejectedId.isEmpty()&&error.contains("file-type")&&library.entries("Not MP4",false,false,error).isEmpty(),"non-ftyp file refused before catalog insertion");
+        const auto truncatedPath=temp.filePath("truncated.mp4");
+        {QFile bad(truncatedPath);check(bad.open(QIODevice::WriteOnly)&&bad.write(QByteArray::fromHex("0000000866747970"))==8,"truncated MP4 fixture");}
+        check(!library.addRecording(truncatedPath,"Truncated",{},rejectedId,error)&&rejectedId.isEmpty()&&library.entries("Truncated",false,false,error).isEmpty(),"truncated MP4 header refused");
+        const auto oversizedPath=temp.filePath("oversized.mp4");
+        auto oversized=QByteArray::fromHex("ffffffff667479706d703432000000006d703432");
+        {QFile bad(oversizedPath);check(bad.open(QIODevice::WriteOnly)&&bad.write(oversized)==oversized.size(),"oversized MP4 box fixture");}
+        check(!library.addRecording(oversizedPath,"Oversized",{},rejectedId,error)&&rejectedId.isEmpty()&&library.entries("Oversized",false,false,error).isEmpty(),"MP4 box larger than file refused");
         QString canceled;check(!library.addRecording(mp4,"Canceled",{},canceled,error,[](qint64,qint64){return false;})&&canceled.isEmpty(),"recording cancellation no entry");
         check(library.addRecording(mp4,"Movie",{},recordingId,error)&&bytes(library.mediaPath(recordingId,error))==stub&&bytes(mp4)==stub,"recording copy exact, source preserved");
         check(library.setGrouping(projectId,"Manual source","Collection A",error),"manual source and collection");
