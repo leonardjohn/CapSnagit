@@ -51,9 +51,12 @@ private:
     void addFrame();
     void renumberSteps();
     void copyImage();
-    void applySelection(QPoint from,QPoint to);
+    void applySelection(QPoint from,QPoint to,bool additive=false);
     void selectLayer(int index);
-    void moveSelection(QPoint from,QPoint to);
+    void selectLayers(std::vector<int> indices);
+    void moveSelection(QPoint from,QPoint to,int modifiers=0);
+    void refreshSelectionOverlay();
+    void moveAnchor(bool moveStart,QPoint point);
     void alignSelected(LayerAlign align);
     void duplicateSelected();
     bool commitSelected(Annotation layer,const QString& message);
@@ -80,6 +83,9 @@ private:
     QPushButton* copy_ = nullptr;
     QPushButton* export_ = nullptr;
     QComboBox* tool_ = nullptr;
+    QComboBox* fillStyle_=nullptr;
+    QPushButton* fillColor2Button_=nullptr;
+    QColor fillColor2_=Qt::white;
     QSpinBox* stroke_ = nullptr;
     QComboBox* zoom_=nullptr;
     QComboBox* snap_=nullptr;
@@ -87,6 +93,7 @@ private:
     std::vector<EditorStyle> styles_;
     bool stylesWritable_=true;
     int selectedLayer_=-1;
+    std::vector<int> selectedLayers_;
     QSpinBox* delay_ = nullptr;
     QAction* undo_ = nullptr;
     QAction* redo_ = nullptr;

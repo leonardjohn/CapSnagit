@@ -22,3 +22,33 @@ Run `python3 tests/test_secret_scan.py` for an isolated synthetic detection fixt
 A source-level search for Qt network/socket APIs and external URLs found only the Apple plist DTD declaration and explicit local-file viewer handoffs. This is a limited static check, not a runtime network or indirect dependency proof. Perform instrumented capture/edit/OCR/recording/export on real hardware with trusted tools and synthetic data before certifying NFR-01. The preview does not claim encryption at rest, secure erasure, signing/notarization, full dependency audit or production readiness.
 
 Native security fixture results are recorded only after CI completes; portable signature scanner tests are independent of the Qt suite.
+
+
+## Native screen-capture permission boundaries (P1.3)
+- Windows still capture delegates to Qt Multimedia's FFmpeg/DXGI screen provider. The app does not bypass the OS capture provider or claim the separate Windows.Graphics.Capture picker API. Validate the installed Qt FFmpeg plugin and protected-content behavior on Windows 11; CI compilation alone is insufficient.
+- Wayland still capture delegates source selection and authorization to XDG Desktop Portal ScreenCast and PipeWire through Qt Multimedia. The portal controls the source; the app does not persist a source identity or silently fall back to XWayland. It disables all-display and periodic fixed-source capture for portal-selected frames. Verify cancellation, denial, permission changes, missing portal/PipeWire and session cleanup on real compositors.
+
+
+## Selected-window capture boundary (P1.4)
+Selected-window still capture is explicitly separate from optional recording. The app requests one frame for a user-selected QCapturableWindow, validates its dimensions and never falls back to a full-screen capture. Qt chooses the native provider available in the installed build; Windows WGC and macOS ScreenCaptureKit must not be claimed without runtime evidence. Validate source closure, permission denial/revocation, timeout, self-capture exclusion and hidden-window isolation on native hosts.
+
+
+## Live region overlay boundary (P1.5)
+The overlay is a transient selection surface only. It must be closed before the backend reads pixels, so the overlay cannot be included in the captured image. The selected global logical rectangle is mapped against the same source's returned frame geometry and actual pixel dimensions; topology/scale changes or out-of-bounds mappings refuse the capture. Wayland does not use a global overlay or bypass portal consent; it retains the portal-authorized frozen-frame path.
+
+
+## Guided scroll overlap matching boundary (P3.1)
+The tolerant matcher is a bounded local image comparison, not OCR, cloud analysis or a remote service. It scores a limited set of candidate overlaps, accepts only a distinct low-error candidate, and verifies the complete overlap before joining. Repeated/ambiguous patterns, large differences and insufficient newly revealed content are refused. Tolerant joins are visibly flagged for user review. No source image is uploaded by this feature; manual tile-grid assembly remains exact-only.
+
+
+## Click-triggered guide capture boundary (P3.2)
+Click mode is off by default and starts only after the user selects it, presses Start and confirms a separate scope prompt. The listener exists only for the active visible guide session. Windows observes WM_LBUTTONDOWN through WH_MOUSE_LL; macOS uses a listen-only Core Graphics event tap and requires Input Monitoring consent; X11 polls the root pointer's Button1Mask at a short interval. Only a click coordinate is queued, only when it lies on the user-selected display and outside the controller window, and it is used once to trigger a frame and map a step marker. No keyboard hooks, text values, mouse-up events, button-up history, click history, remote transmission or automatic file writes are implemented. Wayland/XWayland/offscreen and unknown platforms fail closed. The controller briefly hides during the frame to avoid contaminating the screenshot. Native permission revocation, hook failure, polling loss, focus, protected pixels and privacy behavior require live acceptance; X11 polling can miss unusually short button presses, with manual capture as fallback. This is not a keylogger or general input recorder, but users must still limit capture to content they are authorized to record.
+
+
+## Expanded sensitive-data heuristic review (P3.3)
+OCR suggestions remain local, transient and opt-in. P3.3 adds pattern candidates for formatted US SSNs with conservative group checks, IBANs validated by MOD-97, common GitHub/AWS/Google/Stripe credential prefixes, JWT-like three-part tokens and PEM private-key headers, alongside email, phone-like numbers, Luhn-valid card numbers and labeled secrets. No remote reputation/validation lookup is performed. Suggestions start unchecked and never trigger automatic cover, save or export. Candidate text and geometry remain in the transient review model; reviewed OCR text is persisted only by the existing explicit user-consent save flow. Regex-based patterns are not exhaustive, may produce false positives and can miss OCR-split/obfuscated/localized formats. Synthetic fixtures test shape/check-digit logic but do not establish real-engine accuracy or security certification. Users must inspect every pixel and every candidate before secure redacted export.
+
+## P4 camera still and recording source validation
+- Camera still capture requests OS camera permission before starting the device, keeps preview frames in memory, accepts only a recently received frame, stops the camera and detaches the video sink on exit, and never writes a file automatically. Each converted frame must pass the shared raster-storage bounds before it is retained or shown. A no-frame/stale-frame watchdog fails closed.
+- Recording validates the selected display identity/geometry or selected window validity before requesting screen permission. It rechecks source identity and permissions before starting and during capture; permission revocation, device disconnect or source changes stop the session rather than selecting a replacement source.
+- These checks do not certify camera-driver behavior, permission revocation timing, privacy indicator behavior or encoded output on physical devices; those remain native acceptance items.

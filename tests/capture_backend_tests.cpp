@@ -27,8 +27,19 @@ int main(int argc,char** argv) {
     if(displays.empty())check(!capabilities.displayStill,"no sources means still capture is unavailable");
     if(QGuiApplication::platformName().toLower().contains("wayland")||
        qEnvironmentVariable("XDG_SESSION_TYPE").toLower()=="wayland") {
-        check(!capabilities.displayStill,"Wayland direct capture remains disabled");
+#ifdef CAPSNAGIT_QT_SCREEN_CAPTURE
+        check(capabilities.displayStill,"Wayland portal capture is advertised when Qt Multimedia is built");
+        check(!capabilities.allDisplays,"Wayland portal does not claim all-display composition");
+        check(!capabilities.periodicStill,"Wayland portal source is not advertised as a persistent periodic source");
+        check(!capabilities.stableDisplayIdentity,"Wayland portal source identity is not claimed to be stable");
+        check(displays.size()==1&&displays.front().id.startsWith(QStringLiteral("portal-selected:")),"Wayland exposes one ephemeral portal source token");
+        CaptureRequest wrongPortal;wrongPortal.sources.push_back(CaptureSource{QStringLiteral("not-a-portal-source"),QStringLiteral("fixture"),QRect(0,0,1,1),1.0,false});
+        const auto wrongResult=backend->captureDisplays(wrongPortal);
+        check(wrongResult.status==CaptureStatus::InvalidRequest,"Wayland refuses non-portal source identities");
+#else
+        check(!capabilities.displayStill,"Wayland portal capture is disabled without Qt Multimedia");
         check(displays.empty(),"Wayland does not expose direct QScreen sources");
+#endif
     }
     CaptureRequest empty;
     auto result=backend->captureDisplays(empty);
@@ -53,7 +64,10 @@ int main(int argc,char** argv) {
     unknown.sources.push_back(CaptureSource{QStringLiteral("not-a-live-display"),QStringLiteral("fixture"),QRect(0,0,1,1),1.0,false});
 #endif
     result=backend->captureDisplays(unknown);
-    if(!displays.empty())check(result.status==CaptureStatus::SourceUnavailable&&!result.ok(),"unknown display identity refused");
+    const bool isWayland=QGuiApplication::platformName().toLower().contains("wayland")||
+        qEnvironmentVariable("XDG_SESSION_TYPE").toLower()=="wayland";
+    if(isWayland)check(result.status==CaptureStatus::InvalidRequest&&!result.ok(),"untrusted Wayland portal identity refused");
+    else if(!displays.empty())check(result.status==CaptureStatus::SourceUnavailable&&!result.ok(),"unknown display identity refused");
     else check(!result.ok(),"no-display session cannot capture");
     return 0;
 }

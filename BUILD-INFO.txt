@@ -1,10 +1,15 @@
 Project: CapSnagit
-Version: 0.30.0-preview
+Version: 0.47.0-preview
 Scope: incomplete development candidate, no production parity certification
-Current milestone: P1.2 bounded periodic/time-lapse capture; P1.1 macOS CoreGraphics still-display backend merged after four-platform Build/Test PASS; physical acceptance pending; Wayland portal and Windows Graphics Capture remain outstanding
+Current milestone: P1.2 timed capture reconciled with P2 editor and P3 capture/review stack; P4 camera still/storage and permission-order safeguards added; integrated four-platform CI pending; native device acceptance remains pending
 Repository: leonardjohn/CapSnagit (public; owner changed visibility 2026-12-27)
 Native package targets: macOS x86_64, macOS arm64, Windows x64
-Additional target: Linux x64 compile/test; Wayland capture disabled
-Toolchain: C++17; CMake 3.21+; Qt 6.8.3 reference with Multimedia (6.5+ editor-only); Python 3.9+
-P1.1 corrective commit c62d4d2: run 52538455042 Build and Test PASS on Linux x64, Windows x64, macOS Intel and macOS Apple Silicon; PR packaging steps skipped. P1.2 periodic capture implementation under exact-commit CI; native hardware/security acceptance remains unverified
+Additional target: Linux x64 compile/test; Wayland capture requires XDG Desktop Portal ScreenCast, PipeWire and Qt Multimedia FFmpeg support
+Toolchain: C++17; CMake 3.21+; Qt 6.8.3 reference; Qt Multimedia screen capture API (Qt 6.5+); selected-window capture API (Qt 6.6+); Python 3.9+
+P1.1 corrective commit c62d4d2: run 52538455042 Build and Test PASS on Linux x64, Windows x64, macOS Intel and macOS Apple Silicon; PR packaging steps skipped.
+P1.2 exact-commit run 52546341594: Build and Test PASS on Linux x64, Windows x64, macOS Intel and Apple Silicon.
+P1.3 exact-commit run 52559157761: Build and Test PASS on Linux x64, Windows x64, macOS Intel and Apple Silicon. Native Windows frame and Wayland compositor acceptance remain pending.
+P1.4 exact-commit run 52560801299: Build and Test PASS on Linux x64, Windows x64, macOS Intel and Apple Silicon, including the Linux editor-only build with CAPSNAGIT_BUILD_RECORDING=OFF.
+P1.5 exact-head commit f588abf: run 52715879611 Build and Test PASS on Linux x64, Windows x64, macOS Intel and Apple Silicon. Native overlay focus, physical mapping, topology and live device acceptance remain NOT YET VERIFIED.
+P1.6 exact-head commit 5dad671a: run 52723157394 Build and Test PASS on Linux x64, Windows x64, macOS Intel and Apple Silicon. The first P1.6 run caught an AXValueGetValue enum conversion compile error; the explicit AXValueType conversion fix is included in this tested commit. Native Accessibility permission, Retina/multi-display geometry, and real-device acceptance remain NOT YET VERIFIED.
 Third-party binary inclusion: SDK deployment only in CI; public CI artifacts include deployed SDK runtime; distribution license review pending

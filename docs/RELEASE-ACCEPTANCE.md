@@ -1,4 +1,4 @@
-# CapSnagit v0.30.0-preview — local acceptance guide
+# CapSnagit v0.47.0-preview — local acceptance guide
 
 **This is an incomplete acceptance candidate, not Snagit feature parity.** Only download a package from a successful native build for the expected commit and platform. Public GitHub Actions preview artifacts expire; retrieve them from Actions subject to GitHub access rules. Check the matching SHA256SUMS.txt after extracting the GitHub artifact. Package creation is conditional on successful build and CTest. A build/packaging workflow is not proof of runtime capture permission or device correctness.
 
@@ -21,7 +21,7 @@ Use synthetic data only. Record OS/version/architecture, git commit, exact artif
 5. Export PNG, JPEG, BMP, WebP or TIFF where Qt reports encoder availability. Clipboard copying only on explicit user command. Verify codec support and no unintended file replacement.
 6. If trusted local Tesseract with selected language data is installed, invoke OCR from the Edit menu. Verify recognized text, bounding boxes and confidence in the review dialog; cancel without copying, retry and explicitly copy reviewed text. Timeout, cancellation and missing executable must report failure without changing the workspace.
 7. Open Recording > Local recording studio (experimental). Select display and no audio, start, pause/resume, stop, save to a new MP4 path. Confirm indicator, permission, codec and playback. See extended recording cases below; no claim of real-device sync or encoder reliability until tested.
-8. Close or replace unexported workspace; confirm no silent replacement. On Wayland, display capture/recording are disabled; verify local image editing still works.
+8. Close or replace unexported workspace; confirm no silent replacement. On Wayland, verify monitor still capture through the system XDG ScreenCast portal and PipeWire, with portal-controlled source selection and frozen-frame region cropping. Deny/cancel portal access and confirm no fallback to XWayland or another display. Window capture and recording remain backend-dependent; verify unsupported sources fail clearly while local image editing remains available.
 9. Inspect no app-generated network traffic using your normal local tooling; this is planned security acceptance, not validated by source alone.
 
 ## New capture and library cases
@@ -122,8 +122,9 @@ Full native capture adapters for window/region and Wayland, advanced editable tr
 
 ## Visible accessible object capture
 68. On actual supported Windows, select Visible object capture; hover over a synthetic accessible control during countdown. Verify only its visible physical bounds are captured and inspect/crop before accepting. Confirm previous document remains intact on cancellation.
-69. Test two displays with different DPI, negative origins, password/offscreen/unavailable control, control that disappears or moves, cross-display window/control, and blocked or slow accessibility provider. No silent fallback or hidden-content bypass; a rectangle can contain occluding or blank/protected pixels. Read result warnings.
-70. On macOS and supported Linux, choose visible object and explicitly select its rectangle on a frozen display. Native accessibility lookup is not provided there. Check no hidden event hooks, retained element text/values or unsolicited network traffic; inspect temporary staging after forced termination.
+69. On actual macOS Intel and Apple Silicon, grant Accessibility permission in System Settings, relaunch if requested, and repeat with a synthetic accessible control. Deny permission first and verify the app explains the asynchronous permission flow without replacing the current document. Verify Retina scaling, negative display origins, cross-display rejection, pointer movement, changed AX identity/geometry, secure and unclassified text-field refusal, and a protected/occluded target. Confirm the app never reads element names or values and only saves reviewed visible pixels.
+70. Test two displays with different DPI, negative origins, password/offscreen/unavailable control, control that disappears or moves, cross-display window/control, and blocked or slow accessibility provider. No silent fallback or hidden-content bypass; a rectangle can contain occluding or blank/protected pixels. Read result warnings.
+71. On supported Linux, choose visible object and explicitly select its rectangle on a frozen display; native accessibility lookup is not provided there. Check no hidden event hooks, retained element text/values or unsolicited network traffic; inspect temporary staging after forced termination.
 
 ## Offline captions and local chapter excerpts
 71. Import a synthetic local SRT with several cues. Review/edit timestamps and text; refuse overlapping/out-of-order/malformed entries and invalid UTF-8. Export new SRT and WebVTT, confirm content and escape behavior, test existing/case-colliding outputs. Original file remains unchanged.
@@ -168,3 +169,44 @@ Saved-project preview (v0.28): save a synthetic project with visible and hidden 
 
 
 20. Periodic/time-lapse capture: select one fixed display and a 2–60 second interval; Start must capture the first frame immediately, later frames at the selected interval, and Stop must halt further captures. Review thumbnails and select exactly one frame to accept. Verify cancel/no-selection preserves the previous workspace, permission revocation stops the session, display topology changes fail closed, and no files are written automatically. Test the 60-frame and aggregate memory limits.
+
+
+21. Windows DXGI still capture: on Windows 11 x64, verify the Qt Multimedia FFmpeg backend is deployed; capture each monitor and mixed-DPI layouts, inspect physical pixels, orientation and color, hot-unplug/reconnect, protected content and capture of the app after it hides. Denial/backend failure/timeout must preserve the prior workspace. Record Windows build, Qt Multimedia/FFmpeg plugin versions and exact commit.
+22. Wayland ScreenCast portal: on supported GNOME and KDE sessions, choose a monitor through the system picker, cancel and deny the request, test a window source if the portal offers it, disconnect/revoke access, and inspect image geometry/color. Verify no persistent source ID, no all-display composition or periodic fixed-source session, and no document mutation on failure. Test missing portal and PipeWire separately; XWayland must remain classified as Wayland.
+
+23. Wayland ephemeral-source guard: after one portal-authorized region capture, attempt repeat-region, fixed-region reuse and guided vertical/horizontal append. Each must be rejected before countdown or scroll prompts because the portal does not expose a stable monitor identity; the previous workspace remains unchanged.
+
+
+24. Selected-window still capture independent of recording: build with CAPSNAGIT_BUILD_RECORDING=OFF on Qt 6.6+ and verify the Selected window action and saved window presets still work. Choose multiple windows; cancel, close a window before capture, deny permission and force timeout. Confirm only selected-window pixels are returned and failures preserve the previous workspace. Repeat on Windows, macOS and supported X11 environments; record whether the installed Qt provider uses WGC, ScreenCaptureKit or another native backend. Do not infer Wayland window capture from monitor ScreenCast support.
+
+
+25. Live region overlay: on each stable-display OS, select a region while the desktop remains live; verify overlay boundaries, focus, Escape cancellation, topmost behavior, no overlay pixels in the final image, exact physical crop and mixed-DPI/negative-origin mapping. Change display geometry/scale before capture and verify refusal. On Wayland, verify the system portal remains in control and the frozen-frame region selector is used instead.
+
+26. Live overlay UI regression: verify synthetic drag geometry is returned exactly, an undersized selection is not accepted, and Escape cancels with no region. Repeat manually on native window systems to verify real desktop composition and focus.
+
+
+27. Italic and underline text styles: edit Text, Callout and Text-patch layers and toggle italic/underline independently. Verify glyph rendering and selection bounds update, existing family/bold/alignment/text/geometry remain unchanged, and invalid metadata on non-text layers is rejected. Save/reopen schema 6 and verify both booleans; reopen schemas 1–5 and confirm both default false. Repeat with available host fonts on macOS Intel, Apple Silicon, Windows and Linux; record fallback/rasterization differences and keyboard/screen-reader behavior.
+
+
+28. Configurable shape fills: on rectangles, ellipses, outline polygons and filled polygons, test tool defaults, no-fill, solid, linear gradient and hatch. Choose a secondary gradient color and verify direction, outline preservation and clipping. Change selected-layer fill style/color and verify undo/redo. Save/reopen schema 7 and confirm both metadata fields; reopen schemas 1–6 with legacy defaults. Repeat on all native targets and inspect rendering, scaling, color management and keyboard/screen-reader access.
+
+
+29. Direct canvas multi-selection: in Select mode, Shift-drag a marquee across visible layers and verify image-coordinate hit-bound selection. Shift-click toggles membership. Drag a selected member and verify group offsets, snapping/clamping, one undo/redo entry and no movement of hidden/privacy/information-overlay layers. Confirm normal click clearing and Select-mode-only accessibility guidance. Repeat on all native hosts and record pointer scaling, keyboard and screen-reader behavior.
+
+
+30. Precise canvas hit testing: test rectangle/ellipse outlines, filled and no-fill variants, ellipse corners, concave polygons, line/arrow segments and arrowheads, and pen/marker paths. Confirm hit targets include rendered thickness but exclude transparent bounding-box areas. Verify topmost visible ordering and hidden-layer skipping. Repeat on native pointer devices at standard and Retina scaling; separately record keyboard and screen-reader behavior. Text/callout and rectangular effects remain approximate.
+
+
+## P3.1 confidence-based guided scroll overlap
+68. Capture a static scrolling page twice with sparse changing pixels in the overlap; verify a unique tolerant match is accepted and the workspace status explicitly warns to inspect the seam.
+69. Verify exact overlaps still use the exact fast path, while repeated/ambiguous patterns, large differences, full-frame repeats and less than 16 newly revealed pixels are rejected without modifying the document.
+70. Repeat vertically and horizontally. Confirm manual tile-grid assembly remains exact-only. Validate on native Retina/mixed-DPI displays and dynamic pages before release; these platform checks are not replaced by CI.
+
+
+.
+
+## Expanded sensitive-data heuristics (P3.3)
+
+86. Use synthetic OCR TSV and screenshots only. Verify candidate suggestions for email, phone-like numbers, Luhn-valid card numbers, formatted US SSNs, checksum-valid IBANs, GitHub PAT/AWS access-key/Google API/Stripe live-key prefixes, JWT-like tokens, PEM private-key headers and labeled secrets. Every candidate must start unchecked; inspect its word boxes and confidence, select only intended matches and apply one undoable cover batch. No candidate is automatically covered or saved.
+
+87. Verify invalid SSN groups and invalid IBAN MOD-97 check digits are rejected as those types; include malformed, short, overlong, OCR-split, false-positive phone-like and non-Latin cases. Confirm the 128-candidate cap refuses rather than truncates, previous model remains intact on errors, no network access or content/token logging occurs, and only separate explicit reviewed-text save can persist OCR text. Real Tesseract language accuracy and locale-specific coverage remain pending.

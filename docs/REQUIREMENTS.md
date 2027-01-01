@@ -1,5 +1,5 @@
 # CapSnagit — product requirements
-**Version:** 0.30.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
+**Version:** 0.47.0-preview · Capture, advanced editor, OCR review, multiple-area compositions, manual/timed capture sessions and illustrated guides
 **Owner decisions:** macOS, Windows and Linux; public source repository (owner changed visibility on 2026-12-27 for standard CI); local-only processing and private application data.
 **Reference:** TechSmith Snagit public feature documentation, consulted for capabilities only. CapSnagit is an independent application and does not reproduce Snagit's interface, branding, assets or project format.
 
@@ -55,6 +55,12 @@ Exact acceptance requirements and phase/status for each item are in [FEATURE-PAR
 ### Settings
 Keyboard shortcuts, capture presets, language, UI scaling, accessibility, audio preferences, save location, export default, privacy and cache cleanup. Defaults cannot cause capture or media sharing without user action.
 
+The annotation toolset includes freehand outline and filled polygons with bounded closed paths; degenerate and self-intersecting polygons are refused. Custom pattern/gradient fills remain future work.
+
+Text, callout and text-patch properties support installed font family, bold and left/center/right alignment; these choices persist in .capsnap schema 5 without embedding fonts or changing the local-only data model. Legacy schema 1–4 projects retain their default font behavior. Cross-platform glyph metrics and font fallback remain acceptance checks. Italic and underline are now editable and persist as strict booleans in schema 6; schemas 1–5 load with both disabled. Native glyph, keyboard and screen-reader acceptance remains pending.
+
+The editor's Select / move tool supports direct visible-layer selection, Shift/Ctrl/Command-click additive or toggle selection, group dragging, group anchor alignment, and direct start/end endpoint handles for supported single-layer geometry as bounded undo transactions. Hidden layers, privacy effects and text patches are excluded from group operations. Canvas hit testing uses stroke-aware distance and containment checks for line/arrow segments, freehand paths, rectangle/ellipse outlines and filled regions; text/callout use conservative glyph/leader bounds. Antialias-exact masks and live multi-selection acceptance remain pending.
+
 The v0.8.0-preview recording studio supplies explicit selected display/window/region/camera, optional one mono/stereo audio input, peak/mute, camera inset and composition switching, full-camera blur, pointer highlight and preview arrow. Fixed resolution/frame rate, local pending files and a guarded recovery-copy workflow are available. System loopback only through an explicitly OS-exposed input; mixing, native loopback, segmentation, global click animations, live microphone narration and real-device sync remain pending. Device and synchronization acceptance is not implied by source tests.
 
 The v0.9.0-preview media editor adds local trim/remove, clip concatenation, animated GIF, still frame, fixed noise reduction and stills-to-MP4 with pre-recorded narration. Use a separately installed, explicitly approved FFmpeg/FFprobe executable pair; no shell, no tool download, file-only media arguments, bounded inputs/output, cancellation, private temporary workspace and output verification before publication. Existing media is never intentionally replaced. Actual playback, timing, audio filters and tool compatibility are acceptance cases.
@@ -82,7 +88,7 @@ Deliver a source-ready repository, requirements, capability matrix, architecture
 **Phase 0 acceptance:** no secrets or captures in the repository; core has boundary/state tests; image codec and GUI smoke scenarios implemented for a Qt-equipped environment; actual available tests recorded; checksum and source archive verified; documentation and matrix internally consistent.
 
 ## 6. Release milestones
-**Current implementation update (v0.30.0-preview):** macOS still-display capture now uses a dedicated CoreGraphics adapter with stable display IDs, logical geometry/DPI validation, bounded pixel/raster allocation, permission recheck and typed failure results. This does not complete P1: ScreenCaptureKit streams/window selection, Wayland portal/PipeWire, Windows native capture and real-device acceptance remain open.
+**Current implementation update (v0.33.0-preview):** macOS still-display capture uses a dedicated CoreGraphics adapter; Windows still-display capture uses Qt Multimedia FFmpeg/DXGI; Linux X11 retains its Qt display capture path; and Wayland can use Qt Multimedia FFmpeg with the system XDG Desktop Portal ScreenCast/PipeWire selection flow. Wayland portal-selected sources are ephemeral and do not claim all-display composition, fixed-source repeat or periodic capture. P1.5 adds live logical-coordinate region selection on stable-display providers with physical-frame mapping; Wayland retains portal-authorized frozen-frame cropping. This does not complete P1: Windows Graphics Capture (WGC) window/content-picker integration, macOS ScreenCaptureKit window/content-picker integration, complete Wayland compositor coverage, and real-device permission/topology acceptance remain open.
 - **P0 / v0.0.1** — foundation, narrow prototype and validation.
 - **P1 / v0.1.0** — OS permissions, native static capture, selection, multi-display, timers/presets and app lifecycle.
 - **P2 / v0.2.0** — editable document model, tools, effects, history, export engine.
@@ -127,3 +133,29 @@ The v0.28 preview extends LIB-01 and LIB-04 with explicit in-memory saved-projec
 
 
 **P1.2 implementation update:** periodic/time-lapse capture now supports a fixed selected display, explicit Start/Stop, immediate first frame, a 2–60 second interval, 60-frame / 64 Mi-pixel / 256 MiB in-memory limits and review/acceptance of one frame. No automatic file writes. Native timing, permission-change and long-duration acceptance remain open.
+
+
+P1.4 selected-window still capture is now compiled independently of the optional recording studio when Qt 6.6+ exposes QWindowCapture. CAPSNAGIT_BUILD_RECORDING=OFF must not remove supported selected-window still capture. The native backend remains Qt/platform dependent; do not claim WGC or ScreenCaptureKit on a platform unless the installed Qt backend actually selects it. No full-display fallback is permitted.
+
+
+P1.5 adds a live drag-region overlay for stable-display providers. The overlay is dismissed before pixel capture, and the global logical selection is converted to physical pixels using the actual captured frame dimensions and validated display geometry. Wayland continues to use portal-authorized frozen-frame selection. Exact monitor/DPI mapping and focus behavior still require native device acceptance. P1.6 adds macOS Accessibility-based visible-object lookup, with role/bounds-only inspection, secure/unclassified text-field refusal, strict same-display bounds, pointer/object/geometry revalidation and a 16 Mi-pixel work cap. The user must explicitly grant Accessibility permission; the feature captures only visible screen pixels and never reads element text or values. Native permission, Retina and multi-display acceptance remain pending.
+
+
+**P2.15 configurable shape fills (v0.35.0-preview):** Rectangles, ellipses and outline/filled polygons support tool-default, no-fill, solid, linear-gradient and hatch fills. The user can choose a secondary gradient color and edit fill style through the existing undoable layer update path. Strict schema 7 metadata persists fill style and secondary color; schemas 1–6 remain readable with legacy defaults. Texture libraries, advanced gradient controls and native visual/accessibility acceptance remain open.
+
+
+**P2.17 direct canvas multi-selection (v0.36.0-preview):** In Select mode, Shift-drag marquee adds visible nonprivacy annotations whose hit bounds intersect the marquee; Shift-click toggles membership. Dragging a selected layer translates the group with a common snapped/clamped offset in one undo entry. Hidden layers, privacy effects and information overlays are excluded. Geometry-aware hit selection remains approximate around antialiased edges; native pointer, keyboard and screen-reader acceptance remains pending.
+
+
+**P2.18 precise canvas hit testing (v0.44.0-preview):** Selection follows rectangle/ellipse fill and outline geometry, concave polygon interiors and edges, line/arrow segments and arrowheads, and sampled freehand paths. Fill metadata determines whether shape interiors are selectable; thick marker and arrowhead extents are included. Text/callout and rectangular effects use conservative bounds. Antialias-exact masks and native pointer, Retina, keyboard and screen-reader acceptance remain pending.
+
+
+**P3.1 confidence-based guided scroll overlap (v0.44.0-preview):** Support vertical and horizontal manual guided scrolling when sparse pixel changes prevent exact matching. Use bounded candidate sampling, a unique low-error threshold, full-overlap verification and a minimum 16-pixel newly revealed region. Reject repeated/ambiguous patterns, high-error overlaps and near-identical full-frame repeats. Report tolerant matches distinctly and require seam review. Automated scrolling, sticky-header correction and guaranteed dynamic-content reconstruction are not provided; native scroll/Retina acceptance remains pending.
+
+
+**P3.2 click-triggered guide steps (v0.45.0-preview):** Add an explicitly confirmed, visible per-session left-click listener on Windows, macOS and X11. A left click inside the selected display triggers one delayed in-memory frame and stores only the mapped click coordinate as that step's marker. No keyboard events, typed text, button-up events, click history, network access or automatic file publication. The controller hides briefly for the capture. Wayland/XWayland/offscreen fail closed; native Input Monitoring, hook, focus and capture acceptance remain pending.
+
+
+**P3.3 expanded local sensitive-data heuristics (v0.46.0-preview):** Extend opt-in OCR review candidates to formatted US SSNs with group sanity checks, MOD-97-valid IBANs, common GitHub/AWS/Google/Stripe credential prefixes, JWT-like three-part tokens and PEM private-key headers. Existing email, phone, Luhn card and labeled-secret candidates remain. Every candidate is unchecked and user-reviewed; no automatic cover, network call or event/content logging is introduced. Detection is heuristic and non-exhaustive; false positives, OCR errors and misses remain expected. Real-engine and locale-specific accuracy acceptance is pending.
+
+**P4.1 camera still capture:** A user can choose an available camera, grant OS permission, preview locally, and explicitly accept one fresh bounded frame into the image workspace. Camera still capture is built independently of the optional recording studio. Cancel, denial, no frame, stale frame or device loss preserves the current workspace; no automatic file write.
