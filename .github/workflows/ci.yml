@@ -103,10 +103,29 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: |
           set -euo pipefail
-          build/media_encoding_tests --output "$PWD/build/recording-av-fixture.mp4"
+          set +e
           build/media_encoding_tests --video-only --output "$PWD/build/recording-video-fixture.mp4"
-          python tests/verify_recording_fixture.py --ffprobe "$(command -v ffprobe)" --ffmpeg "$(command -v ffmpeg)" --input "$PWD/build/recording-av-fixture.mp4" --expect-audio
-          python tests/verify_recording_fixture.py --ffprobe "$(command -v ffprobe)" --ffmpeg "$(command -v ffmpeg)" --input "$PWD/build/recording-video-fixture.mp4"
+          video_status=$?
+          build/media_encoding_tests --output "$PWD/build/recording-av-fixture.mp4"
+          av_status=$?
+          set -e
+          if [ "$video_status" -eq 0 ]; then
+            python tests/verify_recording_fixture.py --ffprobe "$(command -v ffprobe)" --ffmpeg "$(command -v ffmpeg)" --input "$PWD/build/recording-video-fixture.mp4"
+          elif [ "$video_status" -eq 77 ]; then
+            echo "SKIP: Qt H.264 video encoder unavailable; no video fixture to decode."
+          else
+            exit "$video_status"
+          fi
+          if [ "$av_status" -eq 0 ]; then
+            python tests/verify_recording_fixture.py --ffprobe "$(command -v ffprobe)" --ffmpeg "$(command -v ffmpeg)" --input "$PWD/build/recording-av-fixture.mp4" --expect-audio
+          elif [ "$av_status" -eq 77 ]; then
+            echo "SKIP: Qt H.264/AAC encoder unavailable; no A/V fixture to decode."
+          else
+            exit "$av_status"
+          fi
+          if [ "$video_status" -eq 77 ] && [ "$av_status" -eq 77 ]; then
+            echo "SKIP: Qt Multimedia has no usable H.264 encoder on this Linux runner."
+          fi
       - name: Verify editor-only build without recording
         if: runner.os == 'Linux'
         run: |
