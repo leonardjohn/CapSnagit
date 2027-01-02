@@ -90,9 +90,9 @@ int main(int argc,char** argv){
     }
     QMediaPlayer player;QVideoSink sink;player.setVideoSink(&sink);
     QEventLoop playbackLoop;QTimer playbackTimeout;playbackTimeout.setSingleShot(true);
-    int decodedFrames=0;bool playbackEnded=false,playbackFailed=false,playbackTimedOut=false;
+    int decodedFrames=0;QSize decodedFrameSize;bool playbackEnded=false,playbackFailed=false,playbackTimedOut=false;
     QObject::connect(&sink,&QVideoSink::videoFrameChanged,&playbackLoop,[&](const QVideoFrame& frame){
-        if(frame.isValid())++decodedFrames;
+        if(frame.isValid()){++decodedFrames;decodedFrameSize=frame.size();}
     });
     QObject::connect(&player,&QMediaPlayer::mediaStatusChanged,&playbackLoop,[&](QMediaPlayer::MediaStatus status){
         if(status==QMediaPlayer::EndOfMedia){playbackEnded=true;playbackLoop.quit();}
