@@ -21,16 +21,28 @@ with tempfile.TemporaryDirectory() as tmp:
     git("add", "test.txt")
     git("commit", "-qm", "safe fixture")
     assert scan("--history", "--staged").returncode == 0
-    token = "gh" + "p_" + "A"*36
-    f.write_text(token, encoding="utf-8")
+    signatures = {
+        "private-key": "-----BEGIN PRIVATE KEY-----",
+        "github-token": "gh" + "p_" + "A"*36,
+        "github-fine-grained": "github_pat_" + "B"*40,
+        "aws-access-key": "AKIA" + "C"*16,
+        "slack-token": "xoxb-" + "D"*20,
+        "api-project-token": "sk-proj-" + "E"*24,
+    }
+    payload = "\\n".join(signatures.values())
+    f.write_text(payload, encoding="utf-8")
     git("add", "test.txt")
     r = scan("--staged")
-    assert r.returncode == 1 and b"FINDING" in r.stdout and token.encode() not in r.stdout+r.stderr
-    git("commit", "-qm", "synthetic token")
+    output = r.stdout + r.stderr
+    assert r.returncode == 1 and all(name.encode() in output for name in signatures)
+    assert all(value.encode() not in output for value in signatures.values())
+    git("commit", "-qm", "synthetic signature families")
     f.write_text("safe again", encoding="utf-8")
     git("add", "test.txt")
-    git("commit", "-qm", "remove synthetic token")
+    git("commit", "-qm", "remove synthetic signatures")
     assert scan("--staged").returncode == 0
     r = scan("--history")
-    assert r.returncode == 1 and token.encode() not in r.stdout+r.stderr
-print("PASS: safe index/history, synthetic staged token detection, removed historical token detection, content withheld")
+    output = r.stdout + r.stderr
+    assert r.returncode == 1 and all(name.encode() in output for name in signatures)
+    assert all(value.encode() not in output for value in signatures.values())
+print("PASS: all six synthetic signature families detected in staged/history blobs; removed findings remain detectable; content withheld")
