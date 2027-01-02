@@ -7,8 +7,8 @@
 #include <iostream>
 using namespace capsnag;
 static void check(bool ok,const char* label){
-    if(!ok){std::cerr<<"FAIL: "<<label<<'\\n';std::exit(1);}
-    std::cout<<"PASS: "<<label<<'\\n';
+    if(!ok){std::cerr<<"FAIL: "<<label<<'\n';std::exit(1);}
+    std::cout<<"PASS: "<<label<<'\n';
 }
 static bool write(const QString& path,const QByteArray& bytes){
     QFile file(path);return file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size();
