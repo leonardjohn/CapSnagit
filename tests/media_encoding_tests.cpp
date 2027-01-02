@@ -90,10 +90,11 @@ int main(int argc,char** argv){
     }
     QMediaPlayer player;QVideoSink sink;player.setVideoSink(&sink);
     QEventLoop playbackLoop;QTimer playbackTimeout;playbackTimeout.setSingleShot(true);
-    int decodedFrames=0;bool playbackEnded=false,playbackFailed=false,playbackTimedOut=false;
+    int decodedFrames=0;QSize decodedFrameSize;qint64 decodedDuration=0;bool playbackEnded=false,playbackFailed=false,playbackTimedOut=false;
     QObject::connect(&sink,&QVideoSink::videoFrameChanged,&playbackLoop,[&](const QVideoFrame& frame){
-        if(frame.isValid())++decodedFrames;
+        if(frame.isValid()){++decodedFrames;decodedFrameSize=frame.size();}
     });
+    QObject::connect(&player,&QMediaPlayer::durationChanged,&playbackLoop,[&](qint64 duration){decodedDuration=duration;});
     QObject::connect(&player,&QMediaPlayer::mediaStatusChanged,&playbackLoop,[&](QMediaPlayer::MediaStatus status){
         if(status==QMediaPlayer::EndOfMedia){playbackEnded=true;playbackLoop.quit();}
     });
@@ -107,9 +108,9 @@ int main(int argc,char** argv){
     player.setSource(QUrl::fromLocalFile(path));player.play();playbackTimeout.start(15000);
     if(!playbackEnded&&!playbackFailed)playbackLoop.exec();
     playbackTimeout.stop();player.stop();
-    if(playbackFailed||playbackTimedOut||!playbackEnded||decodedFrames==0){
-        std::cerr<<"FAIL: synthetic MP4 did not decode to video frames (frames="<<decodedFrames<<", ended="<<playbackEnded<<", timeout="<<playbackTimedOut<<")\n";return 1;
+    if(playbackFailed||playbackTimedOut||!playbackEnded||decodedFrames==0||decodedFrameSize!=QSize(160,90)||decodedDuration<=0){
+        std::cerr<<"FAIL: synthetic MP4 playback metadata/decode mismatch (frames="<<decodedFrames<<", size="<<decodedFrameSize.width()<<"x"<<decodedFrameSize.height()<<", duration="<<decodedDuration<<", ended="<<playbackEnded<<", timeout="<<playbackTimedOut<<")\n";return 1;
     }
-    std::cout<<"PASS: Qt playback decoded "<<decodedFrames<<" synthetic video frames\n";
+    std::cout<<"PASS: Qt playback decoded "<<decodedFrames<<" synthetic video frames at "<<decodedFrameSize.width()<<"x"<<decodedFrameSize.height()<<" for "<<decodedDuration<<" ms\n";
     std::cout<<"PASS: synthetic "<<(withAudio?"video + silent PCM":"video only")<<" MP4 encoding, container/track markers, accepted buffers; no device opened\n";return 0;
 }

@@ -21,7 +21,7 @@
 | Local media editing (automated) | P4 | Typed argv/range/path/size validation; strict probe parser; actual synthetic FFmpeg trim/remove/join/GIF/still/noise/slideshow, duration/track/codec/pixel checks, no-overwrite, cancellation and source invariance. Linux CI requires CLI tools; other runners skip only if tools/required encoders unavailable. |
 | Recording (live) | P4 | 30-min A/V sync, frame drops, permission, disk full, stop, pause, webcam, actual MP4 playback, recovery and GIF validation |
 | Intelligent editing | P5 | Local-only operation, deterministic fixture corpus, opt-in semantics, editable results |
-| Library | P6 | Search, migration, crash recovery, export, backup/restore, traversal tests |
+| Library | P6 | Search, migration, crash recovery, export, backup/restore, traversal tests; synthetic MP4 playback verifies decoded frame dimensions and positive duration, while library preview displays backend-reported dimensions/duration and keeps audio muted |
 | Release | P7 | Full OS/hardware/permission matrix, dependency/secret scanner, license review, packaging and install/uninstall |
 
 ## Mandatory live OS matrix before declaring release parity
