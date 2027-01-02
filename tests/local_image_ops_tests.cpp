@@ -35,6 +35,10 @@ int main(int argc,char** argv){
     check(connectedColorMask(alpha,alpha.rect(),{1,1},0,mask,error)&&mask.count==1,"alpha participates in seed selection");
     auto alphaMove=moveMaskedPixels(alpha,mask,{0,2},Qt::transparent,error);
     check(alphaMove.pixel(1,1)==0&&alphaMove.pixelColor(1,3)==QColor(255,0,0,128)&&alphaMove.pixelColor(2,1)==QColor(Qt::red),"alpha move preserves exact RGBA over opaque destination");
+    QImage transparentMove(3,3,QImage::Format_ARGB32);transparentMove.fill(Qt::white);transparentMove.setPixel(1,1,qRgba(0,0,0,0));transparentMove.setPixelColor(1,2,QColor(0,0,255));
+    check(connectedColorMask(transparentMove,transparentMove.rect(),{1,1},0,mask,error)&&mask.count==1,"fully transparent object pixel can be selected");
+    auto clearedDestination=moveMaskedPixels(transparentMove,mask,{0,1},Qt::transparent,error);
+    check(!clearedDestination.isNull()&&clearedDestination.pixel(1,1)==0&&clearedDestination.pixel(1,2)==0,"fully transparent selected pixel clears opaque destination exactly");
     QImage ui(120,80,QImage::Format_ARGB32);ui.fill(Qt::white);
     {QPainter p(&ui);p.fillRect(QRect(10,10,30,20),QColor("#2868a8"));p.fillRect(QRect(56,30,44,32),QColor("#a04828"));p.fillRect(QRect(1,1,2,2),Qt::black);}
     std::vector<GeometryCandidate> candidates;
