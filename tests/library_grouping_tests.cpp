@@ -56,5 +56,18 @@ int main(int argc,char** argv){
     check(flat.size()==4&&flat[0].id==projectId&&flat[1].id==recordingId&&
           flat[2].id==unassignedId&&flat[3].id==imageId,
           "default ungrouped title order remains unchanged");
+    check(library.update(projectId,"Alpha project",{},true,error)&&
+          library.update(recordingId,"Movie recording",{},true,error),
+          "favorite fixtures updated");
+    const auto favoriteGroups=library.entries({},true,false,error,false,LibrarySort::Title,LibraryGroup::Collection);
+    check(favoriteGroups.size()==2&&favoriteGroups[0].id==projectId&&favoriteGroups[1].id==recordingId,
+          "favorite-only filter composes with collection grouping");
+    check(library.setTrashed(imageId,true,error),"grouped item moved to trash");
+    const auto trashedGroups=library.entries({},false,true,error,false,LibrarySort::Title,LibraryGroup::Collection);
+    check(trashedGroups.size()==1&&trashedGroups[0].id==imageId,
+          "trash filter composes with collection grouping");
+    const auto favoriteSourceGroups=library.entries({},true,false,error,false,LibrarySort::Title,LibraryGroup::Source);
+    check(favoriteSourceGroups.size()==2&&favoriteSourceGroups[0].id==projectId&&favoriteSourceGroups[1].id==recordingId,
+          "favorite-only filter composes with source grouping");
     return 0;
 }
