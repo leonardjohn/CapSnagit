@@ -1,6 +1,5 @@
 #include "desktop/local_image_ops.hpp"
 #include "core/workspace.hpp"
-#include <QPainter>
 #include <algorithm>
 #include <cstdlib>
 namespace capsnag {
@@ -84,16 +83,17 @@ QImage moveMaskedPixels(const QImage& source,const PixelMask& mask,QPoint delta,
     auto out=replaceMaskedPixels(source,mask,repair,error);if(out.isNull())return {};
     const auto patch=source.copy(mask.region).convertToFormat(QImage::Format_ARGB32);
     if(patch.isNull()){error=QStringLiteral("Could not allocate selected pixels.");return {};}
-    QImage overlay(mask.bounds.size(),QImage::Format_ARGB32);if(overlay.isNull()){error=QStringLiteral("Could not allocate moved pixels.");return {};}
-    overlay.fill(Qt::transparent);const auto origin=mask.bounds.topLeft()-mask.region.topLeft();
+    const auto origin=mask.bounds.topLeft()-mask.region.topLeft();
     const int w=mask.region.width();
-    for(int y=0;y<overlay.height();++y){
-        auto* row=reinterpret_cast<QRgb*>(overlay.scanLine(y));
+    // Copy selected RGBA pixels directly. SourceOver would blend translucent pixels
+    // with the destination and would fail to move fully transparent selected pixels.
+    for(int y=0;y<mask.bounds.height();++y){
         const auto* pixels=reinterpret_cast<const QRgb*>(patch.constScanLine(origin.y()+y))+origin.x();
-        for(int x=0;x<overlay.width();++x)if(mask.bits.at((origin.y()+y)*w+origin.x()+x)==1)row[x]=qAlpha(pixels[x])?pixels[x]:qRgba(0,0,0,0);
+        auto* destination=reinterpret_cast<QRgb*>(out.scanLine(mask.bounds.y()+delta.y()+y))+mask.bounds.x()+delta.x();
+        for(int x=0;x<mask.bounds.width();++x)
+            if(mask.bits.at((origin.y()+y)*w+origin.x()+x)==1)destination[x]=pixels[x];
     }
-    QPainter painter(&out);if(!painter.isActive()){error=QStringLiteral("Could not compose moved pixels.");return {};}
-    painter.drawImage(mask.bounds.topLeft()+delta,overlay);painter.end();return out;
+    return out;
 }
 bool simplifyCandidates(const QImage& source,QRect region,QPoint seed,int tolerance,int quantum,int minimum,
                         std::vector<GeometryCandidate>& candidates,QString& error){
