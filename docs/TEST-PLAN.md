@@ -173,3 +173,11 @@ Use synthetic RGBA fixtures only. Select a connected semi-transparent pixel and 
 - Stop playback, change selection, switch to Trash, open another capture, and close the library dialog; verify the player stops and releases the local source in each case.
 - Test a valid synthetic H.264 fixture on platforms with the Qt Multimedia decoder. Test an unsupported/corrupt-but-header-shaped MP4 and confirm the player reports an error without changing the catalog or source. Header-only import acceptance is not proof that media is playable.
 - Verify preview uses only the catalog-owned local media path, never an external URL, and that normal Open capture behavior remains unchanged. Real-device codec availability and playback behavior remain native acceptance items.
+
+
+### P6 library backup and restore integrity
+- With a healthy catalog containing an image, editable project and local recording, export a new private backup and verify its manifest, catalog snapshot, exact directory contents and SHA-256 digests.
+- Cancel backup and restore during streamed file processing; verify neither operation publishes a destination directory and the original library/backup remain unchanged.
+- Restore the verified backup to a new directory, open the restored catalog, and compare typed entries, storage accounting and recording bytes with the source library.
+- Modify one byte in a backed-up media file and verify backup validation rejects the checksum mismatch. Also test missing, extra, linked and path-traversal entries in the manifest/directory during filesystem security acceptance.
+- Backup contents include private media and saved OCR text in plaintext. Use only a trusted local destination; do not interpret checksum integrity as encryption or secure erasure.
