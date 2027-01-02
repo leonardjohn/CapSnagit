@@ -62,6 +62,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           python tests/test_secret_scan.py
+          python tests/test_runtime_network_boundary.py
           python tests/test_macos_deploy.py
           python tests/scan_secrets.py --history --staged
       - uses: jurplel/install-qt-action@v4
