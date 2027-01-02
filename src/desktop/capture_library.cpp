@@ -191,14 +191,20 @@ bool CaptureLibrary::addRecording(const QString& source,const QString& title,con
     if(total!=info.size()||in.size()!=info.size()||!out.commit()){error=QStringLiteral("Recording changed or copy could not be committed.");return false;}
     if(!insertMedia(next,LibraryKind::Recording,title,tags,QSize(0,0),{},error))return false;id=next;return true;
 }
-QList<LibraryEntry> CaptureLibrary::entries(const QString& search,bool favoritesOnly,bool trash,QString& error,bool searchOcr,LibrarySort sort) const{
+QList<LibraryEntry> CaptureLibrary::entries(const QString& search,bool favoritesOnly,bool trash,QString& error,bool searchOcr,LibrarySort sort,LibraryGroup group) const{
     error.clear();QList<LibraryEntry> result;if(!db_.isOpen()){error=QStringLiteral("Library not open.");return result;}
-    QString order;
+    QString order,groupOrder;
     switch(sort){case LibrarySort::Newest:order="created_utc DESC,id DESC";break;case LibrarySort::Oldest:order="created_utc ASC,id ASC";break;
         case LibrarySort::Title:order="title COLLATE NOCASE ASC,id ASC";break;case LibrarySort::Pixels:order="(width*height) DESC,id DESC";break;}
+    switch(group){
+        case LibraryGroup::None:break;
+        case LibraryGroup::Collection:groupOrder="CASE WHEN collection='' THEN 1 ELSE 0 END ASC,collection COLLATE NOCASE ASC,";break;
+        case LibraryGroup::Source:groupOrder="CASE WHEN source_label='' THEN 1 ELSE 0 END ASC,source_label COLLATE NOCASE ASC,";break;
+        default:error=QStringLiteral("Unknown library grouping.");return {};
+    }
     if(order.isEmpty()){error=QStringLiteral("Unknown sort order.");return {};}
     QSqlQuery q(db_);
-    q.prepare("SELECT id,title,tags,created_utc,width,height,favorite,trashed,length(ocr_text)>0,CASE WHEN ?=1 THEN ocr_text ELSE '' END,kind,source_label,collection FROM captures WHERE trashed=? AND (?=0 OR favorite=1) ORDER BY "+order+" LIMIT 10001");
+    q.prepare("SELECT id,title,tags,created_utc,width,height,favorite,trashed,length(ocr_text)>0,CASE WHEN ?=1 THEN ocr_text ELSE '' END,kind,source_label,collection FROM captures WHERE trashed=? AND (?=0 OR favorite=1) ORDER BY "+groupOrder+order+" LIMIT 10001");
     q.addBindValue(searchOcr?1:0);q.addBindValue(trash?1:0);q.addBindValue(favoritesOnly?1:0);
     if(!q.exec()){error=q.lastError().text();return result;}
     const auto term=search.trimmed();int scanned=0;
