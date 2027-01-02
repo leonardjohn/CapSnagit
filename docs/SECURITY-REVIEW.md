@@ -10,6 +10,10 @@ This is a bounded engineering review, not a penetration test, independent audit 
 ## Source signature checks
 Run `python3 tests/test_secret_scan.py` for an isolated synthetic detection fixture and `python3 tests/scan_secrets.py --history --staged` before push. The bounded standard-library scanner inspects Git blobs from the local index and reachable HEAD ancestry. It detects six common signature families. The isolated fixture exercises every family in staged content and committed history, confirms removed findings remain detectable, and verifies that no matched content is printed. The scanner refuses missing/oversized input and reports only finding class and blob hash, not content. Linux CI independently checks complete fetched HEAD ancestry and index after exact revision checkout. This is not an entropy scanner, all-ref remote history audit, dependency vulnerability scan or proof of no secrets.
 
+## Automated direct-network API guard
+- Linux CI runs `tests/test_runtime_network_boundary.py` against all C++/Objective-C++ application sources under `src/core` and `src/desktop`, and rejects direct Qt Network/socket, Qt WebEngine, Apple URL-session/CFNetwork, Windows HTTP-client and libcurl APIs, plus a Qt Network CMake link.
+- This is a narrow source-level guard against accidental direct client additions. It does not inspect transitive dependencies, arbitrary system calls, subprocess behavior or runtime traffic; local file URL handoffs remain permitted. Instrumented native runtime verification is still required.
+
 ## Dependency and runtime boundary inventory
 | Component | Used for | Boundary / review |
 |---|---|---|
