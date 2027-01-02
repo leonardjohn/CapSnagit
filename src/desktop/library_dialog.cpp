@@ -59,7 +59,7 @@ QString browseLibrary(QWidget* parent,const QString& root,QString& error){
     auto* layout=new QVBoxLayout(&dialog);
     auto* location=new QLabel(QObject::tr("Stored locally at: %1").arg(root));location->setTextInteractionFlags(Qt::TextSelectableByMouse);location->setWordWrap(true);layout->addWidget(location);
     auto* filters=new QHBoxLayout;auto* search=new QLineEdit;search->setPlaceholderText(QObject::tr("Search title, tags, source, collection or UTC date"));
-    auto* favorites=new QCheckBox(QObject::tr("Favorites"));auto* trash=new QCheckBox(QObject::tr("Trash"));auto* searchOcr=new QCheckBox(QObject::tr("Include saved OCR text"));filters->addWidget(search,1);filters->addWidget(favorites);filters->addWidget(trash);filters->addWidget(searchOcr);auto* sort=new QComboBox;sort->setAccessibleName(QObject::tr("Sort library"));sort->addItems({QObject::tr("Newest"),QObject::tr("Oldest"),QObject::tr("Title"),QObject::tr("Largest image")});filters->addWidget(sort);layout->addLayout(filters);
+    auto* favorites=new QCheckBox(QObject::tr("Favorites"));auto* trash=new QCheckBox(QObject::tr("Trash"));auto* searchOcr=new QCheckBox(QObject::tr("Include saved OCR text"));filters->addWidget(search,1);filters->addWidget(favorites);filters->addWidget(trash);filters->addWidget(searchOcr);auto* sort=new QComboBox;sort->setAccessibleName(QObject::tr("Sort library"));sort->addItems({QObject::tr("Newest"),QObject::tr("Oldest"),QObject::tr("Title"),QObject::tr("Largest image")});filters->addWidget(sort);auto* groupBy=new QComboBox;groupBy->setAccessibleName(QObject::tr("Group library by"));groupBy->addItems({QObject::tr("No grouping"),QObject::tr("Collection"),QObject::tr("Source")});filters->addWidget(groupBy);layout->addLayout(filters);
     auto* table=new QTableWidget(0,9);table->setHorizontalHeaderLabels({QObject::tr("Title"),QObject::tr("Kind"),QObject::tr("Collection"),QObject::tr("Source label"),QObject::tr("Tags"),QObject::tr("Created UTC"),QObject::tr("Dimensions / duration"),QObject::tr("Favorite"),QObject::tr("OCR indexed")});
     table->setSelectionBehavior(QAbstractItemView::SelectRows);table->setSelectionMode(QAbstractItemView::SingleSelection);table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);table->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch);
@@ -113,7 +113,7 @@ QString browseLibrary(QWidget* parent,const QString& root,QString& error){
         if(image.isNull())thumb->setText(reason);else thumb->setPixmap(QPixmap::fromImage(image));
     };
     auto refresh=[&]{
-        QString reason;entries=library.entries(search->text(),favorites->isChecked(),trash->isChecked(),reason,searchOcr->isChecked(),LibrarySort(sort->currentIndex()));
+        QString reason;entries=library.entries(search->text(),favorites->isChecked(),trash->isChecked(),reason,searchOcr->isChecked(),LibrarySort(sort->currentIndex()),LibraryGroup(groupBy->currentIndex()));
         table->clearContents();table->setRowCount(entries.size());
         for(int i=0;i<entries.size();++i){const auto& e=entries[i];const auto kind=e.kind==LibraryKind::Image?QObject::tr("Image"):e.kind==LibraryKind::Project?QObject::tr("Project"):QObject::tr("Recording");
         const QStringList cells={e.title,kind,e.collection,e.sourceLabel,e.tags,e.createdUtc,e.kind==LibraryKind::Recording?QObject::tr("Not probed"):QStringLiteral("%1 × %2").arg(e.width).arg(e.height),e.favorite?QObject::tr("Yes"):QObject::tr("No"),e.indexed?QObject::tr("Yes"):QObject::tr("No")};for(int c=0;c<cells.size();++c)table->setItem(i,c,new QTableWidgetItem(cells[c]));}
@@ -142,7 +142,7 @@ QString browseLibrary(QWidget* parent,const QString& root,QString& error){
         recordingFrameSize=frame.size();updateRecordingMetadata();
     });
     QObject::connect(search,&QLineEdit::textChanged,&dialog,[&]{refresh();});QObject::connect(favorites,&QCheckBox::toggled,&dialog,[&]{refresh();});QObject::connect(trash,&QCheckBox::toggled,&dialog,[&]{refresh();});
-    QObject::connect(searchOcr,&QCheckBox::toggled,&dialog,[&]{refresh();});QObject::connect(sort,&QComboBox::currentIndexChanged,&dialog,[&](int){refresh();});
+    QObject::connect(searchOcr,&QCheckBox::toggled,&dialog,[&]{refresh();});QObject::connect(sort,&QComboBox::currentIndexChanged,&dialog,[&](int){refresh();});QObject::connect(groupBy,&QComboBox::currentIndexChanged,&dialog,[&](int){refresh();});
     QObject::connect(table,&QTableWidget::itemSelectionChanged,&dialog,[&]{updateButtons();});
     QObject::connect(previewProject,&QPushButton::clicked,&dialog,[&]{
         const int r=useRow();

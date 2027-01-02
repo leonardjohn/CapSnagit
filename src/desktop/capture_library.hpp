@@ -12,6 +12,7 @@ constexpr qint64 libraryByteLimit=10LL*1024*1024*1024;
 constexpr int libraryFileLimit=10000;
 enum class LibraryKind {Image=0,Project=1,Recording=2};
 enum class LibrarySort {Newest,Oldest,Title,Pixels};
+enum class LibraryGroup {None,Collection,Source};
 struct LibraryEntry {
     QString id,title,tags,createdUtc;
     int width=0,height=0;
@@ -33,7 +34,7 @@ public:
     bool add(const QImage& image,const QString& title,const QString& tags,QString& id,QString& error,const QString& reviewedOcrText={});
     bool addProject(const ImageDocument& document,const QString& title,const QString& tags,QString& id,QString& error);
     bool addRecording(const QString& source,const QString& title,const QString& tags,QString& id,QString& error,const std::function<bool(qint64,qint64)>& progress={});
-    QList<LibraryEntry> entries(const QString& search,bool favoritesOnly,bool trash,QString& error,bool searchOcr=false,LibrarySort sort=LibrarySort::Newest) const;
+    QList<LibraryEntry> entries(const QString& search,bool favoritesOnly,bool trash,QString& error,bool searchOcr=false,LibrarySort sort=LibrarySort::Newest,LibraryGroup group=LibraryGroup::None) const;
     bool update(const QString& id,const QString& title,const QString& tags,bool favorite,QString& error);
     bool setGrouping(const QString& id,const QString& sourceLabel,const QString& collection,QString& error);
     bool clearOcrText(const QString& id,QString& error);
