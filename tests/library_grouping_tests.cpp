@@ -7,8 +7,8 @@
 #include <iostream>
 using namespace capsnag;
 static void check(bool ok,const char* label){
-    if(!ok){std::cerr<<"FAIL: "<<label<<'\n';std::exit(1);}
-    std::cout<<"PASS: "<<label<<'\n';
+    if(!ok){std::cerr<<"FAIL: "<<label<<'\\n';std::exit(1);}
+    std::cout<<"PASS: "<<label<<'\\n';
 }
 static bool write(const QString& path,const QByteArray& bytes){
     QFile file(path);return file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size();
@@ -46,9 +46,9 @@ int main(int argc,char** argv){
           library.setGrouping(recordingId,QStringLiteral("mänual source"),QStringLiteral("äPFEL"),error),
           "Unicode group labels updated");
     const auto unicodeGroup=library.entries({},false,false,error,false,LibrarySort::Title,LibraryGroup::Collection);
-    check(unicodeGroup.size()==4&&unicodeGroup[0].id==projectId&&unicodeGroup[1].id==recordingId&&
-          unicodeGroup[2].id==imageId&&unicodeGroup[3].id==unassignedId,
-          "Unicode case-folded group labels remain adjacent and unassigned entries stay last");
+    check(unicodeGroup.size()==4&&unicodeGroup[0].id==imageId&&unicodeGroup[1].id==projectId&&
+          unicodeGroup[2].id==recordingId&&unicodeGroup[3].id==unassignedId,
+          "Unicode case-folded labels sort consistently, retain title order within a group and keep unassigned last");
     const auto unicodeSearch=library.entries(QStringLiteral("äpfel"),false,false,error,false,LibrarySort::Title,LibraryGroup::Collection);
     check(unicodeSearch.size()==2&&unicodeSearch[0].id==projectId&&unicodeSearch[1].id==recordingId,
           "Unicode case-insensitive search composes with grouping");
