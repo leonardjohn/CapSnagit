@@ -3,6 +3,11 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QPixmap>
+#include <QAudioOutput>
+#include <QMediaPlayer>
+#include <QUrl>
+#include <QVideoFrame>
+#include <QVideoSink>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -62,7 +67,22 @@ QString browseLibrary(QWidget* parent,const QString& root,QString& error){
     auto* previewPanel=new QVBoxLayout;content->addLayout(previewPanel);
     auto* thumb=new QLabel(QObject::tr("Select an image snapshot or private project"));thumb->setMinimumSize(200,160);thumb->setMaximumWidth(250);thumb->setWordWrap(true);thumb->setAlignment(Qt::AlignCenter);thumb->setTextFormat(Qt::PlainText);thumb->setAccessibleName(QObject::tr("Selected local media preview"));previewPanel->addWidget(thumb,1);
     auto* previewProject=new QPushButton(QObject::tr("Preview private project"));previewProject->setEnabled(false);previewPanel->addWidget(previewProject);
+    auto* previewRecording=new QPushButton(QObject::tr("Preview recording (muted)"));previewRecording->setEnabled(false);previewPanel->addWidget(previewRecording);
+    auto* stopPreview=new QPushButton(QObject::tr("Stop preview"));stopPreview->setEnabled(false);previewPanel->addWidget(stopPreview);
+    QMediaPlayer recordingPlayer(&dialog);QAudioOutput previewAudio(&dialog);QVideoSink recordingSink(&dialog);
+    previewAudio.setMuted(true);recordingPlayer.setAudioOutput(&previewAudio);recordingPlayer.setVideoOutput(&recordingSink);
     auto* previewNotice=new QLabel;previewNotice->setWordWrap(true);previewNotice->setMaximumWidth(250);previewPanel->addWidget(previewNotice);
+    QObject::connect(&recordingSink,&QVideoSink::videoFrameChanged,&dialog,[&](const QVideoFrame& frame){
+        const auto image=frame.toImage();if(image.isNull())return;
+        thumb->setPixmap(QPixmap::fromImage(image).scaled(240,160,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+    });
+    QObject::connect(&recordingPlayer,&QMediaPlayer::errorOccurred,&dialog,[&](QMediaPlayer::Error,const QString& reason){
+        if(!reason.isEmpty())previewNotice->setText(QObject::tr("Local recording preview failed: %1").arg(reason));
+        stopPreview->setEnabled(false);
+    });
+    QObject::connect(&recordingPlayer,&QMediaPlayer::mediaStatusChanged,&dialog,[&](QMediaPlayer::MediaStatus status){
+        if(status==QMediaPlayer::EndOfMedia)stopPreview->setEnabled(false);
+    });
     layout->addLayout(content,1);auto* message=new QLabel;message->setWordWrap(true);layout->addWidget(message);auto* storage=new QLabel;storage->setWordWrap(true);layout->addWidget(storage);
     auto* actions=new QHBoxLayout;auto* open=new QPushButton(QObject::tr("Open capture"));auto* edit=new QPushButton(QObject::tr("Edit title / tags"));auto* favorite=new QPushButton(QObject::tr("Toggle favorite"));auto* move=new QPushButton(QObject::tr("Move to trash"));auto* grouping=new QPushButton(QObject::tr("Source / collection…"));auto* close=new QPushButton(QObject::tr("Close"));
     for(auto* b:{open,edit,favorite,move,grouping,close})actions->addWidget(b);layout->addLayout(actions);
@@ -74,13 +94,16 @@ QString browseLibrary(QWidget* parent,const QString& root,QString& error){
     auto showError=[&](const QString& reason){message->setText(reason);};
     auto updateButtons=[&]{
         const bool chosen=table->currentRow()>=0&&table->currentRow()<entries.size();
+        recordingPlayer.stop();recordingPlayer.setSource(QUrl());
         open->setEnabled(chosen&&!trash->isChecked());for(auto* b:{edit,favorite,move,grouping})b->setEnabled(chosen);
         clearIndex->setEnabled(chosen&&entries[table->currentRow()].indexed);purge->setEnabled(chosen&&trash->isChecked());
         move->setText(trash->isChecked()?QObject::tr("Restore"):QObject::tr("Move to trash"));thumb->clear();previewNotice->clear();
         previewProject->setEnabled(chosen&&!trash->isChecked()&&entries[table->currentRow()].kind==LibraryKind::Project);
+        previewRecording->setEnabled(chosen&&!trash->isChecked()&&entries[table->currentRow()].kind==LibraryKind::Recording);
+        stopPreview->setEnabled(false);
         if(!chosen||trash->isChecked()){thumb->setText(QObject::tr("Select active local media for preview"));return;}
         const auto& e=entries[table->currentRow()];
-        if(e.kind!=LibraryKind::Image){thumb->setText(e.kind==LibraryKind::Project?QObject::tr("Private editable project\nPreview explicitly or open capture"):QObject::tr("Local recording\nOpen explicitly in viewer"));return;}
+        if(e.kind!=LibraryKind::Image){thumb->setText(e.kind==LibraryKind::Project?QObject::tr("Private editable project\nPreview explicitly or open capture"):QObject::tr("Local recording\nPreview is muted and stays local"));return;}
         QString reason;const auto image=library.thumbnail(e.id,reason);
         if(image.isNull())thumb->setText(reason);else thumb->setPixmap(QPixmap::fromImage(image));
     };
@@ -109,6 +132,14 @@ QString browseLibrary(QWidget* parent,const QString& root,QString& error){
         thumb->setPixmap(QPixmap::fromImage(image));
         previewNotice->setText(QObject::tr("Visible layers only; not a secure-redaction check. No separate preview file is saved."));
     });
+    QObject::connect(previewRecording,&QPushButton::clicked,&dialog,[&]{
+        const int r=useRow();if(r<0||trash->isChecked()||entries[r].kind!=LibraryKind::Recording)return;
+        QString reason;const auto path=library.mediaPath(entries[r].id,reason);
+        if(path.isEmpty()){showError(reason);return;}
+        thumb->clear();previewNotice->setText(QObject::tr("Playing a local preview with audio muted. No media is exported or modified."));
+        recordingPlayer.setSource(QUrl::fromLocalFile(path));recordingPlayer.play();stopPreview->setEnabled(true);
+    });
+    QObject::connect(stopPreview,&QPushButton::clicked,&dialog,[&]{recordingPlayer.stop();recordingPlayer.setSource(QUrl());stopPreview->setEnabled(false);thumb->setText(QObject::tr("Preview stopped."));});
     QObject::connect(open,&QPushButton::clicked,&dialog,[&]{int r=useRow();if(r<0)return;QString reason;selected=library.mediaPath(entries[r].id,reason);if(selected.isEmpty()){showError(reason);return;}dialog.accept();});
     QObject::connect(table,&QTableWidget::cellDoubleClicked,&dialog,[&](int,int){if(open->isEnabled())open->click();});
     QObject::connect(edit,&QPushButton::clicked,&dialog,[&]{int r=useRow();if(r<0)return;bool ok=false;auto e=entries[r];auto title=QInputDialog::getText(&dialog,QObject::tr("Title"),QObject::tr("Title"),QLineEdit::Normal,e.title,&ok);if(!ok)return;auto tags=QInputDialog::getText(&dialog,QObject::tr("Tags"),QObject::tr("Tags (comma separated)"),QLineEdit::Normal,e.tags,&ok);if(!ok)return;QString reason;if(!library.update(e.id,title,tags,e.favorite,reason)){showError(reason);return;}refresh();});
