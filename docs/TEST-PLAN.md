@@ -166,3 +166,10 @@ Use synthetic OCR TSV only. Verify valid formatted US SSN is suggested while for
 ### P5 connected-color object movement alpha integrity
 
 Use synthetic RGBA fixtures only. Select a connected semi-transparent pixel and move it over an opaque destination pixel; verify the destination receives the exact source RGBA value rather than a SourceOver blend, and the selected source receives the chosen repair color. Separately select a fully transparent pixel and move it over an opaque destination; verify the destination is cleared to exact zero RGBA and the source repair remains correct. Confirm unselected destination pixels and mask holes are unchanged, out-of-bounds/zero moves are rejected, undo restores the original, and the source image is never mutated. Repeat through the native object-move dialog and save/reopen project before release; synthetic tests do not replace visual acceptance.
+
+
+### P6 local recording-library preview
+- Select an active local recording in the library and explicitly start its preview. Verify frames arrive in the bounded preview panel, audio remains muted, and no file is exported, modified or copied.
+- Stop playback, change selection, switch to Trash, open another capture, and close the library dialog; verify the player stops and releases the local source in each case.
+- Test a valid synthetic H.264 fixture on platforms with the Qt Multimedia decoder. Test an unsupported/corrupt-but-header-shaped MP4 and confirm the player reports an error without changing the catalog or source. Header-only import acceptance is not proof that media is playable.
+- Verify preview uses only the catalog-owned local media path, never an external URL, and that normal Open capture behavior remains unchanged. Real-device codec availability and playback behavior remain native acceptance items.
