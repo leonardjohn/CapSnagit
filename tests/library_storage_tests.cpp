@@ -43,6 +43,14 @@ int main(int argc,char** argv){
         check(library.addRecording(mp4,"Movie",{},recordingId,error)&&bytes(library.mediaPath(recordingId,error))==stub&&bytes(mp4)==stub,"recording copy exact, source preserved");
         check(library.setGrouping(projectId,"Manual source","Collection A",error),"manual source and collection");
         check(library.entries("collection a",false,false,error).size()==1&&library.entries("manual SOURCE",false,false,error).first().id==projectId,"case insensitive source and collection search");
+        check(library.update(imageId,"Zulu","tag",true,error),"favorite metadata update");
+        const auto favorites=library.entries({},true,false,error);
+        check(favorites.size()==1&&favorites.first().id==imageId&&favorites.first().favorite,"favorite-only filter returns the selected favorite");
+        check(library.update(imageId,"Zulu","tag",false,error)&&library.entries({},true,false,error).isEmpty(),"clearing favorite removes item from favorite-only results");
+        const auto byPixels=library.entries({},false,false,error,false,LibrarySort::Pixels);
+        check(byPixels.size()==3&&byPixels.first().width==100&&byPixels.first().height==80&&
+              byPixels.last().kind==LibraryKind::Recording&&byPixels.last().width==0&&byPixels.last().height==0,
+              "pixel sort orders image dimensions ahead of unprobed recording metadata");
         check(!library.setGrouping(projectId,QString(161,'x'),{},error),"oversized source label refused");
         const auto sorted=library.entries({},false,false,error,false,LibrarySort::Title);
         check(sorted.size()==3&&sorted.first().id==projectId&&sorted.first().kind==LibraryKind::Project&&sorted.last().id==imageId,"typed catalog and title sort");
