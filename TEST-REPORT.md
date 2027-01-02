@@ -284,3 +284,15 @@ Observed elapsed synthetic operation totals (milliseconds, not live hardware per
 ## Integrated P1.2 / P2 / P3 candidate — 2027-01-01
 
 Exact main commit `62725ad8b9af14d4805555a74e13a33dfa849eb0cf96ffd20a2cb2b7dc8620b9` passed the exact-commit GitHub Actions workflow [53115867243](https://github.com/leonardjohn/CapSnagit/actions/runs/53115867243) on 2027-01-01. All four hosted build jobs completed successfully: Linux x64, Windows x64, macOS Intel x86_64 and macOS Apple Silicon arm64. The run includes the integrated periodic capture, advanced editor, guided scrolling, click-triggered guide capture and local sensitive-data review candidate. This is hosted compile/test evidence only; native hardware, OS permission, compositor, camera/microphone, real recording playback/A/V synchronization, network observation, signing/notarization and independent security acceptance remain NOT RUN. No release was published by this verification.
+
+
+## Merged P4–P7 maintenance evidence — 2027-01-02
+
+The following changes are merged into `main`; the cited hosted workflows passed all four configured targets (Linux x64, Windows x64, macOS Intel x86_64 and macOS Apple Silicon arm64):
+
+- **P4 synthetic recording decode:** PR #44 merge `ef3bab92aa58b467af6fefc76d207f844a50f0af389e8d902508af7ed3cdc4bb`; exact-head run [53128652516](https://github.com/leonardjohn/CapSnagit/actions/runs/53128652516). Synthetic video-only and silent audio/video MP4 fixtures are played back through Qt; Linux codec/encoder availability remains explicitly limited.
+- **P5 exact-alpha object movement:** PR #47 merge `43e6a1204a4a7e604fe4a595ea94c306279a5ffbf363c15efa5f9707cd540511` was reviewed and merged after four-platform checks. Selected partial-alpha and zero-alpha pixels are copied exactly rather than blended.
+- **P6 local recording preview:** PR #48 merge `8f8f1b8f02f3c4c58f216463bfee4dfef57a89619a7550e83c0463e0d9c4091c`; post-merge main run [53246909945](https://github.com/leonardjohn/CapSnagit/actions/runs/53246909945) passed all four targets. Preview is explicit, local and muted; this is not a complete media-inspection or cross-host codec certification.
+- **P7 source security safeguards:** PR #51 merge `a71cac037b576d286725ad47934d03f0122b3ee48e8bc3b75e4dff1772bf8edd`; exact-head run [53247649491](https://github.com/leonardjohn/CapSnagit/actions/runs/53247649491) passed all four targets. The synthetic secret scanner tests six signature families and the static network boundary check covers selected APIs only.
+
+These are CI and source-test results, not physical-device acceptance. No claim is made for camera/microphone hardware, real recording synchronization, native permission behavior, production signing/notarization, exhaustive security, or full Snagit parity. PR #52's recording-preview metadata extension is still a separate open change and is intentionally not included in this merged-main evidence section.
