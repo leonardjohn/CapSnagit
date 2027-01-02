@@ -27,7 +27,7 @@ FILES = [
     "src/desktop/capture_support.hpp", "src/desktop/capture_support.cpp", "src/desktop/capture_backend.hpp", "src/desktop/capture_backend.cpp", "src/desktop/capture_backend_mac.mm", "tests/capture_backend_tests.cpp", "tests/capture_support_tests.cpp", "tests/capture_overlay_tests.cpp", "tests/periodic_capture_tests.cpp", "src/desktop/cursor_overlay.hpp", "src/desktop/cursor_overlay.cpp", "tests/cursor_overlay_tests.cpp",
     "src/desktop/object_capture.hpp", "src/desktop/object_capture.cpp", "src/desktop/object_capture_win.cpp", "src/desktop/object_capture_mac.mm", "tests/object_capture_tests.cpp", "tests/object_child_test.cmake",
     "src/desktop/capture_dialogs.hpp", "src/desktop/capture_dialogs.cpp",
-    "tests/library_storage_tests.cpp", "tests/library_backup_tests.cpp", "tests/library_preview_tests.cpp",
+    "tests/library_storage_tests.cpp", "tests/library_grouping_tests.cpp", "tests/library_backup_tests.cpp", "tests/library_preview_tests.cpp",
     "src/desktop/capture_library.hpp", "src/desktop/capture_library.cpp", "src/desktop/library_backup.cpp",
     "src/desktop/library_dialog.hpp", "src/desktop/library_dialog.cpp",
     "src/desktop/annotation.hpp", "src/desktop/annotation.cpp",
