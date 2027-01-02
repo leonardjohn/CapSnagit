@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as tmp:
     git("commit", "-qm", "safe fixture")
     assert scan("--history", "--staged").returncode == 0
     signatures = {
-        "private-key": "-----BEGIN PRIVATE KEY-----",
+        "private-key": "-----BEGIN " + "PRIVATE KEY-----",
         "github-token": "gh" + "p_" + "A"*36,
         "github-fine-grained": "github_pat_" + "B"*40,
         "aws-access-key": "AKIA" + "C"*16,
