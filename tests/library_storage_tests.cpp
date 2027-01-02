@@ -48,6 +48,26 @@ int main(int argc,char** argv){
         check(sorted.size()==3&&sorted.first().id==projectId&&sorted.first().kind==LibraryKind::Project&&sorted.last().id==imageId,"typed catalog and title sort");
         const auto thumb=library.thumbnail(imageId,error);check(!thumb.isNull()&&thumb.width()<=240&&thumb.height()<=160,"bounded thumbnail");
         LibraryUsage usage;check(library.usage(usage,error)&&usage.files==3&&usage.catalogRows==3&&usage.missing==0&&usage.orphans==0&&usage.pending==0&&usage.bytes>=stub.size(),"storage accounting");
+        const auto backup=temp.filePath("library-backup");
+        check(library.exportBackup(backup,error)&&CaptureLibrary::verifyBackup(backup,error),"verified private library backup export");
+        const auto canceledBackup=temp.filePath("library-backup-canceled");
+        check(!library.exportBackup(canceledBackup,error,[](qint64,qint64){return false;})&&!QFileInfo::exists(canceledBackup),"canceled backup is not published");
+        const auto canceledRestore=temp.filePath("library-restore-canceled");
+        check(!CaptureLibrary::restoreBackup(backup,canceledRestore,error,[](qint64,qint64){return false;})&&!QFileInfo::exists(canceledRestore),"canceled restore is not published");
+        const auto restoredRoot=temp.filePath("library-restored");
+        check(CaptureLibrary::restoreBackup(backup,restoredRoot,error)&&CaptureLibrary::verifyBackup(backup,error),"restore verified backup into new directory");
+        {
+            CaptureLibrary restored(restoredRoot);LibraryUsage restoredUsage;
+            check(restored.open(error)&&restored.entries({},false,false,error).size()==3,"restored typed catalog opens with all entries");
+            check(restored.usage(restoredUsage,error)&&restoredUsage.files==3&&restoredUsage.missing==0&&restoredUsage.orphans==0&&restoredUsage.pending==0,"restored media and catalog accounting");
+            check(bytes(restored.mediaPath(recordingId,error))==stub,"restored recording bytes match source");
+        }
+        const auto backupRecording=QDir(backup).filePath("media/"+recordingId+".mp4");
+        {
+            QFile tampered(backupRecording);check(tampered.open(QIODevice::ReadWrite)&&tampered.seek(tampered.size()-1),"open backup media for tamper fixture");
+            const char originalByte=tampered.read(1).value(0);check(tampered.seek(tampered.size()-1)&&tampered.write(QByteArray(1,char(originalByte^0x01)))==1,"tamper backup media byte");
+        }
+        check(!CaptureLibrary::verifyBackup(backup,error),"backup SHA-256 detects media tampering");
         check(!library.purgeTrashed(imageId,error)&&QFileInfo::exists(library.mediaPath(imageId,error)),"active item purge refused");
         const auto imagePath=library.mediaPath(imageId,error);
         check(library.setTrashed(imageId,true,error),"trash selected item");
