@@ -81,6 +81,8 @@ QString browseLibrary(QWidget* parent,const QString& root,QString& error){
     QObject::connect(&recordingPlayer,&QMediaPlayer::errorOccurred,&dialog,[&](QMediaPlayer::Error,const QString& reason){
         if(!reason.isEmpty())previewNotice->setText(QObject::tr("Local recording preview failed: %1").arg(reason));
         recordingPreviewActive=false;stopPreview->setEnabled(false);
+        const int row=table->currentRow();
+        if(row>=0)if(auto* item=table->item(row,6))item->setText(QObject::tr("Unavailable"));
     });
     QObject::connect(&recordingPlayer,&QMediaPlayer::mediaStatusChanged,&dialog,[&](QMediaPlayer::MediaStatus status){
         if(status==QMediaPlayer::EndOfMedia){recordingPreviewActive=false;stopPreview->setEnabled(false);}
