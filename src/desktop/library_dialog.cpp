@@ -74,6 +74,7 @@ QString browseLibrary(QWidget* parent,const QString& root,QString& error){
     previewAudio.setMuted(true);recordingPlayer.setAudioOutput(&previewAudio);recordingPlayer.setVideoOutput(&recordingSink);
     auto* previewNotice=new QLabel;previewNotice->setWordWrap(true);previewNotice->setMaximumWidth(250);previewPanel->addWidget(previewNotice);
     QObject::connect(&recordingSink,&QVideoSink::videoFrameChanged,&dialog,[&](const QVideoFrame& frame){
+        if(!recordingPreviewActive||!frame.isValid())return;
         const auto image=frame.toImage();if(image.isNull())return;
         thumb->setPixmap(QPixmap::fromImage(image).scaled(240,160,Qt::KeepAspectRatio,Qt::SmoothTransformation));
     });
