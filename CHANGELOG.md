@@ -1,5 +1,13 @@
 # Changelog
 
+## Post-0.47.0-preview maintenance — 2027-01-02
+
+- P4 verification: synthetic Qt recording tests now decode generated MP4 output through QMediaPlayer on supported native CI hosts; video-only and silent audio/video cases are checked. Linux Qt encoder availability remains environment-dependent and is reported separately.
+- P5 correctness: object movement copies selected RGBA pixels exactly, including partially transparent and fully transparent pixels; destination pixels are not SourceOver blended.
+- P6 library: malformed MP4 file-type headers are rejected before catalog insertion; the local library has an explicit muted recording preview. Backup export/verification/restore into a new directory is implemented and has dedicated integrity, cancellation, traversal and tamper tests.
+- P7 source safeguards: CI exercises six synthetic secret-signature families and a static guard against selected direct network-client APIs in application source. These checks are bounded source-level safeguards, not a full runtime network monitor or exhaustive security audit.
+- Hosted four-platform checks passed for the merged P6 recording-preview and P7 security changes. Native camera/microphone, live recording A/V sync, actual OS permission behavior, cross-host codec playback, signing/notarization and physical-device acceptance remain outstanding.
+
 ## 0.47.0-preview — P1.2 / P2 / P3 integration candidate
 
 - Reconcile the bounded periodic/time-lapse capture workflow from P1.2 with the advanced editor stack and P3 guided-scroll, click-triggered guide capture and local sensitive-data review.
